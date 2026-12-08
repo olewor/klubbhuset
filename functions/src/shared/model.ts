@@ -1,0 +1,142 @@
+// Delte typer for Klubbhuset. Brukes av både Cloud Functions og webappen.
+// Ingen Firebase-importer her: filen må kunne kjøres i nettleser og i Node.
+
+/** Alle tider lagres som epoch-millisekunder (UTC). Visning skjer i Europe/Oslo. */
+export type EpochMs = number;
+
+export type Role = 'admin' | 'leader';
+
+export type BookingMode = 'direct' | 'approval';
+
+export interface Club {
+  name: string;
+  shortName?: string;
+  /** Hovedfarge i appen, f.eks. "#2B6E1F" */
+  primaryColor?: string;
+  logoUrl?: string;
+  /** direct = lagledere booker rett; approval = alt må godkjennes av admin */
+  bookingMode: BookingMode;
+  /** Navn på garderober, f.eks. ["1", "2", "3", "Dommer"] */
+  lockerRooms: string[];
+  /** Kalendervisningen viser dette tidsrommet (timer, lokal tid) */
+  dayStartHour: number;
+  dayEndHour: number;
+  /** Påminnelse til lagledere dagen før (standard på) */
+  reminders?: boolean;
+  createdAt?: EpochMs;
+}
+
+/**
+ * En bane deles i 1, 2 eller 4 like deler.
+ * 4 deler: 0 = A øvre, 1 = B øvre, 2 = A nedre, 3 = B nedre.
+ * Halv A = [0, 2], halv B = [1, 3]. Hel = alle.
+ */
+export type PartCount = 1 | 2 | 4;
+
+export interface Field {
+  name: string;
+  parts: PartCount;
+  /** Rekkefølge i kalenderen */
+  order: number;
+  /** Tekster som kan stå i «sted» i kampoppsettet fra fotball.no, f.eks. ["AKA Arena", "Kunstgress 1"] */
+  matchNames: string[];
+  active: boolean;
+}
+
+export interface Team {
+  name: string;
+  /** Kalenderlenke (iCal) fra fotball.no for laget. Tom = ingen kampsynk. */
+  icalUrl?: string;
+  /** Hvor lenge banen holdes av for en hjemmekamp, i minutter (inkl. oppvarming) */
+  matchBlockMinutes: number;
+  /** Minutter før avspark banen reserveres fra */
+  warmupMinutes: number;
+  /** Hvilke banedeler en hjemmekamp bruker. Tom = hele banen. */
+  matchParts?: number[];
+  active: boolean;
+  order: number;
+}
+
+export interface Member {
+  role: Role;
+  teamIds: string[];
+  name: string;
+  email: string;
+  createdAt: EpochMs;
+}
+
+export interface Invite {
+  email: string;
+  role: Role;
+  teamIds: string[];
+  name?: string;
+  createdAt: EpochMs;
+  createdBy: string;
+}
+
+export type BookingStatus = 'confirmed' | 'pending' | 'conflict' | 'cancelled' | 'rejected';
+export type BookingKind = 'training' | 'match' | 'event';
+export type BookingSource = 'manual' | 'fiks';
+
+export interface Booking {
+  fieldId: string;
+  parts: number[];
+  teamId: string | null;
+  /** Visningsnavn, f.eks. «G14» eller «G16 – Jevnaker» */
+  title: string;
+  kind: BookingKind;
+  source: BookingSource;
+  status: BookingStatus;
+  start: EpochMs;
+  end: EpochMs;
+  /** Lokal dato (Europe/Oslo) «YYYY-MM-DD», for spørringer per dag */
+  day: string;
+  lockerRooms: string[];
+  note?: string;
+  seriesId?: string | null;
+  /** Ekstern id (UID fra fotball.no-kalenderen) for kamper */
+  externalId?: string | null;
+  /** Hvorfor bookingen er i konflikt, vises til lagleder */
+  conflictReason?: string | null;
+  createdBy: string | null;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+}
+
+export interface Closure {
+  fieldId: string;
+  /** Tom = hele banen */
+  parts: number[];
+  start: EpochMs;
+  end: EpochMs;
+  reason: string;
+  createdBy: string;
+  createdAt: EpochMs;
+}
+
+export interface SyncStatus {
+  lastRunAt: EpochMs;
+  ok: boolean;
+  teams: number;
+  events: number;
+  created: number;
+  updated: number;
+  removed: number;
+  conflicts: number;
+  errors: string[];
+}
+
+export interface AppNotification {
+  title: string;
+  body: string;
+  clubId: string;
+  bookingId?: string;
+  createdAt: EpochMs;
+  read: boolean;
+}
+
+/** Statuser som holder av banen (sperrer for andre). */
+export const BLOCKING_STATUSES: BookingStatus[] = ['confirmed', 'pending'];
+
+export const SLOT_MINUTES = 15;
+export const MAX_SERIES_OCCURRENCES = 40;

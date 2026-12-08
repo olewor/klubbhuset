@@ -1,0 +1,558 @@
+import { useEffect, useState, ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import {
+  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where,
+} from 'firebase/firestore';
+import { useAuth } from '../auth';
+import { useClub, WithId } from '../club';
+import { useBookingsByStatus, useTodayStart } from '../hooks';
+import { ClubLayout } from '../components/Layout';
+import { BookingPanel } from '../components/BookingPanel';
+import { Icon, useToast } from '../components/ui';
+import { api } from '../api';
+import { db, errorText } from '../firebase';
+import type { BookingMode, Closure, Field, Invite, Member, PartCount, SyncStatus, Team } from '@shared/model';
+import { atLocal, formatDayShort, osloDay, osloTime, addDays } from '@shared/time';
+import { partsLabelLower } from '@shared/slots';
+
+const TABS = [
+  ['oversikt', 'Oversikt'],
+  ['sperringer', 'Stengte baner'],
+  ['baner', 'Baner'],
+  ['lag', 'Lag'],
+  ['personer', 'Personer'],
+  ['innstillinger', 'Innstillinger'],
+  ['logg', 'Logg'],
+] as const;
+
+export function AdminPage() {
+  const { isAdmin, loading } = useClub();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('fane') ?? 'oversikt';
+  if (!loading && !isAdmin) {
+    return <ClubLayout narrow><div className="card">Bare baneansvarlig har tilgang til denne siden.</div></ClubLayout>;
+  }
+  return (
+    <ClubLayout>
+      <h1 className="display" style={{ fontSize: 34 }}>Baneansvarlig</h1>
+      <div className="tabs" role="tablist">
+        {TABS.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setParams({ fane: id }, { replace: true })}>{label}</button>
+        ))}
+      </div>
+      {tab === 'oversikt' && <Overview />}
+      {tab === 'sperringer' && <Closures />}
+      {tab === 'baner' && <Fields />}
+      {tab === 'lag' && <Teams />}
+      {tab === 'personer' && <People />}
+      {tab === 'innstillinger' && <Settings />}
+      {tab === 'logg' && <Log />}
+    </ClubLayout>
+  );
+}
+
+function useRun() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(true);
+    try {
+      await fn();
+      if (ok) toast(ok);
+      return true;
+    } catch (e) {
+      toast(errorText(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}
+
+// ---------------- Oversikt ----------------
+
+function Overview() {
+  const { clubId } = useClub();
+  const today = useTodayStart();
+  const pending = useBookingsByStatus(clubId, 'pending', today, true);
+  const conflicts = useBookingsByStatus(clubId, 'conflict', today, true);
+  const [sync, setSync] = useState<SyncStatus | null>(null);
+  const { busy, run } = useRun();
+  useEffect(() => onSnapshot(doc(db, 'clubs', clubId, 'meta', 'sync'), (s) => setSync((s.data() as SyncStatus) ?? null), () => {}), [clubId]);
+
+  // Vis bare første booking i hver serie, så lista ikke blir lang.
+  const firstOfSeries = pending.filter((b, i) => !b.data.seriesId || pending.findIndex((x) => x.data.seriesId === b.data.seriesId) === i);
+
+  return (
+    <div className="cal-layout">
+      <div className="cal-main stack" style={{ gap: 18 }}>
+        <div className="grid-3">
+          <Stat label="Venter på godkjenning" value={pending.length} warn={pending.length > 0} />
+          <Stat label="Må flyttes" value={conflicts.length} warn={conflicts.length > 0} />
+          <div className="card" style={{ gap: 4 }}>
+            <span className="small muted">Kamper fra fotball.no</span>
+            {sync ? (
+              <>
+                <strong style={{ color: sync.ok ? 'var(--brand-ink)' : 'var(--danger)' }}>{sync.ok ? 'Hentet' : 'Feil ved henting'} {formatDayShort(osloDay(sync.lastRunAt))} {osloTime(sync.lastRunAt)}</strong>
+                <span className="small muted">{sync.teams} lag · {sync.created} nye · {sync.updated} endret · {sync.removed} fjernet</span>
+              </>
+            ) : <span className="small muted">Ikke hentet ennå</span>}
+          </div>
+        </div>
+
+        <section className="card">
+          <h2>Forespørsler</h2>
+          {firstOfSeries.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen forespørsler venter.</p> : (
+            <div className="stack">
+              {firstOfSeries.map((b) => {
+                const n = b.data.seriesId ? pending.filter((x) => x.data.seriesId === b.data.seriesId).length : 1;
+                return (
+                  <div key={b.id}>
+                    {n > 1 && <span className="small muted">Ukentlig, {n} ganger</span>}
+                    <BookingPanel id={b.id} booking={b.data} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>Må flyttes</h2>
+          {conflicts.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen konflikter.</p> : conflicts.map((b) => <BookingPanel key={b.id} id={b.id} booking={b.data} />)}
+        </section>
+      </div>
+      <aside>
+        <div className="card">
+          <h2>Hent kamper nå</h2>
+          <p className="small muted" style={{ margin: 0 }}>Kamper hentes automatisk hver natt kl. 03. Bruk knappen etter endringer i FIKS eller når du har lagt inn nye kalenderlenker.</p>
+          <button className="primary" disabled={busy} onClick={() => run(async () => setSync(await api.syncMatchesNow({ clubId })), 'Kampene er hentet')}>
+            {busy ? 'Henter …' : 'Hent kamper fra fotball.no'}
+          </button>
+          {sync && !sync.ok && <div className="alert err" style={{ whiteSpace: 'pre-line' }}>{sync.errors.join('\n')}</div>}
+        </div>
+        <div className="card">
+          <h2>Infoskjerm</h2>
+          <p className="small muted" style={{ margin: 0 }}>Åpne denne adressen på TV-en i klubbhuset. Den oppdaterer seg selv.</p>
+          <a href={`/c/${clubId}/skjerm`} target="_blank" rel="noreferrer">{location.origin}/c/{clubId}/skjerm</a>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function Stat({ label, value, warn }: { label: string; value: ReactNode; warn?: boolean }) {
+  return (
+    <div className="card" style={{ gap: 4 }}>
+      <span className="small muted">{label}</span>
+      <strong className="display" style={{ fontSize: 40, lineHeight: 1, color: warn ? 'var(--warn)' : undefined }}>{value}</strong>
+    </div>
+  );
+}
+
+// ---------------- Stengte baner ----------------
+
+const QUARTERS = Array.from({ length: 97 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+
+function Closures() {
+  const { clubId, fields, fieldById } = useClub();
+  const { user } = useAuth();
+  const { busy, run } = useRun();
+  const [items, setItems] = useState<WithId<Closure>[]>([]);
+  const today = osloDay(Date.now());
+  const [fieldId, setFieldId] = useState(fields[0]?.id ?? '');
+  const [partsKey, setPartsKey] = useState('');
+  const [fromDay, setFromDay] = useState(today);
+  const [fromTime, setFromTime] = useState('00:00');
+  const [toDay, setToDay] = useState(today);
+  const [toTime, setToTime] = useState('24:00');
+  const [reason, setReason] = useState('');
+
+  useEffect(() => onSnapshot(query(collection(db, 'clubs', clubId, 'closures'), where('end', '>', Date.now() - 86400000)), (s) =>
+    setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Closure })).sort((a, b) => a.data.start - b.data.start)), () => {}), [clubId]);
+
+  const field = fieldById.get(fieldId);
+  const partOptions = field?.parts === 4 ? [['', 'Hele banen'], ['0,2', 'Halv A'], ['1,3', 'Halv B']] : field?.parts === 2 ? [['', 'Hele banen'], ['0', 'Halv A'], ['1', 'Halv B']] : [['', 'Hele banen']];
+  const start = atLocal(fromDay, fromTime);
+  const end = toTime === '24:00' ? atLocal(addDays(toDay, 1), '00:00') : atLocal(toDay, toTime);
+
+  return (
+    <div className="cal-layout">
+      <div className="cal-main card">
+        <h2>Stengte baner</h2>
+        {items.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen stengte perioder.</p> : (
+          <div className="scroll-x">
+            <table className="table">
+              <thead><tr><th>Bane</th><th>Fra</th><th>Til</th><th>Grunn</th><th><span className="sr-only">Handling</span></th></tr></thead>
+              <tbody>
+                {items.map((c) => {
+                  const f = fieldById.get(c.data.fieldId);
+                  return (
+                    <tr key={c.id}>
+                      <td><strong>{f?.name}</strong>{c.data.parts?.length ? `, ${partsLabelLower(f!.parts, c.data.parts)}` : ''}</td>
+                      <td>{formatDayShort(osloDay(c.data.start))} {osloTime(c.data.start)}</td>
+                      <td>{formatDayShort(osloDay(c.data.end))} {osloTime(c.data.end)}</td>
+                      <td>{c.data.reason}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button className="small" disabled={busy} onClick={() => confirm('Åpne banen igjen? Bookinger som ble flyttet blir ikke lagt tilbake.') && run(() => deleteDoc(doc(db, 'clubs', clubId, 'closures', c.id)), 'Banen er åpnet')}>Åpne igjen</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      <aside>
+        <div className="card">
+          <h2>Steng bane</h2>
+          <p className="small muted" style={{ margin: 0 }}>Alle lag som har booket i perioden får varsel om at de må flytte.</p>
+          <label className="field">Bane
+            <select value={fieldId} onChange={(e) => { setFieldId(e.target.value); setPartsKey(''); }}>
+              {fields.map((f) => <option key={f.id} value={f.id}>{f.data.name}</option>)}
+            </select>
+          </label>
+          <label className="field">Del
+            <select value={partsKey} onChange={(e) => setPartsKey(e.target.value)}>
+              {partOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+          <div className="grid-2">
+            <label className="field">Fra dato<input type="date" value={fromDay} onChange={(e) => { setFromDay(e.target.value); if (e.target.value > toDay) setToDay(e.target.value); }} /></label>
+            <label className="field">Klokken<select value={fromTime} onChange={(e) => setFromTime(e.target.value)}>{QUARTERS.slice(0, -1).map((t) => <option key={t}>{t}</option>)}</select></label>
+            <label className="field">Til dato<input type="date" value={toDay} min={fromDay} onChange={(e) => setToDay(e.target.value)} /></label>
+            <label className="field">Klokken<select value={toTime} onChange={(e) => setToTime(e.target.value)}>{QUARTERS.slice(1).map((t) => <option key={t}>{t}</option>)}</select></label>
+          </div>
+          <label className="field">Grunn<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="F.eks. snø, vedlikehold, vintersesong" maxLength={120} /></label>
+          <button className="dark" disabled={busy || !reason.trim() || end <= start || !fieldId} onClick={() => run(() => addDoc(collection(db, 'clubs', clubId, 'closures'), {
+            fieldId, parts: partsKey ? partsKey.split(',').map(Number) : [], start, end, reason: reason.trim(), createdBy: user!.uid, createdAt: Date.now(),
+          }).then(() => setReason('')), 'Banen er stengt')}>Steng bane</button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+// ---------------- Baner ----------------
+
+async function freeId(col: string, base: string): Promise<string> {
+  for (let i = 1; i < 50; i++) {
+    const id = i === 1 ? base : `${base}-${i}`;
+    if (!(await getDoc(doc(db, col, id))).exists()) return id;
+  }
+  return `${base}-${Date.now()}`;
+}
+
+const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || `id-${Date.now()}`;
+
+function Fields() {
+  const { clubId, fields } = useClub();
+  const [edit, setEdit] = useState<WithId<Field> | null>(null);
+  return (
+    <div className="cal-layout">
+      <div className="cal-main card">
+        <div className="spread"><h2>Baner</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', parts: 4, order: fields.length + 1, matchNames: [], active: true } })}>+ Ny bane</button></div>
+        <ul className="list">
+          {fields.map((f) => (
+            <li key={f.id} className="spread">
+              <div className="grow stack" style={{ gap: 0 }}>
+                <strong>{f.data.name}{!f.data.active && <span className="muted"> (ikke i bruk)</span>}</strong>
+                <span className="small muted">{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} · kampnavn: {f.data.matchNames.join(', ') || 'ingen'}</span>
+              </div>
+              <button className="small" onClick={() => setEdit(f)}>Endre</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <aside>{edit && <FieldForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+    </div>
+  );
+}
+
+function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Field>; onDone: () => void }) {
+  const { busy, run } = useRun();
+  const [f, setF] = useState(item.data);
+  const [names, setNames] = useState(item.data.matchNames.join(', '));
+  const save = () => run(async () => {
+    const data: Field = { ...f, name: f.name.trim(), matchNames: names.split(',').map((s) => s.trim()).filter(Boolean), order: Math.round(Number(f.order) || 0) };
+    const id = item.id || (await freeId(`clubs/${clubId}/fields`, slug(data.name)));
+    await setDoc(doc(db, 'clubs', clubId, 'fields', id), data);
+    onDone();
+  }, 'Banen er lagret');
+  return (
+    <div className="card">
+      <h2>{item.id ? 'Endre bane' : 'Ny bane'}</h2>
+      <label className="field">Navn<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Kunstgress 1" /></label>
+      <label className="field">Kan deles i
+        <select value={f.parts} onChange={(e) => setF({ ...f, parts: Number(e.target.value) as PartCount })} disabled={!!item.id}>
+          <option value={4}>4 – hel, halv og kvart</option>
+          <option value={2}>2 – hel og halv</option>
+          <option value={1}>1 – bare hel</option>
+        </select>
+        {item.id && <span className="muted" style={{ fontWeight: 400 }}>Kan ikke endres etter at banen er opprettet.</span>}
+      </label>
+      <label className="field">Navn i kampoppsettet på fotball.no
+        <input value={names} onChange={(e) => setNames(e.target.value)} placeholder="AKA Arena, Kunstgress 1" />
+        <span className="muted" style={{ fontWeight: 400 }}>Kommaseparert. Kamper der «sted» inneholder ett av navnene legges på denne banen.</span>
+      </label>
+      <div className="grid-2">
+        <label className="field">Rekkefølge<input type="number" value={f.order} onChange={(e) => setF({ ...f, order: Number(e.target.value) })} /></label>
+        <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />I bruk</label>
+      </div>
+      <div className="row"><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
+    </div>
+  );
+}
+
+// ---------------- Lag ----------------
+
+function Teams() {
+  const { clubId, teams } = useClub();
+  const [edit, setEdit] = useState<WithId<Team> | null>(null);
+  return (
+    <div className="cal-layout">
+      <div className="cal-main card">
+        <div className="spread"><h2>Lag</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: teams.length + 1 } })}>+ Nytt lag</button></div>
+        <ul className="list">
+          {teams.map((t) => (
+            <li key={t.id} className="spread">
+              <div className="grow stack" style={{ gap: 0 }}>
+                <strong>{t.data.name}{!t.data.active && <span className="muted"> (ikke aktivt)</span>}</strong>
+                <span className="small muted">{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
+              </div>
+              <button className="small" onClick={() => setEdit(t)}>Endre</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <aside>{edit && <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+    </div>
+  );
+}
+
+function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>; onDone: () => void }) {
+  const { busy, run } = useRun();
+  const [t, setT] = useState(item.data);
+  const mp = (t.matchParts ?? []).join(',');
+  const save = () => run(async () => {
+    const data: Team = { ...t, name: t.name.trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const id = item.id || (await freeId(`clubs/${clubId}/teams`, slug(data.name)));
+    await setDoc(doc(db, 'clubs', clubId, 'teams', id), data);
+    onDone();
+  }, 'Laget er lagret');
+  return (
+    <div className="card">
+      <h2>{item.id ? 'Endre lag' : 'Nytt lag'}</h2>
+      <label className="field">Navn<input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="G14" /></label>
+      <label className="field">Kalenderlenke fra fotball.no
+        <input value={t.icalUrl ?? ''} onChange={(e) => setT({ ...t, icalUrl: e.target.value })} placeholder="webcal://… eller https://…" />
+        <span className="muted" style={{ fontWeight: 400 }}>Finn laget på fotball.no, åpne kamper og kopier lenken til «Abonner på kalender».</span>
+      </label>
+      <div className="grid-2">
+        <label className="field">Hold av banen (min)<input type="number" step={15} value={t.matchBlockMinutes} onChange={(e) => setT({ ...t, matchBlockMinutes: Number(e.target.value) })} /></label>
+        <label className="field">Før avspark (min)<input type="number" step={15} value={t.warmupMinutes} onChange={(e) => setT({ ...t, warmupMinutes: Number(e.target.value) })} /></label>
+      </div>
+      <label className="field">Hjemmekamper bruker
+        <select value={mp} onChange={(e) => setT({ ...t, matchParts: e.target.value ? e.target.value.split(',').map(Number) : [] })}>
+          <option value="">Hele banen</option>
+          <option value="0,2">Halv A</option>
+          <option value="1,3">Halv B</option>
+          <option value="0">Kvart A øvre</option>
+        </select>
+        <span className="muted" style={{ fontWeight: 400 }}>For barnefotball (3er/5er/7er) holder det ofte med en del av banen.</span>
+      </label>
+      <div className="grid-2">
+        <label className="field">Rekkefølge<input type="number" value={t.order} onChange={(e) => setT({ ...t, order: Number(e.target.value) })} /></label>
+        <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} />Aktivt</label>
+      </div>
+      <div className="row"><button className="primary" disabled={busy || !t.name.trim()} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
+    </div>
+  );
+}
+
+// ---------------- Personer ----------------
+
+function People() {
+  const { clubId, teams, teamById } = useClub();
+  const { user } = useAuth();
+  const { busy, run } = useRun();
+  const [members, setMembers] = useState<WithId<Member>[]>([]);
+  const [invites, setInvites] = useState<WithId<Invite>[]>([]);
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<'leader' | 'admin'>('leader');
+  const [teamIds, setTeamIds] = useState<string[]>([]);
+  const [edit, setEdit] = useState<string | null>(null);
+
+  useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'members'), (s) => setMembers(s.docs.map((d) => ({ id: d.id, data: d.data() as Member })).sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb'))), () => {}), [clubId]);
+  useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'invites'), (s) => setInvites(s.docs.map((d) => ({ id: d.id, data: d.data() as Invite }))), () => {}), [clubId]);
+
+  const teamNames = (ids: string[]) => ids.map((id) => teamById.get(id)?.name ?? id).join(', ') || '–';
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+
+  const TeamChips = ({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) => (
+    <div className="row" style={{ gap: 6 }}>
+      {teams.filter((t) => t.data.active).map((t) => (
+        <button key={t.id} type="button" className="small" aria-pressed={value.includes(t.id)}
+          style={value.includes(t.id) ? { background: 'var(--brand)', color: '#fff', borderColor: 'var(--brand)' } : undefined}
+          onClick={() => onChange(value.includes(t.id) ? value.filter((x) => x !== t.id) : [...value, t.id])}>{t.data.name}</button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="cal-layout">
+      <div className="cal-main stack" style={{ gap: 18 }}>
+        <div className="card">
+          <h2>Personer med tilgang</h2>
+          <div className="scroll-x">
+            <table className="table">
+              <thead><tr><th>Navn</th><th>Rolle</th><th>Lag</th><th><span className="sr-only">Handling</span></th></tr></thead>
+              <tbody>
+                {members.map((m) => edit === m.id ? (
+                  <MemberEdit key={m.id} clubId={clubId} m={m} self={m.id === user?.uid} TeamChips={TeamChips} onDone={() => setEdit(null)} />
+                ) : (
+                  <tr key={m.id}>
+                    <td><strong>{m.data.name}</strong><br /><span className="small muted">{m.data.email}</span></td>
+                    <td>{m.data.role === 'admin' ? 'Baneansvarlig' : 'Lagleder'}</td>
+                    <td>{teamNames(m.data.teamIds)}</td>
+                    <td style={{ textAlign: 'right' }}><button className="small" onClick={() => setEdit(m.id)}>Endre</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {invites.length > 0 && (
+          <div className="card">
+            <h2>Invitert, ikke logget inn ennå</h2>
+            <ul className="list">
+              {invites.map((i) => (
+                <li key={i.id} className="spread">
+                  <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {i.data.role === 'admin' ? 'baneansvarlig' : 'lagleder'} · {teamNames(i.data.teamIds)}</span></div>
+                  <button className="small" disabled={busy} onClick={() => run(() => deleteDoc(doc(db, 'clubs', clubId, 'invites', i.id)), 'Invitasjonen er slettet')}>Slett</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <aside>
+        <div className="card">
+          <h2>Legg til person</h2>
+          <p className="small muted" style={{ margin: 0 }}>Personen får tilgang første gang de logger inn med denne e-postadressen (Google eller lenke på e-post). Send dem adressen til appen.</p>
+          <label className="field">E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="navn@eksempel.no" /></label>
+          <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label className="field">Rolle
+            <select value={role} onChange={(e) => setRole(e.target.value as 'leader' | 'admin')}>
+              <option value="leader">Lagleder / trener</option>
+              <option value="admin">Baneansvarlig (admin)</option>
+            </select>
+          </label>
+          <div className="stack" style={{ gap: 6 }}><span className="small" style={{ fontWeight: 600 }}>Lag</span><TeamChips value={teamIds} onChange={setTeamIds} /></div>
+          <button className="primary" disabled={busy || !emailOk} onClick={() => {
+            const e = email.trim().toLowerCase();
+            run(() => setDoc(doc(db, 'clubs', clubId, 'invites', e), { email: e, name: name.trim(), role, teamIds, createdAt: Date.now(), createdBy: user!.uid }).then(() => { setEmail(''); setName(''); setTeamIds([]); }), 'Personen er lagt til');
+          }}>Legg til</button>
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+function MemberEdit({ clubId, m, self, TeamChips, onDone }: { clubId: string; m: WithId<Member>; self: boolean; TeamChips: (p: { value: string[]; onChange: (v: string[]) => void }) => ReactNode; onDone: () => void }) {
+  const { busy, run } = useRun();
+  const [role, setRole] = useState(m.data.role);
+  const [teamIds, setTeamIds] = useState(m.data.teamIds);
+  const [name, setName] = useState(m.data.name);
+  return (
+    <tr>
+      <td colSpan={4}>
+        <div className="stack">
+          <div className="grid-2">
+            <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label className="field">Rolle
+              <select value={role} disabled={self} onChange={(e) => setRole(e.target.value as Member['role'])}>
+                <option value="leader">Lagleder / trener</option>
+                <option value="admin">Baneansvarlig (admin)</option>
+              </select>
+            </label>
+          </div>
+          <TeamChips value={teamIds} onChange={setTeamIds} />
+          <div className="row">
+            <button className="primary small" disabled={busy} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId, 'members', m.id), { role, teamIds, name: name.trim() }).then(onDone), 'Lagret')}>Lagre</button>
+            <button className="small" onClick={onDone}>Avbryt</button>
+            {!self && <button className="small danger" disabled={busy} onClick={() => confirm(`Fjerne tilgangen til ${m.data.name}?`) && run(() => deleteDoc(doc(db, 'clubs', clubId, 'members', m.id)).then(onDone), 'Tilgangen er fjernet')}>Fjern tilgang</button>}
+          </div>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+// ---------------- Innstillinger ----------------
+
+function Settings() {
+  const { clubId, club } = useClub();
+  const { busy, run } = useRun();
+  const [s, setS] = useState({
+    name: club?.name ?? '', shortName: club?.shortName ?? '', primaryColor: club?.primaryColor ?? '#2B6E1F', logoUrl: club?.logoUrl ?? '',
+    bookingMode: club?.bookingMode ?? 'direct', lockerRooms: (club?.lockerRooms ?? []).join(', '),
+    dayStartHour: club?.dayStartHour ?? 15, dayEndHour: club?.dayEndHour ?? 22,
+    reminders: club?.reminders !== false,
+  });
+  return (
+    <div className="card" style={{ maxWidth: 640 }}>
+      <h2>Innstillinger for klubben</h2>
+      <div className="grid-2">
+        <label className="field">Navn<input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
+        <label className="field">Kortnavn<input value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder="HBK" /></label>
+        <label className="field">Hovedfarge<input type="color" value={s.primaryColor} onChange={(e) => setS({ ...s, primaryColor: e.target.value })} style={{ padding: 4 }} /></label>
+        <label className="field">Lenke til logo<input value={s.logoUrl} onChange={(e) => setS({ ...s, logoUrl: e.target.value })} placeholder="https://…/logo.png" /></label>
+      </div>
+      <label className="field">Booking fra lagledere
+        <select value={s.bookingMode} onChange={(e) => setS({ ...s, bookingMode: e.target.value as BookingMode })}>
+          <option value="direct">Bekreftes med en gang</option>
+          <option value="approval">Må godkjennes av baneansvarlig</option>
+        </select>
+      </label>
+      <label className="field">Garderober (kommaseparert)<input value={s.lockerRooms} onChange={(e) => setS({ ...s, lockerRooms: e.target.value })} placeholder="1, 2, 3, 4, Dommer" /></label>
+      <div className="grid-2">
+        <label className="field">Kalenderen viser fra kl.<input type="number" min={0} max={23} value={s.dayStartHour} onChange={(e) => setS({ ...s, dayStartHour: Number(e.target.value) })} /></label>
+        <label className="field">til kl.<input type="number" min={1} max={24} value={s.dayEndHour} onChange={(e) => setS({ ...s, dayEndHour: Number(e.target.value) })} /></label>
+      </div>
+      <label className="check"><input type="checkbox" checked={s.reminders} onChange={(e) => setS({ ...s, reminders: e.target.checked })} />Send påminnelse til lagledere kl. 17 dagen før</label>
+      <button className="primary" disabled={busy || !s.name.trim() || s.dayEndHour <= s.dayStartHour} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId), {
+        name: s.name.trim(), shortName: s.shortName.trim(), primaryColor: s.primaryColor, logoUrl: s.logoUrl.trim(), bookingMode: s.bookingMode,
+        lockerRooms: s.lockerRooms.split(',').map((x) => x.trim()).filter(Boolean), dayStartHour: Math.round(s.dayStartHour), dayEndHour: Math.round(s.dayEndHour), reminders: s.reminders,
+      }), 'Innstillingene er lagret')}>Lagre</button>
+    </div>
+  );
+}
+
+// ---------------- Logg ----------------
+
+function Log() {
+  const { clubId } = useClub();
+  const [items, setItems] = useState<WithId<{ at: number; text: string; action: string }>[]>([]);
+  useEffect(() => onSnapshot(query(collection(db, 'clubs', clubId, 'log'), orderBy('at', 'desc'), limit(100)), (s) =>
+    setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as { at: number; text: string; action: string } }))), () => {}), [clubId]);
+  return (
+    <div className="card">
+      <h2>Logg over endringer</h2>
+      {items.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen endringer ennå.</p> : (
+        <ul className="list">
+          {items.map((i) => (
+            <li key={i.id} style={{ alignItems: 'flex-start' }}>
+              <span className="small muted" style={{ width: 120, flex: 'none' }}>{formatDayShort(osloDay(i.data.at))} {osloTime(i.data.at)}</span>
+              <span className="small">{i.data.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="small muted" style={{ margin: 0 }}><Icon.check /> Loggen viser de 100 siste endringene.</p>
+    </div>
+  );
+}

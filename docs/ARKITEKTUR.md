@@ -1,0 +1,82 @@
+# Arkitektur
+
+## Oversikt
+
+```
+Nettleser (React-PWA) ──les──▶ Firestore (offentlig lesing av kalender)
+        │                          ▲
+        └──kall──▶ Cloud Functions ┘  (all booking, kampsynk, varsler)
+                       │
+          fotball.no ◀─┘ (iCal per lag, hver natt)
+```
+
+- **Lesing:** Webappen leser baner, lag og bookinger direkte fra Firestore med sanntidsoppdatering. Banekalenderen er offentlig.
+- **Booking:** All oppretting, frigiving og godkjenning av bookinger går gjennom Cloud Functions. Bare der kan reglene for dobbeltbooking håndheves.
+- **Oppsett:** Baneansvarlig (admin) skriver oppsett direkte (baner, lag, personer, invitasjoner, sperringer). Sikkerhetsreglene i `firestore.rules` begrenser hvem som kan skrive hva.
+
+## Datamodell
+
+```
+clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderober, visningstider
+  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order
+  teams/{teamId}                       Lag: navn, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
+  members/{uid}                        Tilgang: role (admin|leader), teamIds
+  invites/{email}                      Invitasjon som blir medlemskap ved første innlogging
+  bookings/{bookingId}                 Booking (se under)
+  slots/{fieldId}_{part}_{slotIndex}   Lås per banedel per kvarter → bookingId
+  closures/{id}                        Stengt bane/banedel i en periode
+  meta/sync                            Status for siste kampsynk
+  log/{id}                             Endringslogg
+users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes av funksjon)
+  notifications/{id}                   Varsler i appen
+  tokens/{fcmToken}                    Enheter for push-varsler
+```
+
+### Booking
+
+| Felt | Forklaring |
+|---|---|
+| `fieldId`, `parts` | Bane og banedeler. 4-delt bane: 0 = A øvre, 1 = B øvre, 2 = A nedre, 3 = B nedre |
+| `start`, `end` | UTC-millisekunder, alltid hele kvarter |
+| `day` | Lokal dato i Oslo (`YYYY-MM-DD`), brukes til dagsvisning |
+| `status` | `confirmed`, `pending`, `conflict` (må flyttes), `cancelled` eller `rejected` |
+| `kind`, `source` | `training`, `match` eller `event`, og `manual` eller `fiks` |
+| `seriesId` | Felles id for ukentlige serier |
+| `lockerRooms`, `note` | Garderober og merknad |
+
+## Slik hindres dobbeltbooking
+
+Hver booking eier ett dokument i `slots/` per banedel per kvarter. En helbane-trening 17:30–19:00 på en 4-delt bane eier for eksempel 4 × 6 = 24 luker.
+
+Bookingen og lukene opprettes i én transaksjon med `create()`. Hvis én eneste luke finnes fra før, feiler hele transaksjonen. To bookinger kan derfor aldri overlappe på samme banedel, uansett hvor mange som trykker samtidig.
+
+Bare `confirmed` og `pending` holder luker. Når en booking frigis, avslås eller må flyttes, slettes lukene dens i samme transaksjon som statusen endres.
+
+## Kampsynk fra fotball.no
+
+Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og når admin trykker «Hent kamper nå») skjer dette:
+
+1. Kalenderen hentes og leses (`shared/ical.ts`).
+2. **Hjemmekamp:** En kamp regnes som hjemmekamp når «sted» inneholder ett av banens *kampnavn* (`matchNames`). Lengste treff vinner.
+3. **Reservert tid:** fra `warmupMinutes` før avspark, i `matchBlockMinutes` minutter, rundet til hele kvarter. Lag med `matchParts` (for eksempel småbanekamper) reserverer bare de delene.
+4. **Samme kamp:** Hver kamp får en fast booking-id ut fra lag og UID i kalenderen, så endringer oppdaterer samme booking.
+5. **Kamp vinner over trening:** Bookinger som står i veien merkes `conflict`, mister lukene sine, og lagleder og admin varsles.
+6. **Fjernede kamper:** Kamper som har forsvunnet fra kalenderen settes til `cancelled`. Dette hoppes over hvis kalenderen var tom, så en feil hos fotball.no ikke sletter sesongen.
+
+## Roller og tilgang
+
+| Hvem | Kan |
+|---|---|
+| Alle | Se banekalender, infoskjerm og kalenderlenker |
+| Lagleder | Booke og frigi for sine egne lag, se egne varsler |
+| Baneansvarlig (admin) | Alt over for alle lag, godkjenne, stenge baner, fordele garderober, endre oppsett og personer |
+
+Nye personer legges inn som invitasjon på e-postadresse. Første gang de logger inn med samme e-postadresse (Google eller e-postlenke, begge verifiserte), gjør funksjonen `acceptInvites` invitasjonen om til medlemskap.
+
+## Tid og sommertid
+
+Alt lagres i UTC. `shared/time.ts` regner til og fra Europe/Oslo med `Intl`. Ukentlige serier regnes ut fra lokal dato og klokkeslett for hver uke, så en trening kl. 18:00 fortsatt er kl. 18:00 etter skiftet til sommertid.
+
+## Flere klubber
+
+Alle data ligger under `clubs/{clubId}`, og reglene sjekker medlemskap per klubb. En person kan være med i flere klubber. Nye klubber opprettes med `scripts/create-club.mjs`.

@@ -1,0 +1,130 @@
+# Drift
+
+Dette dokumentet er for den som drifter løsningen, nå og senere.
+
+## Kontoer og eierskap
+
+Fyll ut tabellen og hold den oppdatert. Ingen konto skal bare eies av én privatperson.
+
+| Hva | Konto / eier | Hvem har tilgang |
+|---|---|---|
+| Google-konto som eier Firebase-prosjektene | [FYLL INN] | [minst to personer] |
+| Firebase-prosjekt test | [prosjekt-id] | |
+| Firebase-prosjekt prod | [prosjekt-id] | |
+| Betalingskonto i Google Cloud (Blaze) | [kort / faktura] | |
+| GitHub-organisasjon og repo | [FYLL INN] | |
+| Domene | [FYLL INN, f.eks. klubbhuset.io] | |
+| Resend (e-post), valgfritt | [FYLL INN] | |
+
+## Første oppsett
+
+### 1. Firebase-prosjekter
+
+Opprett to prosjekter i [Firebase-konsollen](https://console.firebase.google.com), for eksempel `klubbhuset-test` og `klubbhuset-prod`. I hvert prosjekt:
+
+1. **Bytt til Blaze-planen.** Cloud Functions krever det. Sett opp et budsjettvarsel i Google Cloud (Billing → Budgets), for eksempel 100 kr i måneden.
+2. **Firestore:** opprett databasen i Native-modus, i region `eur3` (Europa).
+3. **Authentication → Sign-in method:** slå på **Google** og **E-post/passord** med **E-postlenke (passordløs innlogging)**. Legg domenet ditt til under *Authorized domains*.
+4. **Prosjektinnstillinger → Generelt:** registrer en web-app. Kopier verdiene til `VITE_FIREBASE_*`.
+5. **Prosjektinnstillinger → Cloud Messaging → Web-konfigurasjon:** generer et nøkkelpar. Kopier den offentlige nøkkelen til `VITE_FIREBASE_VAPID_KEY`.
+6. **Hosting:** legg til eget domene (Hosting → Add custom domain).
+
+Oppdater `.firebaserc` med de riktige prosjekt-id-ene.
+
+### 2. Tjenestekonto for GitHub
+
+Gjør dette for hvert prosjekt: Google Cloud → IAM → Service accounts → opprett `github-deploy` med rollene
+
+- Firebase Admin
+- Cloud Functions Admin
+- Service Account User
+- Cloud Scheduler Admin
+- Artifact Registry Administrator
+
+Lag en JSON-nøkkel. Legg den i GitHub som hemmeligheten `FIREBASE_SERVICE_ACCOUNT` i riktig miljø (se under). Slett den lokale filen etterpå.
+
+### 3. GitHub-miljøer
+
+Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Required reviewers».
+
+| Type | Navn | Innhold |
+|---|---|---|
+| Secret | `FIREBASE_SERVICE_ACCOUNT` | JSON-nøkkelen over |
+| Secret | `RESEND_API_KEY` | Valgfri, for e-postvarsler |
+| Variable | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Fra web-appen i Firebase |
+| Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
+| Variable | `VITE_APP_NAME` | For eksempel `Klubbhuset` |
+| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Klubbhuset <varsel@klubbhuset.io>` og `https://klubbhuset.io` |
+
+### 4. Første publisering
+
+Push til `main`. Workflowen **Publiser** bygger og publiserer til testmiljøet. Første gang tar det 5–10 minutter, fordi Google aktiverer API-er og bygger indekser.
+
+Produksjon: Actions → Publiser → Run workflow → `prod`, eller lag en tag: `git tag v1.0.0 && git push --tags`.
+
+### 5. Opprett klubben
+
+```bash
+gcloud auth application-default login     # eller GOOGLE_APPLICATION_CREDENTIALS=nøkkel.json
+node scripts/create-club.mjs --project klubbhuset-prod --id hbk --name "Hønefoss BK" --short HBK \
+  --admin baneansvarlig@eksempel.no --logo https://…/logo.png
+```
+
+Baneansvarlig logger så inn på `https://<domene>/c/hbk` og legger inn baner, lag og lagledere under **Admin**.
+
+## Rutiner
+
+### Hver sesong (baneansvarlig, i appen)
+
+- **Lag:** Legg inn nye lag, og sett gamle lag til «ikke aktivt».
+- **Kalenderlenker:** Legg inn kalenderlenkene fra fotball.no for lagene (Admin → Lag), og trykk «Hent kamper nå».
+- **Treningstider:** Legg inn faste treningstider som ukentlige serier.
+- **Lagledere:** Oppdater listen (Admin → Personer).
+- **Stengte baner:** Steng gressbanen for vinteren (Admin → Stengte baner).
+
+### Hver måned (drift)
+
+- Se over kostnadene i Google Cloud Billing.
+- Se om GitHub har forslag om oppdateringer (Dependabot), og slå sammen de som passerer sjekkene.
+
+### Hvert år (drift)
+
+- **Node-versjonen til Cloud Functions** (`engines.node` i `functions/package.json` og `node-version` i workflowene). Google avvikler gamle versjoner omtrent hvert annet år. Oppdater, kjør testene og publiser.
+- **Firebase-pakkene:** Oppdater `firebase` i `web` og versjonen i `web/public/firebase-messaging-sw.js` samtidig.
+- **Tilgang:** Gå gjennom hvem som har tilgang til Google-kontoen, GitHub og domenet.
+
+## Kostnader
+
+For én klubb holder bruken seg normalt innenfor gratiskvotene:
+
+- **Firestore:** 50 000 lesinger per dag gratis.
+- **Cloud Functions:** 2 millioner kall per måned gratis.
+- **Hosting:** 10 GB lagring.
+
+Cloud Scheduler gir 3 gratis jobber per konto. Løsningen bruker 2 (kampsynk og påminnelse). Med flere klubber på samme prosjekt brukes fortsatt bare disse 2 jobbene.
+
+Resend har et gratisnivå for e-post. Push-varsler (FCM) er gratis.
+
+## Vanlige problemer
+
+| Symptom | Årsak og løsning |
+|---|---|
+| «The query requires an index» i loggen | Indekser bygges etter publisering. Vent noen minutter. Ellers mangler den i `firestore.indexes.json`. Legg den til og publiser. |
+| Kamper kommer ikke inn | Sjekk Admin → Oversikt. Er kalenderlenken riktig? Inneholder «sted» i kampene et av banens kampnavn (Admin → Baner)? |
+| Kamp ligger på feil bane | Kampnavnene er for like, for eksempel «Kunstgress» på begge baner. Gjør dem mer spesifikke. |
+| Lagleder får ikke tilgang | Invitasjonen må være på nøyaktig samme e-postadresse som de logger inn med. Sjekk Admin → Personer. |
+| E-postlenken åpner appen i feil vindu på iPhone | Kjent begrensning når appen er lagt på hjemskjermen. Be dem bruke «Fortsett med Google», eller åpne lenken i Safari og logge inn der. |
+| Ingen push-varsler på iPhone | Appen må være lagt til på hjemskjermen (iOS 16.4 eller nyere), og push må være slått på under «Mine». |
+| Feil i Cloud Functions | `firebase functions:log --project <id>`, eller Google Cloud → Logging. |
+
+## Sikkerhetskopi
+
+Slå på planlagt sikkerhetskopi av Firestore: Google Cloud → Firestore → Disaster recovery → Backups, for eksempel daglig med 7 dagers lagring.
+
+Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
+
+## Personvern
+
+- **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer.
+- **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
+- **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication.

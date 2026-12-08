@@ -1,0 +1,14 @@
+{
+  "name": "klubbhuset",
+  "private": true,
+  "description": "Banebooking for idrettslag: Firebase + React",
+  "scripts": {
+    "install:all": "npm ci --prefix functions && npm ci --prefix web",
+    "build": "npm run build --prefix functions && npm run build --prefix web",
+    "test": "npm test --prefix functions",
+    "typecheck": "npm run build --prefix functions && npm run typecheck --prefix web",
+    "emulators": "npm run build --prefix functions && firebase emulators:start --project demo-klubbhuset",
+    "seed": "FIRESTORE_EMULATOR_HOST=localhost:8080 node scripts/seed-emulator.mjs",
+    "dev": "npm run dev --prefix web"
+  }
+}

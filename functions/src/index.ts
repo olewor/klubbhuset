@@ -1,0 +1,9 @@
+// Inngang for alle Cloud Functions i Klubbhuset.
+import { setGlobalOptions } from 'firebase-functions/v2';
+import { REGION } from './core';
+
+setGlobalOptions({ region: REGION, maxInstances: 10 });
+
+export { createBooking, cancelBooking, reviewBooking, updateBookingInfo } from './bookings';
+export { syncMatchesNightly, syncMatchesNow } from './matches';
+export { acceptInvites, onMemberWrite, onClosureCreated, ical, remindTomorrow } from './misc';

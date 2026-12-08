@@ -1,0 +1,78 @@
+# Klubbhuset – banebooking for idrettslag
+
+Lagledere booker baner selv, kamper fra fotball.no legges inn automatisk, og alle får varsel når noe endres.
+Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging) og React.
+
+**Dette er versjon 1.** Den har:
+
+- **Banekalender:** dagsvisning per bane og banedel (hel, halv og kvart). Den er åpen for alle, uten innlogging.
+- **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
+- **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.
+- **Kamper fra fotball.no:** lagenes kalenderlenker hentes hver natt kl. 03. Hjemmekamper reserverer banen, og bookinger som kolliderer merkes «må flyttes».
+- **Frigi tid:** «Vi bruker ikke banen» gjør tiden ledig for andre lag.
+- **Garderober:** baneansvarlig fordeler garderober per booking.
+- **Stengte baner:** for snø, vedlikehold eller vintersesong. Berørte lag varsles.
+- **Varsler:** i appen, som push-varsel og som e-post ved viktige endringer. Påminnelse kl. 17 dagen før.
+- **Kalenderlenker (iCal):** per lag, per bane og for hele klubben.
+- **Infoskjerm** for TV i klubbhuset: `/c/<klubb>/skjerm`.
+- **Admin:** baner, lag, personer og invitasjoner, innstillinger og logg over endringer.
+- **Flere klubber:** samme løsning kan driftes for mange klubber, med data skilt per klubb.
+
+## Struktur
+
+```
+functions/          Cloud Functions (TypeScript)
+  src/shared/       Felles logikk og typer, brukes også av webappen (@shared)
+  src/bookings.ts   Booking, frigi, godkjenne, garderober, sperringer
+  src/matches.ts    Kampsynk fra fotball.no
+  src/misc.ts       Invitasjoner, kalenderlenker, påminnelser
+  src/notify.ts     Varsler (app, push, e-post)
+web/                Webappen (React + Vite), installerbar som app (PWA)
+  preview/          Testdata og etterligning av Firebase for `npm run demo`
+scripts/            Opprette klubb, testdata til emulatoren
+firestore.rules     Sikkerhetsregler
+docs/               ARKITEKTUR.md og DRIFT.md
+```
+
+## Kom i gang lokalt
+
+Krever Node 22 og Java 21 (for emulatorene).
+
+```bash
+npm i -g firebase-tools
+npm run install:all
+cp web/.env.example web/.env.local        # sett VITE_USE_EMULATORS=true
+npm run emulators                          # i ett vindu
+npm run seed -- deg@eksempel.no            # i et annet vindu: testklubb «hbk»
+npm run dev                                # åpne http://localhost:5173/c/hbk
+```
+
+Logg inn med «Fortsett med Google» i emulatoren (den viser en testinnlogging) med samme e-post som du ga til `seed`.
+Da blir du baneansvarlig i testklubben.
+
+Vil du bare se hvordan appen ser ut, uten Firebase og emulatorer:
+
+```bash
+npm run demo --prefix web                  # http://localhost:5174/c/hbk, testdata i minnet
+```
+
+Tester og typesjekk:
+
+```bash
+npm test          # enhetstester for tid, luker, iCal og kampsynk
+npm run typecheck
+```
+
+## Sette opp ekte miljø
+
+Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
+
+1. Lag to Firebase-prosjekter (test og prod) på klubbens eller selskapets Google-konto, med Blaze-plan.
+2. Slå på Authentication (Google og e-postlenke), Firestore (eur3) og Cloud Messaging.
+3. Fyll inn GitHub-miljøene `test` og `prod` med variabler og hemmeligheter.
+4. Push til `main` publiserer til test. Produksjon publiseres manuelt eller med en tag `v*`.
+5. Opprett klubben: `node scripts/create-club.mjs --project <prod> --id hbk --name "Hønefoss BK" --admin <e-post>`.
+
+## Lisens
+
+Proprietær. Alle rettigheter forbeholdt.

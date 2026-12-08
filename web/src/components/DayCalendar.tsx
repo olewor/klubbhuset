@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react';
+import type { Booking, Closure, Field } from '@shared/model';
+import { displayOrder, partColumnLabel, partsLabel, partsLabelLower, normalizeParts } from '@shared/slots';
+import { dayStart, osloDay, formatRange } from '@shared/time';
+import type { WithId } from '../club';
+
+interface Props {
+  day: string;
+  fields: WithId<Field>[];
+  bookings: WithId<Booking>[];
+  closures: WithId<Closure>[];
+  startHour: number;
+  endHour: number;
+  selectedId?: string | null;
+  myTeamIds?: string[];
+  onSelect?: (id: string) => void;
+  onEmpty?: (fieldId: string, parts: number[], start: number) => void;
+}
+
+const HOUR_PX = 64;
+
+/** Deler banedelene i sammenhengende kolonner slik de vises, f.eks. [0,2] på 4-delt bane = én blokk. */
+function runs(order: number[], parts: number[]): Array<{ from: number; len: number }> {
+  const idx = order.map((p, i) => (parts.includes(p) ? i : -1)).filter((i) => i >= 0);
+  const out: Array<{ from: number; len: number }> = [];
+  for (const i of idx) {
+    const last = out[out.length - 1];
+    if (last && last.from + last.len === i) last.len++;
+    else out.push({ from: i, len: 1 });
+  }
+  return out;
+}
+
+function halfFor(field: Field, part: number): number[] {
+  if (field.parts === 4) return part % 2 === 0 ? [0, 2] : [1, 3];
+  return [part];
+}
+
+export function DayCalendar({ day, fields, bookings, closures, startHour, endHour, selectedId, myTeamIds = [], onSelect, onEmpty }: Props) {
+  const base = dayStart(day) + startHour * 3600000;
+  const hours = Math.max(1, endHour - startHour);
+  const height = hours * HOUR_PX;
+  const y = (ms: number) => Math.max(0, Math.min(height, ((ms - base) / 3600000) * HOUR_PX));
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  const isToday = osloDay(now) === day;
+
+  const visible = bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending');
+  const cols = fields.map((f) => (f.data.parts === 4 ? '1.7fr' : f.data.parts === 2 ? '1.25fr' : '1fr')).join(' ');
+
+  return (
+    <div className="cal-wrap">
+      <div className="cal" style={{ gridTemplateColumns: `56px ${cols}` }}>
+        <div className="cal-head" style={{ borderLeft: 0 }} />
+        {fields.map((f) => {
+          const order = displayOrder(f.data.parts);
+          return (
+            <div className="cal-head" key={f.id}>
+              <strong>{f.data.name}</strong>
+              <div className="parts" style={{ gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))` }}>
+                {order.map((p) => <span key={p}>{partColumnLabel(f.data.parts, p)}</span>)}
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="cal-time" style={{ height }}>
+          {Array.from({ length: hours + 1 }, (_, i) => (
+            <span key={i} style={{ top: Math.min(height - 8, Math.max(8, i * HOUR_PX)) }}>
+              {String(startHour + i).padStart(2, '0')}:00
+            </span>
+          ))}
+        </div>
+
+        {fields.map((f) => {
+          const order = displayOrder(f.data.parts);
+          const w = 100 / order.length;
+          const fb = visible.filter((b) => b.data.fieldId === f.id);
+          const fc = closures.filter((c) => c.data.fieldId === f.id);
+          return (
+            <div className="cal-col" key={f.id} style={{ height }}>
+              {order.map((p, i) => (
+                <div key={`s${p}`}>
+                  {i > 0 && <div className="sub" style={{ left: `${i * w}%` }} />}
+                  {onEmpty && (
+                    <button
+                      className="cal-empty"
+                      style={{ left: `${i * w}%`, width: `${w}%`, top: 0, height }}
+                      aria-label={`Book ${f.data.name} ${partsLabelLower(f.data.parts, halfFor(f.data, p))}`}
+                      onClick={(e) => {
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        const offset = e.clientY - rect.top;
+                        const minutes = Math.floor((offset / HOUR_PX) * 4) * 15;
+                        onEmpty(f.id, halfFor(f.data, p), base + minutes * 60000);
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+
+              {fc.map((c) => {
+                const parts = c.data.parts?.length ? c.data.parts : normalizeParts(f.data.parts, []);
+                return runs(order, parts).map((r, ri) => (
+                  <div
+                    key={`${c.id}-${ri}`}
+                    className="blk closed"
+                    style={{ top: y(c.data.start) + 2, height: Math.max(18, y(c.data.end) - y(c.data.start) - 4), left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
+                  >
+                    <strong>Stengt</strong>
+                    <span>{c.data.reason}</span>
+                  </div>
+                ));
+              })}
+
+              {fb.map((b) => {
+                const d = b.data;
+                const cls = d.status === 'pending' ? 'pending' : d.kind === 'match' ? 'match' : d.kind === 'event' ? 'event' : 'training';
+                const mine = d.teamId && myTeamIds.includes(d.teamId) && cls === 'training';
+                const top = y(d.start) + 2;
+                const h = Math.max(20, y(d.end) - y(d.start) - 4);
+                return runs(order, d.parts).map((r, ri) => (
+                  <button
+                    key={`${b.id}-${ri}`}
+                    className={`blk ${cls}${mine ? ' mine' : ''}${selectedId === b.id ? ' selected' : ''}`}
+                    style={{ top, height: h, left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
+                    onClick={() => onSelect?.(b.id)}
+                    aria-label={`${d.title}, ${formatRange(d.start, d.end)}, ${partsLabel(f.data.parts, d.parts)}`}
+                  >
+                    {d.kind === 'match' && h > 50 && <span className="kicker">Kamp</span>}
+                    <strong>{d.title}</strong>
+                    {h > 34 && <span>{formatRange(d.start, d.end)}{d.lockerRooms?.length ? ` · G${d.lockerRooms.join('/')}` : ''}</span>}
+                    {d.status === 'pending' && h > 50 && <span>Venter</span>}
+                  </button>
+                ));
+              })}
+
+              {isToday && now > base && now < base + hours * 3600000 && <div className="now-line" style={{ top: y(now) }} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

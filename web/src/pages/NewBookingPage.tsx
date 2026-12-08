@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useClub } from '../club';
+import { useDayBookings, useDayClosures } from '../hooks';
+import { ClubLayout } from '../components/Layout';
+import { PartPicker } from '../components/PartPicker';
+import { Icon, useToast } from '../components/ui';
+import { api, OccurrenceResult } from '../api';
+import { errorText } from '../firebase';
+import { addDays, atLocal, formatDayShort, osloDay, parseDay, formatRange, dayStart } from '@shared/time';
+import { normalizeParts, overlaps, partsLabelLower, partsOverlap, SLOT_MS } from '@shared/slots';
+
+function timeOptions() {
+  const out: string[] = [];
+  for (let h = 6; h <= 23; h++) for (let m = 0; m < 60; m += 15) out.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  out.push('24:00');
+  return out;
+}
+const TIMES = timeOptions();
+const toMs = (day: string, hhmm: string) => (hhmm === '24:00' ? atLocal(addDays(day, 1), '00:00') : atLocal(day, hhmm));
+
+export function NewBookingPage() {
+  const { clubId, club, fields, myTeams, isAdmin, member, fieldById } = useClub();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const activeFields = fields.filter((f) => f.data.active);
+
+  const defaultTeam = member?.teamIds.find((id) => myTeams.some((t) => t.id === id)) ?? myTeams[0]?.id ?? '';
+  const [teamId, setTeamId] = useState<string>(params.get('team') || defaultTeam);
+  const [title, setTitle] = useState('');
+  const [day, setDay] = useState(params.get('day') || osloDay(Date.now()));
+  const [from, setFrom] = useState(params.get('from') || '17:00');
+  const [to, setTo] = useState(params.get('to') || '18:30');
+  const [fieldId, setFieldId] = useState(params.get('field') || activeFields[0]?.id || '');
+  const field = fieldById.get(fieldId);
+  const [parts, setParts] = useState<number[]>(() => {
+    const p = params.get('parts');
+    return p ? p.split(',').map(Number).filter((n) => Number.isInteger(n)) : [];
+  });
+  const [repeat, setRepeat] = useState(false);
+  const [until, setUntil] = useState(() => addDays(day, 7 * 8));
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ status: string; results: OccurrenceResult[] } | null>(null);
+  const replaceId = params.get('replace');
+
+  useEffect(() => {
+    if (!fieldId && activeFields[0]) setFieldId(activeFields[0].id);
+  }, [activeFields, fieldId]);
+  useEffect(() => {
+    if (!teamId && defaultTeam && !isAdmin) setTeamId(defaultTeam);
+  }, [defaultTeam, teamId, isAdmin]);
+  // Når banen byttes, behold valget bare hvis det fortsatt er gyldig.
+  useEffect(() => {
+    if (!field) return;
+    setParts((p) => {
+      try {
+        const n = p.length ? normalizeParts(field.parts, p) : field.parts === 4 ? [0, 2] : [0];
+        return n;
+      } catch {
+        return field.parts === 4 ? [0, 2] : [0];
+      }
+    });
+  }, [fieldId, field]);
+
+  const bookings = useDayBookings(clubId, day);
+  const closures = useDayClosures(clubId, day);
+  const start = toMs(day, from);
+  const end = toMs(day, to);
+  const timeError = end <= start ? 'Slutt må være etter start.' : end <= Date.now() ? 'Den tiden har allerede vært.' : null;
+
+  const conflicts = useMemo(() => {
+    if (!field || timeError) return [];
+    const list: string[] = [];
+    for (const b of bookings ?? []) {
+      const d = b.data;
+      if (b.id === replaceId) continue;
+      if (d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
+      if (overlaps(d.start, d.end, start, end) && partsOverlap(d.parts, parts)) {
+        list.push(`${d.title} ${formatRange(d.start, d.end)} (${partsLabelLower(field.parts, d.parts)}${d.status === 'pending' ? ', venter' : ''})`);
+      }
+    }
+    for (const c of closures) {
+      const cp = c.data.parts?.length ? c.data.parts : [0, 1, 2, 3];
+      if (c.data.fieldId === fieldId && overlaps(c.data.start, c.data.end, start, end) && partsOverlap(cp, parts)) list.push(`Stengt: ${c.data.reason}`);
+    }
+    return list;
+  }, [bookings, closures, field, fieldId, parts, start, end, timeError, replaceId]);
+
+  const busyParts = useMemo(() => {
+    if (!field || timeError) return [];
+    const set = new Set<number>();
+    for (const b of bookings ?? []) {
+      const d = b.data;
+      if (b.id === replaceId || d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
+      if (overlaps(d.start, d.end, start, end)) d.parts.forEach((p) => set.add(p));
+    }
+    return Array.from(set);
+  }, [bookings, field, fieldId, start, end, timeError, replaceId]);
+
+  const weeks = repeat ? Math.max(0, Math.min(39, Math.floor((dayStart(until) - dayStart(day)) / (7 * 86400000) + 0.01))) : 0;
+  const needsTitle = !teamId;
+  const canSubmit = !!field && parts.length > 0 && !timeError && conflicts.length === 0 && (!needsTitle || title.trim().length > 0) && !busy;
+
+  async function submit() {
+    if (!field) return;
+    setBusy(true);
+    try {
+      const res = await api.createBooking({
+        clubId, fieldId, parts, start, end,
+        teamId: teamId || null,
+        title: needsTitle ? title.trim() : undefined,
+        kind: teamId ? 'training' : 'event',
+        note: note.trim() || undefined,
+        repeatWeeks: weeks,
+      });
+      if (replaceId) {
+        try { await api.cancelBooking({ clubId, bookingId: replaceId }); } catch { /* den gamle kan allerede være borte */ }
+      }
+      setResult(res);
+    } catch (e) {
+      toast(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!member) {
+    return (
+      <ClubLayout narrow>
+        <div className="card">
+          <h1 style={{ fontSize: 22 }}>Ny booking</h1>
+          <p style={{ margin: 0 }}>Du må være registrert som lagleder for å booke. Ta kontakt med baneansvarlig i klubben.</p>
+        </div>
+      </ClubLayout>
+    );
+  }
+
+  if (result) {
+    const ok = result.results.filter((r) => r.bookingId);
+    const failed = result.results.filter((r) => r.error);
+    return (
+      <ClubLayout narrow>
+        <div className="card">
+          <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--brand-tint)', display: 'grid', placeItems: 'center', color: 'var(--brand)' }}><Icon.check /></div>
+          <h1 style={{ fontSize: 24 }}>{result.status === 'pending' ? 'Forespørselen er sendt' : 'Banen er booket'}</h1>
+          <p style={{ margin: 0 }}>
+            {field?.name}, {partsLabelLower(field!.parts, parts)}, {formatDayShort(day)} kl. {from}–{to}
+            {ok.length > 1 ? `, ${ok.length} uker` : ''}.
+            {result.status === 'pending' ? ' Du får beskjed når baneansvarlig har svart.' : ' Du får en påminnelse dagen før.'}
+          </p>
+          {failed.length > 0 && (
+            <div className="alert warn">
+              <Icon.warn />
+              <div>
+                <strong>Disse ukene var opptatt og ble ikke booket:</strong>
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  {failed.map((f) => <li key={f.day}>{formatDayShort(f.day)}: {f.error}</li>)}
+                </ul>
+              </div>
+            </div>
+          )}
+          <div className="row">
+            <button className="primary" onClick={() => navigate(`/c/${clubId}?dag=${day}`)}>Se i kalenderen</button>
+            <button onClick={() => { setResult(null); setNote(''); }}>Book mer</button>
+          </div>
+        </div>
+      </ClubLayout>
+    );
+  }
+
+  return (
+    <ClubLayout narrow>
+      <div className="spread">
+        <h1 className="display" style={{ fontSize: 32 }}>{replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
+        <Link to={`/c/${clubId}?dag=${day}`}>Til kalenderen</Link>
+      </div>
+      {replaceId && <div className="alert warn"><Icon.warn />Den gamle bookingen frigis automatisk når du har booket ny tid.</div>}
+      <div className="card">
+        <div className="grid-2">
+          <label className="field">
+            Lag
+            <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+              {myTeams.map((t) => <option key={t.id} value={t.id}>{t.data.name}</option>)}
+              {isAdmin && <option value="">Annet (arrangement, utleie)</option>}
+            </select>
+          </label>
+          <label className="field">
+            Dato
+            <input type="date" value={day} min={osloDay(Date.now())} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          </label>
+        </div>
+        {needsTitle && (
+          <label className="field">
+            Hva gjelder det?
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="F.eks. Bedriftslag Ringerike, cup, dugnad" maxLength={80} />
+          </label>
+        )}
+        <div className="grid-2">
+          <label className="field">
+            Fra
+            <select value={from} onChange={(e) => setFrom(e.target.value)}>
+              {TIMES.slice(0, -1).map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            Til
+            <select value={to} onChange={(e) => setTo(e.target.value)}>
+              {TIMES.filter((t) => t > from).map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>Bane</span>
+          <div className="segmented">
+            {activeFields.map((f) => (
+              <button key={f.id} type="button" aria-pressed={f.id === fieldId} onClick={() => setFieldId(f.id)}>{f.data.name}</button>
+            ))}
+          </div>
+        </div>
+
+        {field && (
+          <div className="stack" style={{ gap: 6 }}>
+            <span className="small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>Banedel · trykk for å velge</span>
+            <PartPicker count={field.parts} value={parts} busy={busyParts} onChange={setParts} />
+          </div>
+        )}
+
+        {timeError ? (
+          <div className="alert err" role="alert"><Icon.warn />{timeError}</div>
+        ) : conflicts.length > 0 ? (
+          <div className="alert warn" role="alert">
+            <Icon.warn />
+            <span>Opptatt: {conflicts.join(' · ')}. Velg en annen banedel, tid eller bane.</span>
+          </div>
+        ) : parts.length > 0 && bookings ? (
+          <div className="alert ok"><Icon.check />Ledig. {club?.bookingMode === 'approval' && !isAdmin ? 'Baneansvarlig må godkjenne bookingen.' : 'Bookingen blir bekreftet med en gang.'}</div>
+        ) : null}
+
+        <label className="check">
+          <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+          Gjenta hver uke
+        </label>
+        {repeat && (
+          <label className="field">
+            Til og med
+            <input type="date" value={until} min={addDays(day, 7)} max={addDays(day, 7 * 39)} onChange={(e) => e.target.value && setUntil(e.target.value)} />
+            <span className="muted" style={{ fontWeight: 400 }}>
+              {weeks + 1} ganger, hver {['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'][(new Date(Date.UTC(parseDay(day).year, parseDay(day).month - 1, parseDay(day).day)).getUTCDay() + 6) % 7]}. Uker som er opptatt hoppes over.
+            </span>
+          </label>
+        )}
+        <label className="field">
+          Merknad (valgfritt)
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="F.eks. trenger mål på tvers" />
+        </label>
+        <button className="primary big" disabled={!canSubmit} onClick={submit}>
+          {busy ? 'Booker …' : club?.bookingMode === 'approval' && !isAdmin ? 'Send forespørsel' : 'Book bane'}
+        </button>
+        <p className="small muted" style={{ margin: 0 }}>Tider bookes i hele kvarter. Maks {Math.round((16 * 3600000) / SLOT_MS / 4)} timer per booking.</p>
+      </div>
+    </ClubLayout>
+  );
+}

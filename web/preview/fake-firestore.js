@@ -1,0 +1,67 @@
+// Enkel Firestore-etterligning i minnet, bare for visuell forhåndsvisning (npm run preview:demo).
+import { seed } from './seed.js';
+
+const store = new Map(Object.entries(seed()));
+const listeners = new Set();
+const notify = () => listeners.forEach((l) => l());
+let autoId = 0;
+
+const join = (segs) => segs.filter(Boolean).join('/');
+export const getFirestore = () => ({});
+export const connectFirestoreEmulator = () => {};
+export function collection(_db, ...segs) { return { type: 'col', path: join(segs) }; }
+export function doc(a, ...segs) {
+  if (a && a.type === 'col') return { type: 'doc', path: `${a.path}/${segs[0] ?? `auto${++autoId}`}`, id: segs[0] };
+  const path = join(segs);
+  return { type: 'doc', path, id: path.split('/').pop() };
+}
+export const where = (field, op, value) => ({ kind: 'where', field, op, value });
+export const orderBy = (field, dir = 'asc') => ({ kind: 'order', field, dir });
+export const limit = (n) => ({ kind: 'limit', n });
+export const query = (col, ...cs) => ({ type: 'query', path: col.path, cs });
+
+const snapDoc = (path) => {
+  const data = store.get(path);
+  return { id: path.split('/').pop(), exists: () => data !== undefined, data: () => (data ? structuredClone(data) : undefined), get: (k) => data?.[k], ref: { path } };
+};
+function runQuery(q) {
+  const depth = q.path.split('/').length + 1;
+  let rows = [...store.keys()].filter((k) => k.startsWith(q.path + '/') && k.split('/').length === depth).map((k) => ({ k, d: store.get(k) }));
+  for (const c of q.cs ?? []) {
+    if (c.kind !== 'where') continue;
+    rows = rows.filter(({ d }) => {
+      const v = d[c.field];
+      switch (c.op) {
+        case '==': return v === c.value;
+        case '>': return v > c.value;
+        case '>=': return v >= c.value;
+        case '<': return v < c.value;
+        case '<=': return v <= c.value;
+        case 'in': return c.value.includes(v);
+        case 'array-contains': return Array.isArray(v) && v.includes(c.value);
+        default: return true;
+      }
+    });
+  }
+  for (const c of q.cs ?? []) if (c.kind === 'order') rows.sort((a, b) => (a.d[c.field] > b.d[c.field] ? 1 : -1) * (c.dir === 'desc' ? -1 : 1));
+  const lim = (q.cs ?? []).find((c) => c.kind === 'limit');
+  if (lim) rows = rows.slice(0, lim.n);
+  return { docs: rows.map(({ k }) => snapDoc(k)) };
+}
+export function onSnapshot(ref, next) {
+  const fire = () => next(ref.type === 'doc' ? snapDoc(ref.path) : runQuery(ref.type === 'col' ? { path: ref.path, cs: [] } : ref));
+  listeners.add(fire);
+  setTimeout(fire, 30);
+  return () => listeners.delete(fire);
+}
+export const getDoc = async (ref) => snapDoc(ref.path);
+export const setDoc = async (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); };
+export const updateDoc = async (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); };
+export const deleteDoc = async (ref) => { store.delete(ref.path); notify(); };
+export const addDoc = async (col, data) => { const r = doc(col); store.set(r.path, structuredClone(data)); notify(); return r; };
+export function writeBatch() {
+  const ops = [];
+  return { update: (r, d) => ops.push(() => store.set(r.path, { ...store.get(r.path), ...d })), set: (r, d) => ops.push(() => store.set(r.path, d)), commit: async () => { ops.forEach((o) => o()); notify(); } };
+}
+export const __store = store;
+export const __notify = notify;

@@ -1,0 +1,124 @@
+rules_version = '2';
+
+// Sikkerhetsregler for Klubbhuset.
+// Prinsipp: Banekalenderen er offentlig (lesing). All booking skjer via Cloud Functions,
+// som sjekker rettigheter og hindrer dobbeltbooking. Baneansvarlig (admin) kan endre
+// oppsett direkte: baner, lag, personer, invitasjoner og sperringer.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function member(clubId) {
+      return get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data;
+    }
+    function isMember(clubId) {
+      return signedIn() && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid));
+    }
+    function isAdmin(clubId) {
+      return isMember(clubId) && member(clubId).role == 'admin';
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    match /clubs/{clubId} {
+      allow read: if true;
+      // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
+      allow update: if isAdmin(clubId)
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders']);
+
+      match /fields/{fieldId} {
+        allow read: if true;
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.name is string
+          && request.resource.data.parts in [1, 2, 4]
+          // Delingen kan ikke endres etterpå; da ville eksisterende luker blitt feil.
+          && (resource == null || request.resource.data.parts == resource.data.parts)
+          && request.resource.data.matchNames is list
+          && request.resource.data.active is bool;
+        allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
+      }
+
+      match /teams/{teamId} {
+        allow read: if true;
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.name is string
+          && request.resource.data.matchBlockMinutes is int
+          && request.resource.data.matchBlockMinutes >= 15 && request.resource.data.matchBlockMinutes <= 360
+          && request.resource.data.warmupMinutes is int
+          && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
+          && request.resource.data.active is bool;
+        allow delete: if false;
+      }
+
+      match /members/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin(clubId));
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.role in ['admin', 'leader']
+          && request.resource.data.teamIds is list
+          // Ingen kan fjerne sin egen admin-rolle ved et uhell.
+          && !(uid == request.auth.uid && request.resource.data.role != 'admin');
+        allow delete: if isAdmin(clubId) && uid != request.auth.uid;
+      }
+
+      match /invites/{inviteId} {
+        allow read: if isAdmin(clubId);
+        allow create, update: if isAdmin(clubId)
+          && inviteId == request.resource.data.email
+          && request.resource.data.email == request.resource.data.email.lower()
+          && request.resource.data.role in ['admin', 'leader']
+          && request.resource.data.teamIds is list;
+        allow delete: if isAdmin(clubId);
+      }
+
+      match /bookings/{bookingId} {
+        allow read: if true;
+        allow write: if false; // Bare via Cloud Functions.
+      }
+
+      match /slots/{slotId} {
+        allow read, write: if false;
+      }
+
+      match /closures/{closureId} {
+        allow read: if true;
+        allow create: if isAdmin(clubId)
+          && request.resource.data.fieldId is string
+          && request.resource.data.parts is list
+          && request.resource.data.start is int
+          && request.resource.data.end is int
+          && request.resource.data.end > request.resource.data.start
+          && request.resource.data.reason is string
+          && request.resource.data.createdBy == request.auth.uid;
+        allow delete: if isAdmin(clubId);
+        allow update: if false;
+      }
+
+      match /meta/{docId} {
+        allow read: if isAdmin(clubId);
+        allow write: if false;
+      }
+
+      match /log/{entryId} {
+        allow read: if isAdmin(clubId);
+        allow write: if false;
+      }
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['emailNotifications', 'name']);
+
+      match /notifications/{id} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['read']);
+        allow delete: if signedIn() && request.auth.uid == uid;
+      }
+
+      match /tokens/{token} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+  }
+}

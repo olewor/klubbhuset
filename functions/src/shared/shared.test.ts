@@ -1,0 +1,172 @@
+import { describe, it, expect } from 'vitest';
+import { fromOslo, osloDay, osloTime, atLocal, addDays, weekdayOf, formatDayLong } from './time';
+import { normalizeParts, partsLabel, slotIds, validateRange, displayOrder, SLOT_MS } from './slots';
+import { parseIcal, buildIcal } from './ical';
+import { planMatches, matchField, matchBookingId } from './fixtures';
+import type { Field, Team } from './model';
+
+describe('tid i Oslo', () => {
+  it('regner vintertid (UTC+1)', () => {
+    const ms = fromOslo(2026, 11, 12, 18, 0);
+    expect(new Date(ms).toISOString()).toBe('2026-11-12T17:00:00.000Z');
+    expect(osloDay(ms)).toBe('2026-11-12');
+    expect(osloTime(ms)).toBe('18:00');
+  });
+  it('regner sommertid (UTC+2)', () => {
+    expect(new Date(fromOslo(2026, 6, 1, 18, 0)).toISOString()).toBe('2026-06-01T16:00:00.000Z');
+  });
+  it('holder klokkeslettet over sommertid-skiftet', () => {
+    // Siste søndag i mars 2027 er 28. mars.
+    const before = atLocal('2027-03-25', '18:00');
+    const after = atLocal(addDays('2027-03-25', 7), '18:00');
+    expect(osloTime(before)).toBe('18:00');
+    expect(osloTime(after)).toBe('18:00');
+    expect(after - before).toBe(7 * 24 * 3600 * 1000 - 3600 * 1000);
+  });
+  it('ukedager og formatering', () => {
+    expect(weekdayOf('2026-11-12')).toBe(3);
+    expect(formatDayLong('2026-11-12')).toBe('torsdag 12. november');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+  });
+});
+
+describe('banedeler og luker', () => {
+  it('normaliserer banedeler', () => {
+    expect(normalizeParts(4, [])).toEqual([0, 1, 2, 3]);
+    expect(normalizeParts(4, [2, 0, 2])).toEqual([0, 2]);
+    expect(() => normalizeParts(2, [2])).toThrow();
+  });
+  it('gir lesbare navn', () => {
+    expect(partsLabel(4, [0, 2])).toBe('Halv A');
+    expect(partsLabel(4, [1, 3])).toBe('Halv B');
+    expect(partsLabel(4, [3])).toBe('Kvart B nedre');
+    expect(partsLabel(4, [0, 1, 2, 3])).toBe('Hel');
+    expect(partsLabel(2, [1])).toBe('Halv B');
+    expect(displayOrder(4)).toEqual([0, 2, 1, 3]);
+  });
+  it('lager én luke per kvarter per banedel', () => {
+    const start = atLocal('2026-11-12', '17:30');
+    const end = atLocal('2026-11-12', '19:00');
+    const ids = slotIds('kg1', [0, 2], start, end);
+    expect(ids).toHaveLength(12);
+    expect(new Set(ids).size).toBe(12);
+    expect(ids[0]).toBe(`kg1_0_${start / SLOT_MS}`);
+  });
+  it('to bookinger på samme banedel og tid får samme luker', () => {
+    const s = atLocal('2026-11-12', '18:00');
+    const a = slotIds('kg1', [0, 1, 2, 3], s, s + 2 * SLOT_MS);
+    const b = slotIds('kg1', [1, 3], s + SLOT_MS, s + 3 * SLOT_MS);
+    expect(a.filter((x) => b.includes(x))).toHaveLength(2);
+  });
+  it('avviser ugyldige tider', () => {
+    const s = atLocal('2026-11-12', '18:00');
+    expect(() => validateRange(s, s)).toThrow();
+    expect(() => validateRange(s + 60000, s + SLOT_MS)).toThrow();
+    expect(() => validateRange(s, s + SLOT_MS)).not.toThrow();
+  });
+});
+
+const SAMPLE = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'PRODID:-//NFF//Fotball.no//NO',
+  'BEGIN:VEVENT',
+  'UID:kamp-123456@fotball.no',
+  'DTSTART;TZID=Europe/Oslo:20261115T130000',
+  'DTEND;TZID=Europe/Oslo:20261115T143000',
+  'SUMMARY:Hønefoss G14 - Ringerike G14',
+  'LOCATION:AKA Arena\\, Kunstgress 1',
+  'DESCRIPTION:Seriekamp\\nTurnering: G14 1. div',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:kamp-654321@fotball.no',
+  'DTSTART:20261121T110000Z',
+  'DURATION:PT1H30M',
+  'SUMMARY:Jevnaker G14 - Hønefoss G14',
+  'LOCATION:Jevnaker kunstgress',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:kamp-999@fotball.no',
+  'DTSTART:20261128T110000Z',
+  'SUMMARY:Avlyst kamp',
+  'LOCATION:AKA Arena',
+  'STATUS:CANCELLED',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:lang-linje@fotball.no',
+  'DTSTART:20261129T120000',
+  'SUMMARY:En veldig lang tittel som er brettet over flere linjer slik kalende',
+  ' rprogrammer gjør det',
+  'LOCATION:Kunstgress 2',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+
+describe('iCal', () => {
+  it('leser kamper fra fotball.no-format', () => {
+    const ev = parseIcal(SAMPLE);
+    expect(ev).toHaveLength(4);
+    expect(ev[0].summary).toBe('Hønefoss G14 - Ringerike G14');
+    expect(ev[0].location).toBe('AKA Arena, Kunstgress 1');
+    expect(ev[0].description).toContain('\n');
+    expect(new Date(ev[0].start).toISOString()).toBe('2026-11-15T12:00:00.000Z');
+    expect(ev[1].end! - ev[1].start).toBe(90 * 60000);
+    expect(ev[2].cancelled).toBe(true);
+    expect(ev[3].summary).toContain('kalenderprogrammer');
+    expect(osloTime(ev[3].start)).toBe('12:00');
+  });
+  it('skriver gyldig iCal som kan leses tilbake', () => {
+    const s = atLocal('2026-11-12', '17:30');
+    const out = buildIcal('G14 – HBK', [
+      { uid: 'b1@klubbhuset', start: s, end: s + 90 * 60000, summary: 'G14, trening; hel', location: 'Kunstgress 1', description: 'Garderobe: 2\nHusk vester' },
+    ]);
+    expect(out).toContain('BEGIN:VCALENDAR');
+    expect(out).toContain('SUMMARY:G14\\, trening\\; hel');
+    const long = buildIcal('x', [{ uid: 'u', start: s, end: s + SLOT_MS, summary: 'Æøå '.repeat(40) }]);
+    for (const line of long.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(parseIcal(long)[0].summary).toBe('Æøå '.repeat(40).trim());
+    const back = parseIcal(out);
+    expect(back[0].start).toBe(s);
+    expect(back[0].summary).toBe('G14, trening; hel');
+    expect(back[0].description).toBe('Garderobe: 2\nHusk vester');
+  });
+});
+
+describe('kamper til bookinger', () => {
+  const fields: Array<{ id: string; field: Field }> = [
+    { id: 'kg1', field: { name: 'Kunstgress 1', parts: 4, order: 1, matchNames: ['AKA Arena', 'Kunstgress 1'], active: true } },
+    { id: 'kg2', field: { name: 'Kunstgress 2', parts: 4, order: 2, matchNames: ['Kunstgress 2'], active: true } },
+  ];
+  const team: Team = { name: 'G14', icalUrl: 'x', matchBlockMinutes: 120, warmupMinutes: 30, active: true, order: 1 };
+
+  it('finner riktig bane ut fra stedet', () => {
+    expect(matchField('AKA Arena, Kunstgress 1', fields)?.id).toBe('kg1');
+    expect(matchField('aka arena', fields)?.id).toBe('kg1');
+    expect(matchField('Jevnaker kunstgress', fields)).toBeNull();
+    expect(matchField('Kunstgress 2', fields)?.id).toBe('kg2');
+  });
+  it('legger bare inn hjemmekamper, med oppvarming, og hopper over avlyste', () => {
+    const now = Date.UTC(2026, 10, 10);
+    const plan = planMatches(parseIcal(SAMPLE), team, fields, { now, horizonDays: 60 });
+    expect(plan.map((p) => p.fieldId)).toEqual(['kg1', 'kg2']);
+    expect(osloTime(plan[0].start)).toBe('12:30');
+    expect(osloTime(plan[0].end)).toBe('14:30');
+    expect(plan[0].parts).toEqual([0, 1, 2, 3]);
+  });
+  it('bruker bare valgte banedeler for småbanekamper', () => {
+    const now = Date.UTC(2026, 10, 10);
+    const plan = planMatches(parseIcal(SAMPLE), { ...team, matchParts: [0, 2] }, fields, { now, horizonDays: 60 });
+    expect(plan[0].parts).toEqual([0, 2]);
+  });
+  it('begrenser urimelige kamplengder', () => {
+    const now = Date.UTC(2026, 10, 10);
+    const plan = planMatches(parseIcal(SAMPLE), { ...team, matchBlockMinutes: -30, warmupMinutes: -5 }, fields, { now, horizonDays: 60 });
+    expect(plan[0].end - plan[0].start).toBe(15 * 60000);
+  });
+  it('lager stabile id-er som er gyldige i Firestore', () => {
+    const a = matchBookingId('g14', 'kamp-123456@fotball.no');
+    expect(a).toBe(matchBookingId('g14', 'kamp-123456@fotball.no'));
+    expect(a).not.toBe(matchBookingId('g14', 'kamp-123457@fotball.no'));
+    expect(a).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+});
