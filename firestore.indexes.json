@@ -134,7 +134,25 @@
     },
     {
       "collectionGroup": "dugnadSignups",
-      "fieldPath": "day",
+      "fieldPath": "deleteAfter",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "rentalRequests",
+      "fieldPath": "deleteAfter",
       "indexes": [
         {
           "order": "ASCENDING",

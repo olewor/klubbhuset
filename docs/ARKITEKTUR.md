@@ -71,10 +71,22 @@ Klubben gir dugnader til lagene (`clubs/{clubId}/dugnads`). Logikken ligger i `s
 ### Påmelding for foreldre
 
 - Foreldre melder seg på en oppgave fra lagsiden eller kalenderen, **uten å logge inn**. Det går via Cloud Function `dugnadSignup` (`functions/src/dugnads.ts`), som i én transaksjon sjekker ledige plasser (`spotsLeft`: oppgavens antall og lagets antall) og oppdaterer tellerne.
-- Påmeldingen lagres i `clubs/{clubId}/dugnadSignups` med bare navn, valgfri mobil, lag og oppgave. Den kan **bare leses** av baneansvarlig og laglederne for laget (reglene sjekker `teamId`; lagleder spør derfor per lag). Ingen skriver direkte; reglene hindrer også admin i å endre tellerne.
+- Påmeldingen lagres i `clubs/{clubId}/dugnadSignups` med bare navn (slik den påmeldte selv skrev det), lag og oppgave. Den kan **bare leses** av baneansvarlig og laglederne for laget (reglene sjekker `teamId`; lagleder spør derfor per lag). Ingen skriver direkte; reglene hindrer også admin i å endre tellerne.
 - Avmelding (`dugnadCancel`): den påmeldte får en tilfeldig kode som lagres i nettleseren (bare SHA-256 av koden lagres i Firestore). Lagleder for laget og baneansvarlig kan også fjerne påmeldinger.
-- **Sletting:** påmeldingene slettes når dugnaden slettes (`onDugnadDeleted`), og en ukentlig jobb (`cleanupDugnadSignups`) sletter påmeldinger 30 dager etter dugnaden (`DUGNAD_SIGNUP_KEEP_DAYS`). Jobben er én collection group-spørring over alle klubber og leser bare det som skal slettes.
+- **Oppmøte:** fra dugnadsdagen krysser lagleder av for hvem som møtte (`attended`, skrives direkte; reglene tillater bare det feltet). Min side viser dugnader de siste 30 dagene under «Registrer oppmøte». Lagleder kan også legge inn en som møtte uten å ha meldt seg på (`dugnadSignup` med `attended: true`, krever innlogging; da gjelder ikke antall plasser).
+- **Rapport:** Admin → Dugnader viser oppmøte per lag for et år (`attendanceByTeam`) og kan laste ned navnelisten som CSV, f.eks. til rapportering til stiftelser.
+- **Sletting:** hver påmelding får `deleteAfter` = dugnadens dato + klubbens lagringstid (`Club.dugnadKeepDays`, 7–400 dager, standard 30; settes under Admin → Dugnader). En ukentlig jobb (`cleanupDugnadSignups`) sletter det som er utløpt, med én collection group-spørring over alle klubber. Påmeldingene slettes også når dugnaden slettes (`onDugnadDeleted`). Endret lagringstid gjelder nye påmeldinger.
 - Når admin endrer en dugnad, lagres den i en transaksjon som tar med tellerne. Et lag som har påmeldte, kan ikke tas bort før påmeldingene er fjernet.
+
+## Utleie
+
+Hvem som helst kan be om å leie lokaler klubben leier ut (klubbhus, møterom o.l.) på `/c/{klubb}/leie`. Logikken ligger i `functions/src/rental.ts` og `shared/rental.ts`.
+
+- **Oppsett** (Admin → Utleie): `Field.rental` sier om lokalet leies ut, med timepris, dagspris (tak), antall personer og merknad. `Club.rental` har leievilkårene, valgfri lenke til kontrakt og en kort tekst. Siden vises først når vilkår finnes og minst ett lokale leies ut.
+- **Forespørsel** (`rentalRequest`, uten innlogging): sjekker at tiden er ledig og ikke stengt, regner prisoverslag (`rentalPrice`), lagrer i `clubs/{clubId}/rentalRequests` (bare baneansvarlig kan lese), varsler baneansvarlige og sender kvittering på e-post. Leietaker må godta vilkårene; versjonen (`termsVersion`) lagres.
+- **Behandling** (`reviewRental`): godkjenning lager en vanlig booking (`kind: event`, «Utleie: …») med hele lokalet, så tiden blir opptatt. Leietaker får svar på e-post med pris og vilkår eller kontraktslenke (krever e-post satt opp, se DRIFT.md; ellers sier appen fra).
+- **Personvern:** navn, e-post, valgfri mobil og formål. Slettes 90 dager etter leiedatoen (`RENTAL_KEEP_DAYS`) av den samme ukentlige jobben.
+- Betaling og signering av kontrakt skjer utenfor appen.
 
 ## Innlogging og Min side
 

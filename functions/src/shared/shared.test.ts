@@ -5,7 +5,8 @@ import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
 import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
-import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup } from './dugnad';
+import { rentalPrice, validateRental } from './rental';
+import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup, keepDays, attendanceByTeam } from './dugnad';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -295,10 +296,41 @@ describe('dugnadspåmelding', () => {
     expect(hasSignup({ perTeam: { a: 4 } })).toBe(true);
     expect(hasSignup({})).toBe(false);
   });
-  it('sjekker navn og telefon', () => {
+  it('sjekker navnet', () => {
     expect(validateSignup({ name: 'Kari N', role: '', teamId: 'a' })).toEqual([]);
     expect(validateSignup({ name: 'K', role: '', teamId: 'a' })).toHaveLength(1);
-    expect(validateSignup({ name: 'Kari', phone: 'ring meg', role: '', teamId: 'a' })).toHaveLength(1);
-    expect(validateSignup({ name: 'Kari', phone: '+47 900 00 000', role: '', teamId: 'a' })).toEqual([]);
+    expect(validateSignup({ name: 'Kari', role: '', teamId: '' })).toHaveLength(1);
+  });
+  it('lagringstid har standard og grenser', () => {
+    expect(keepDays(undefined)).toBe(30);
+    expect(keepDays({ dugnadKeepDays: 365 })).toBe(365);
+    expect(keepDays({ dugnadKeepDays: 3 })).toBe(30);
+    expect(keepDays({ dugnadKeepDays: 5000 })).toBe(30);
+  });
+  it('teller oppmøte per lag', () => {
+    const rows = attendanceByTeam([{ teamIds: ['a', 'b'] }, { teamIds: ['a'] }], [
+      { teamId: 'a', attended: true }, { teamId: 'a', attended: false }, { teamId: 'a' }, { teamId: 'b', attended: true },
+    ]);
+    expect(rows).toEqual([
+      { teamId: 'a', dugnads: 2, signedUp: 3, attended: 1, noShow: 1 },
+      { teamId: 'b', dugnads: 1, signedUp: 1, attended: 1, noShow: 0 },
+    ]);
+  });
+});
+
+describe('utleie', () => {
+  const h = 3600e3;
+  it('regner pris per time med dagspris som tak', () => {
+    expect(rentalPrice({ enabled: true, pricePerHour: 300 }, 0, 2.5 * h)).toBe(750);
+    expect(rentalPrice({ enabled: true, pricePerHour: 300, pricePerDay: 1500 }, 0, 8 * h)).toBe(1500);
+    expect(rentalPrice({ enabled: true, pricePerDay: 1500 }, 0, 2 * h)).toBe(1500);
+    expect(rentalPrice({ enabled: true }, 0, 2 * h)).toBeNull();
+  });
+  it('sjekker forespørselen', () => {
+    const ok = { name: 'Kari', email: 'kari@example.no', purpose: 'Bursdag', acceptTerms: true };
+    expect(validateRental(ok)).toEqual([]);
+    expect(validateRental({ ...ok, email: 'kari' })).toHaveLength(1);
+    expect(validateRental({ ...ok, acceptTerms: false })).toHaveLength(1);
+    expect(validateRental({ ...ok, phone: '+47 900 00 000' })).toEqual([]);
   });
 });

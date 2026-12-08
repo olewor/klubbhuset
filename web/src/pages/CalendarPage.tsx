@@ -290,7 +290,7 @@ export function CalendarPage() {
                 {hasFav && <option value="fav">★ Favoritter ({favCount})</option>}
                 <option value="all">Alle baner ({activeFields.length})</option>
                 {fieldGroups.map((g) => (
-                  <optgroup key={g.group || '-'} label={g.group ? `Én bane – ${g.group}` : 'Én bane'}>
+                  <optgroup key={g.group || '-'} label={g.group || 'Andre'}>
                     {g.fields.map((f) => <option key={f.id} value={f.id}>{f.data.name}</option>)}
                   </optgroup>
                 ))}

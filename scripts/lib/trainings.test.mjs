@@ -106,6 +106,6 @@ test('HBKs vinterplan kan leses uten feil, og den eneste kollisjonen blir funnet
   const plan = planTrainings(rows, empty, '2026-12-08', lib);
   // Kjent dobbeltbooking i regnearket: mandag Aka bane B, U21 16:00–17:30 og KSB 17:00–18:30.
   const skipped = [...new Set(plan.flatMap((p) => p.skipped.map((s) => `${p.value.title}: ${s.reason}`)))];
-  assert.deepEqual(skipped, ['KSB - U15/17: opptatt av U21']);
+  assert.deepEqual(skipped, ['KSB - U15/17: opptatt av U21 HBK']);
   assert.ok(plan.reduce((n, p) => n + p.create.length, 0) > 1000);
 });

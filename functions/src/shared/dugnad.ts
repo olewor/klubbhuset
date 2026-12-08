@@ -1,5 +1,6 @@
 // Hjelpefunksjoner for dugnader. Rene funksjoner uten Firebase, brukt av webappen og testene.
-import type { Booking, Dugnad, DugnadRole, DugnadTemplate, Team } from './model';
+import type { Booking, Dugnad, DugnadRole, DugnadSignup, DugnadTemplate, Team } from './model';
+import { DUGNAD_KEEP_DAYS_MAX, DUGNAD_SIGNUP_KEEP_DAYS } from './model';
 import { osloDay, osloTime } from './time';
 
 export const DUGNAD_KIND_LABEL = { sale: 'Salgsdugnad', match: 'Kampdugnad', other: 'Dugnad' } as const;
@@ -92,11 +93,44 @@ export function spotsLeft(d: Pick<Dugnad, 'roles' | 'perTeam' | 'taken' | 'taken
 }
 
 /** Sjekker en påmelding. Gir feilmeldinger på norsk; tom liste = ok. */
-export function validateSignup(s: { name: unknown; phone?: unknown; role: unknown; teamId: unknown }): string[] {
+export function validateSignup(s: { name: unknown; role: unknown; teamId: unknown }): string[] {
   const e: string[] = [];
   if (typeof s.name !== 'string' || s.name.trim().length < 2 || s.name.trim().length > 80) e.push('Skriv navnet ditt (2–80 tegn).');
-  if (s.phone !== undefined && s.phone !== '' && (typeof s.phone !== 'string' || !/^[+0-9 ()-]{5,20}$/.test(s.phone.trim()))) e.push('Telefonnummeret ser ikke riktig ut.');
   if (typeof s.role !== 'string' || s.role.length > 80) e.push('Ugyldig oppgave.');
   if (typeof s.teamId !== 'string' || !s.teamId) e.push('Velg lag.');
   return e;
+}
+
+/** Lagringstiden for påmeldinger i dager, innenfor lovlige grenser. */
+export function keepDays(club: { dugnadKeepDays?: number } | undefined): number {
+  const n = club?.dugnadKeepDays;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 7 && n <= DUGNAD_KEEP_DAYS_MAX ? n : DUGNAD_SIGNUP_KEEP_DAYS;
+}
+
+export interface AttendanceRow {
+  teamId: string;
+  /** Dugnader laget har fått i perioden */
+  dugnads: number;
+  signedUp: number;
+  attended: number;
+  /** Påmeldte som er markert som ikke møtt */
+  noShow: number;
+}
+
+/** Oppmøte per lag for en periode: grunnlaget for rapporten til f.eks. stiftelser og kommunen. */
+export function attendanceByTeam(dugnads: Pick<Dugnad, 'teamIds'>[], signups: Pick<DugnadSignup, 'teamId' | 'attended'>[]): AttendanceRow[] {
+  const rows = new Map<string, AttendanceRow>();
+  const row = (t: string) => {
+    let r = rows.get(t);
+    if (!r) rows.set(t, (r = { teamId: t, dugnads: 0, signedUp: 0, attended: 0, noShow: 0 }));
+    return r;
+  };
+  for (const d of dugnads) for (const t of d.teamIds) row(t).dugnads++;
+  for (const s of signups) {
+    const r = row(s.teamId);
+    r.signedUp++;
+    if (s.attended === true) r.attended++;
+    if (s.attended === false) r.noShow++;
+  }
+  return [...rows.values()];
 }

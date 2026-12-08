@@ -30,8 +30,8 @@ const btn = (on) => ({
 });
 
 const ROLES = [
-  ['admin', 'Baneansvarlig', 'Kari Nordmann: admin, og lagleder for G12-1'],
-  ['leder', 'Lagleder', 'Ola Hansen: lagleder for U16 og J17-1'],
+  ['admin', 'Baneansvarlig', 'Kari Nordmann: admin, og lagleder for G2014 HBK'],
+  ['leder', 'Lagleder', 'Ola Hansen: lagleder for U16 HBK og J15 HBK'],
   [null, 'Ikke innlogget', 'Spiller, forelder eller publikum'],
 ];
 

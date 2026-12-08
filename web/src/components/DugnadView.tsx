@@ -2,8 +2,9 @@
 // Med påmelding kan foreldre melde seg på en oppgave uten å logge inn.
 import { useState } from 'react';
 import type { Dugnad, DugnadSignup, Team } from '@shared/model';
-import { DUGNAD_SIGNUP_KEEP_DAYS } from '@shared/model';
-import { DUGNAD_KIND_LABEL, hasSignup, spotsLeft, totalNeeded, validateSignup } from '@shared/dugnad';
+import { DUGNAD_KIND_LABEL, hasSignup, keepDays, spotsLeft, totalNeeded, validateSignup } from '@shared/dugnad';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import { formatDayLong, osloDay } from '@shared/time';
 import { useClub, type WithId } from '../club';
 import { groupTeams } from './TeamOptions';
@@ -65,11 +66,17 @@ function teamSummary(d: Dugnad, active: WithId<Team>[], name: (id: string) => st
 
 /** Oppgavene med ledige plasser, påmelding og (for lagleder/admin) hvem som har meldt seg på. */
 function SignupBox({ id, d, teamId, signups, canSignup }: { id: string; d: Dugnad; teamId?: string; signups?: WithId<DugnadSignup>[]; canSignup: boolean }) {
-  const { clubId, teamById } = useClub();
+  const { clubId, teamById, member } = useClub();
   const { busy, run } = useRun();
   const mine = useMySignups(clubId).filter((s) => s.dugnadId === id);
   const [open, setOpen] = useState<string | null>(null);
-  const past = d.day < osloDay(Date.now());
+  const [walkIn, setWalkIn] = useState<string | null>(null);
+  const today = osloDay(Date.now());
+  const past = d.day < today;
+  // Lagleder registrerer oppmøte fra dugnadsdagen av.
+  const attendance = !!signups && d.day <= today;
+  const myTeams = (teamId ? [teamId] : d.teamIds).filter((t) => member?.role === 'admin' || member?.teamIds.includes(t));
+  const setAttended = (signupId: string, v: boolean) => run(() => updateDoc(doc(db, 'clubs', clubId, 'dugnadSignups', signupId), { attended: v }));
   const roles = d.roles?.length ? d.roles.map((r) => ({ label: r.label, count: r.count })) : [{ label: '', count: 0 }];
   const teamIds = teamId ? [teamId] : d.teamIds;
   // Ledig for minst ett av lagene som kan velges.
@@ -85,6 +92,7 @@ function SignupBox({ id, d, teamId, signups, canSignup }: { id: string; d: Dugna
   return (
     <div className="signup">
       {teamNeed ? <span className="small">Laget: <strong>{teamTaken} av {teamNeed}</strong> påmeldt</span> : null}
+      {attendance && <span className="small muted">Kryss av for dem som møtte. Oppmøtet brukes i klubbens dugnadsrapport.</span>}
       <ul className="signup-roles">
         {roles.map((r) => {
           const l = left(r.label);
@@ -103,13 +111,24 @@ function SignupBox({ id, d, teamId, signups, canSignup }: { id: string; d: Dugna
                 {canSignup && !past && l > 0 && open !== r.label && (
                   <button type="button" className="small" onClick={() => setOpen(r.label)} aria-label={`Meld deg på ${r.label || 'dugnaden'}`}>Meld deg på</button>
                 )}
+                {attendance && myTeams.length > 0 && walkIn !== r.label && (
+                  <button type="button" className="small ghost" onClick={() => setWalkIn(r.label)} aria-label={`Legg til en som møtte på ${r.label || 'dugnaden'}`}>+ Møtte uten påmelding</button>
+                )}
               </div>
               {r.count > 0 && <span className="bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (taken / r.count) * 100)}%` }} /></span>}
               {names.length > 0 && (
                 <ul className="signup-names">
                   {names.map((s) => (
                     <li key={s.id}>
-                      <span>{s.data.name}{s.data.phone && <> · <a href={`tel:${s.data.phone.replace(/\s/g, '')}`}>{s.data.phone}</a></>}{!teamId && d.teamIds.length > 1 && <span className="muted"> · {teamById.get(s.data.teamId)?.name ?? ''}</span>}</span>
+                      {attendance ? (
+                        <label className="check small attended">
+                          <input type="checkbox" checked={s.data.attended === true} disabled={busy} onChange={(e) => setAttended(s.id, e.target.checked)} />
+                          <span>{s.data.name}{!teamId && d.teamIds.length > 1 && <span className="muted"> · {teamById.get(s.data.teamId)?.name ?? ''}</span>}
+                            <span className="muted"> · {s.data.attended === true ? 'møtte' : s.data.attended === false ? 'møtte ikke' : 'ikke registrert'}</span></span>
+                        </label>
+                      ) : (
+                        <span>{s.data.name}{!teamId && d.teamIds.length > 1 && <span className="muted"> · {teamById.get(s.data.teamId)?.name ?? ''}</span>}</span>
+                      )}
                       <button type="button" className="small ghost" disabled={busy} onClick={() => { if (confirm(`Fjerne ${s.data.name} fra ${r.label || 'dugnaden'}?`)) cancel(s.id); }}>Fjern</button>
                     </li>
                   ))}
@@ -117,6 +136,9 @@ function SignupBox({ id, d, teamId, signups, canSignup }: { id: string; d: Dugna
               )}
               {open === r.label && (
                 <SignupForm d={d} id={id} role={r.label} teamIds={teamIds.filter((t) => spotsLeft(d, r.label, t) > 0)} fixedTeam={teamId} onDone={() => setOpen(null)} />
+              )}
+              {walkIn === r.label && (
+                <SignupForm d={d} id={id} role={r.label} teamIds={myTeams} fixedTeam={teamId} walkIn onDone={() => setWalkIn(null)} />
               )}
             </li>
           );
@@ -136,46 +158,44 @@ function SignupBox({ id, d, teamId, signups, canSignup }: { id: string; d: Dugna
   );
 }
 
-function SignupForm({ d, id, role, teamIds, fixedTeam, onDone }: { d: Dugnad; id: string; role: string; teamIds: string[]; fixedTeam?: string; onDone: () => void }) {
-  const { clubId, teamById } = useClub();
+function SignupForm({ d, id, role, teamIds, fixedTeam, walkIn, onDone }: { d: Dugnad; id: string; role: string; teamIds: string[]; fixedTeam?: string; walkIn?: boolean; onDone: () => void }) {
+  const { clubId, club, teamById } = useClub();
   const { busy, run } = useRun();
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [team, setTeam] = useState(fixedTeam ?? (teamIds.length === 1 ? teamIds[0] : ''));
   const [errors, setErrors] = useState<string[]>([]);
+  const days = keepDays(club ?? undefined);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const err = validateSignup({ name, phone, role, teamId: team });
+    const err = validateSignup({ name, role, teamId: team });
     setErrors(err);
     if (err.length) return;
     const ok = await run(async () => {
-      const r = await api.dugnadSignup({ clubId, dugnadId: id, teamId: team, role, name: name.trim(), phone: phone.trim() || undefined });
-      writeMySignups(clubId, [...readMySignups(clubId), { ...r, dugnadId: id, teamId: team, role, name: name.trim(), day: d.day }]);
-    }, 'Takk! Du er påmeldt.');
+      const r = await api.dugnadSignup({ clubId, dugnadId: id, teamId: team, role, name: name.trim(), ...(walkIn ? { attended: true } : {}) });
+      if (!walkIn) writeMySignups(clubId, [...readMySignups(clubId), { ...r, dugnadId: id, teamId: team, role, name: name.trim(), day: d.day }]);
+    }, walkIn ? 'Oppmøtet er registrert' : 'Takk! Du er påmeldt.');
     if (ok) onDone();
   };
   return (
     <form className="signup-form" onSubmit={submit}>
-      <label className="field">Navnet ditt
-        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} required />
-      </label>
-      <label className="field">Mobil (valgfritt)
-        <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" autoComplete="tel" maxLength={20} />
+      <label className="field">{walkIn ? 'Navn på den som møtte' : 'Navnet ditt'}
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete={walkIn ? 'off' : 'name'} maxLength={80} required />
       </label>
       {!fixedTeam && teamIds.length > 1 && (
         <label className="field">Lag
           <select value={team} onChange={(e) => setTeam(e.target.value)} required>
-            <option value="">Velg laget til barnet</option>
+            <option value="">{walkIn ? 'Velg lag' : 'Velg laget til barnet'}</option>
             {teamIds.map((t) => <option key={t} value={t}>{teamById.get(t)?.name ?? t}</option>)}
           </select>
         </label>
       )}
       {errors.length > 0 && <div className="alert err" role="alert">{errors.join(' ')}</div>}
       <p className="small muted" style={{ margin: 0 }}>
-        Navnet ditt (og mobilnummeret, hvis du oppgir det) kan bare ses av laglederen og baneansvarlig, og slettes {DUGNAD_SIGNUP_KEEP_DAYS} dager etter dugnaden. Skriv ikke barnets navn.
+        {walkIn ? 'Bare navnet lagres. ' : 'Vi lagrer bare navnet ditt. Det kan bare ses av laglederen og baneansvarlig. '}
+        Det slettes {days === 365 ? 'ett år' : `${days} dager`} etter dugnaden.{walkIn ? '' : ' Skriv ikke barnets navn.'}
       </p>
       <div className="row">
-        <button type="submit" className="primary small" disabled={busy}>Meld meg på{role ? ` – ${role}` : ''}</button>
+        <button type="submit" className="primary small" disabled={busy}>{walkIn ? 'Registrer oppmøte' : `Meld meg på${role ? ` – ${role}` : ''}`}</button>
         <button type="button" className="small ghost" onClick={onDone}>Avbryt</button>
       </div>
     </form>

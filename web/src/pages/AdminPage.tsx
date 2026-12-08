@@ -13,6 +13,7 @@ import { Icon } from '../components/ui';
 import { PageIntro } from '../components/PageIntro';
 import { useRun } from '../useRun';
 import { DugnadAdmin } from './DugnadAdmin';
+import { RentalAdmin } from './RentalAdmin';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
 import { db } from '../firebase';
@@ -25,7 +26,8 @@ const INTROS: Record<string, string> = {
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
   baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker.',
   lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker.',
-  dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene, og lagene fordeler selv hvem som stiller.',
+  dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
+  utleie: 'Utleie av klubbhus, møterom og andre lokaler. Velg hva som kan leies, med pris, og skriv leievilkårene. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. De får tilgang første gang de logger inn med den e-postadressen.',
   innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
@@ -37,6 +39,7 @@ const TABS = [
   ['baner', 'Baner'],
   ['lag', 'Lag'],
   ['dugnader', 'Dugnader'],
+  ['utleie', 'Utleie'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
   ['logg', 'Logg'],
@@ -63,6 +66,7 @@ export function AdminPage() {
       {tab === 'baner' && <Fields />}
       {tab === 'lag' && <Teams />}
       {tab === 'dugnader' && <DugnadAdmin />}
+      {tab === 'utleie' && <RentalAdmin />}
       {tab === 'personer' && <People />}
       {tab === 'innstillinger' && <Settings />}
       {tab === 'logg' && <Log />}

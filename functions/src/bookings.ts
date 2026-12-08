@@ -44,7 +44,7 @@ export async function closureConflict(clubId: string, fieldId: string, parts: nu
 }
 
 /** Oppretter én booking og låser lukene i én transaksjon. Kaster feil ved konflikt. */
-async function createOne(clubId: string, field: Field, data: Omit<Booking, 'createdAt' | 'updatedAt'>): Promise<string> {
+export async function createOne(clubId: string, field: Field, data: Omit<Booking, 'createdAt' | 'updatedAt'>): Promise<string> {
   const closure = await closureConflict(clubId, data.fieldId, data.parts, data.start, data.end);
   if (closure) throw new HttpsError('failed-precondition', `Banen er stengt: ${closure.reason}`);
 

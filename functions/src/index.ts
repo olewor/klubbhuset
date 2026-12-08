@@ -8,3 +8,4 @@ export { createBooking, cancelBooking, reviewBooking, updateBookingInfo } from '
 export { syncMatchesNightly, syncMatchesNow } from './matches';
 export { acceptInvites, onMemberWrite, onClosureCreated, ical, remindTomorrow } from './misc';
 export { dugnadSignup, dugnadCancel, onDugnadDeleted, cleanupDugnadSignups } from './dugnads';
+export { rentalRequest, reviewRental } from './rental';

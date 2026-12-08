@@ -54,7 +54,9 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental'])
+        && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.terms is string && request.resource.data.rental.terms.size() <= 10000))
+        && (!('dugnadKeepDays' in request.resource.data) || (request.resource.data.dugnadKeepDays is int && request.resource.data.dugnadKeepDays >= 7 && request.resource.data.dugnadKeepDays <= 400))
         && (!('dugnadTemplates' in request.resource.data) || (request.resource.data.dugnadTemplates is list && request.resource.data.dugnadTemplates.size() <= 20))
         && (!('groupColors' in request.resource.data) || validGroupColors(request.resource.data.groupColors));
 
@@ -68,7 +70,8 @@ service cloud.firestore {
           && request.resource.data.matchNames is list
           && request.resource.data.active is bool
           && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
-          && (!('group' in request.resource.data) || request.resource.data.group is string);
+          && (!('group' in request.resource.data) || request.resource.data.group is string)
+          && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool));
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -98,11 +101,22 @@ service cloud.firestore {
         allow delete: if isAdmin(clubId);
       }
 
-      // Påmeldinger fra foreldre (navn og ev. telefon). Lages og slettes via Cloud Functions,
+      // Påmeldinger fra foreldre (bare navn). Lages og slettes via Cloud Functions,
       // og kan bare leses av baneansvarlig og laglederne for laget.
+      // Forespørsler om leie, med kontaktinfo. Lages via Cloud Function (uten innlogging),
+      // og behandles via Cloud Function. Bare baneansvarlig kan lese dem.
+      match /rentalRequests/{requestId} {
+        allow read: if isAdmin(clubId);
+        allow write: if false;
+      }
+
       match /dugnadSignups/{signupId} {
         allow read: if canEditTeam(clubId, resource.data.teamId);
-        allow write: if false;
+        // Etter dugnaden markerer lagleder hvem som møtte. Ellers skrives ingenting direkte.
+        allow update: if canEditTeam(clubId, resource.data.teamId)
+          && onlyChanges(['attended'])
+          && (!('attended' in request.resource.data) || request.resource.data.attended is bool);
+        allow create, delete: if false;
       }
 
       // Lagsiden: offentlig del og intern del (bare for innloggede i klubben).

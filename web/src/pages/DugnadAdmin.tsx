@@ -10,8 +10,8 @@ import { groupTeams } from '../components/TeamOptions';
 import { DugnadView } from '../components/DugnadView';
 import { Spinner } from '../components/ui';
 import type { Booking, Dugnad, DugnadKind, DugnadRole, DugnadTemplate } from '@shared/model';
-import { DUGNAD_MAX_TEMPLATES } from '@shared/model';
-import { DUGNAD_KIND_LABEL, hasSignup, dugnadFromMatch, splitCount, templateFor, totalNeeded, validateDugnad } from '@shared/dugnad';
+import { DUGNAD_KEEP_DAYS_MAX, DUGNAD_MAX_TEMPLATES } from '@shared/model';
+import { DUGNAD_KIND_LABEL, attendanceByTeam, keepDays, hasSignup, dugnadFromMatch, splitCount, templateFor, totalNeeded, validateDugnad } from '@shared/dugnad';
 import { addDays, formatDayShort, formatRange, osloDay } from '@shared/time';
 
 type Draft = {
@@ -153,10 +153,12 @@ export function DugnadAdmin() {
             </ul>
           )}
         </div>
+        <Report />
         </>}
       </div>
       <aside>
         <Templates />
+        <KeepDays />
       </aside>
     </div>
   );
@@ -397,6 +399,100 @@ function AdminSignups({ d }: { d: WithId<Dugnad> }) {
     <div className="stack grow" style={{ gap: 6, minWidth: 260 }}>
       <DugnadView d={d.data} id={d.id} showTeams signups={list ?? []} />
       {list === null ? <Spinner /> : list.length === 0 ? <span className="small muted">Ingen har meldt seg på ennå.</span> : null}
+    </div>
+  );
+}
+
+/* ---------- Rapport og lagring ---------- */
+
+/** Oppmøte per lag for et år, med nedlasting av navnelisten (CSV) til rapportering. */
+function Report() {
+  const { clubId, club, teams, teamById } = useClub();
+  const thisYear = Number(osloDay(Date.now()).slice(0, 4));
+  const [year, setYear] = useState(thisYear);
+  const from = `${year}-01-01`;
+  const to = `${year}-12-31`;
+  const dugnads = useDugnads(clubId, from, undefined, true, to);
+  const signups = useDugnadSignups(clubId, { fromDay: from, toDay: to });
+  const days = keepDays(club ?? undefined);
+  const order = new Map(teams.map((t, i) => [t.id, i]));
+  const rows = useMemo(() => attendanceByTeam((dugnads ?? []).map((d) => d.data), (signups ?? []).map((x) => x.data))
+    .sort((a, b) => (order.get(a.teamId) ?? 999) - (order.get(b.teamId) ?? 999)),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [dugnads, signups, teams]);
+  const sum = rows.reduce((a, r) => ({ dugnads: a.dugnads + r.dugnads, signedUp: a.signedUp + r.signedUp, attended: a.attended + r.attended }), { dugnads: 0, signedUp: 0, attended: 0 });
+
+  const download = () => {
+    const byId = new Map((dugnads ?? []).map((d) => [d.id, d.data]));
+    const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const lines = [['Dato', 'Dugnad', 'Lag', 'Oppgave', 'Navn', 'Møtte'].join(';')];
+    for (const x of [...(signups ?? [])].sort((a, b) => a.data.day.localeCompare(b.data.day))) {
+      const s = x.data;
+      lines.push([s.day, byId.get(s.dugnadId)?.title ?? '', teamById.get(s.teamId)?.name ?? '', s.role, s.name,
+        s.attended === true ? 'ja' : s.attended === false ? 'nei' : 'ikke registrert'].map(esc).join(';'));
+    }
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `dugnad-oppmote-${year}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  return (
+    <div className="card">
+      <div className="spread">
+        <h2>Oppmøte per lag</h2>
+        <label className="row small muted" style={{ gap: 8 }}>År
+          <select value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 'auto' }}>
+            {[thisYear, thisYear - 1].map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Grunnlag for rapportering, for eksempel til stiftelser. Lagleder krysser av for oppmøte etter dugnaden.
+        Påmeldinger lagres i {days === 365 ? 'ett år' : `${days} dager`} etter dugnaden, så eldre dugnader kan mangle her.
+      </p>
+      {dugnads === null || signups === null ? <Spinner /> : rows.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Ingen dugnader i {year}.</p> : (
+        <>
+          <div className="table-wrap">
+            <table className="report">
+              <thead><tr><th scope="col">Lag</th><th scope="col">Dugnader</th><th scope="col">Påmeldt</th><th scope="col">Møtte</th></tr></thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.teamId}><th scope="row">{teamById.get(r.teamId)?.name ?? 'Ukjent lag'}</th><td>{r.dugnads}</td><td>{r.signedUp}</td><td>{r.attended}{r.noShow ? <span className="muted"> ({r.noShow} møtte ikke)</span> : ''}</td></tr>
+                ))}
+              </tbody>
+              <tfoot><tr><th scope="row">Totalt</th><td /><td>{sum.signedUp}</td><td>{sum.attended}</td></tr></tfoot>
+            </table>
+          </div>
+          <div className="row">
+            <button className="small" onClick={download} disabled={!signups.length}>Last ned navneliste (CSV)</button>
+            <span className="small muted">Inneholder navn. Del den bare med dem som trenger den.</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Hvor lenge påmeldinger og oppmøte lagres. */
+function KeepDays() {
+  const { clubId, club } = useClub();
+  const { busy, run } = useRun();
+  const current = keepDays(club ?? undefined);
+  const [v, setV] = useState(String(current));
+  const n = Number(v);
+  const ok = Number.isInteger(n) && n >= 7 && n <= DUGNAD_KEEP_DAYS_MAX;
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <h2>Lagring av påmeldinger</h2>
+      <p className="small muted" style={{ margin: 0 }}>Navn og oppmøte slettes automatisk så mange dager etter dugnaden. Velg 365 dager hvis klubben må rapportere oppmøte for hele året. Endringen gjelder nye påmeldinger.</p>
+      <label className="field">Dager etter dugnaden
+        <input type="number" min={7} max={DUGNAD_KEEP_DAYS_MAX} value={v} onChange={(e) => setV(e.target.value)} />
+      </label>
+      {!ok && <span className="small" role="alert">Velg mellom 7 og {DUGNAD_KEEP_DAYS_MAX} dager.</span>}
+      <button className="small" disabled={busy || !ok || n === current} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId), { dugnadKeepDays: n }), 'Lagringstiden er endret')}>Lagre</button>
     </div>
   );
 }

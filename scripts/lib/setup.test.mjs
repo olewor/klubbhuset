@@ -35,12 +35,12 @@ test('malene kan leses uten feil', () => {
   assert.deepEqual(t[2].value.matchParts, []);
 });
 
-test('HBK-oppsettet er gyldig og gir 26 baner og 60 lag', () => {
+test('HBK-oppsettet er gyldig og gir 26 baner og 49 lag', () => {
   const s = parseSetupJson(file('hbk.json'));
   const fp = planCollection('field', [], s.fields.map(normalizeField));
   const tp = planCollection('team', [], s.teams.map(normalizeTeam));
   assert.equal(fp.filter((p) => p.op === 'create').length, 26);
-  assert.equal(tp.filter((p) => p.op === 'create').length, 60);
+  assert.equal(tp.filter((p) => p.op === 'create').length, 49);
   assert.equal(fp[0].id, 'aka-arena');
   assert.equal(fp[0].data.order, 1);
   assert.equal(fp[25].data.order, 26);

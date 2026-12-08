@@ -1,16 +1,16 @@
 // Påmelding til dugnadsoppgaver. Foreldre melder seg på uten å logge inn, så det skjer her
 // og ikke direkte i Firestore: funksjonen sjekker ledige plasser og holder tellerne på
-// dugnaden oppdatert. Navnene kan bare leses av lagleder for laget og baneansvarlig.
+// dugnaden oppdatert. Bare navnet lagres, og det kan bare leses av lagleder for laget og
+// baneansvarlig. Oppmøte (attended) settes av lagleder direkte i Firestore.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
-import { canManageTeam, db, getMember, REGION, requireString } from './core';
-import type { Dugnad, DugnadSignup } from './shared/model';
-import { DUGNAD_SIGNUP_KEEP_DAYS } from './shared/model';
-import { spotsLeft, validateSignup } from './shared/dugnad';
+import { canManageTeam, db, getMember, paths, REGION, requireString } from './core';
+import type { Club, Dugnad, DugnadSignup } from './shared/model';
+import { keepDays, spotsLeft, validateSignup } from './shared/dugnad';
 import { addDays, osloDay } from './shared/time';
 
 const dugnadRef = (c: string, d: string) => db.doc(`clubs/${c}/dugnads/${d}`);
@@ -31,7 +31,11 @@ interface SignupInput {
   teamId: string;
   role: string;
   name: string;
-  phone?: string;
+  /**
+   * Bare for lagleder/baneansvarlig: legg inn en som møtte uten å ha meldt seg på.
+   * Da gjelder verken antall plasser eller at dugnaden har vært.
+   */
+  attended?: boolean;
 }
 
 export const dugnadSignup = onCall<SignupInput>({ region: REGION }, async (req) => {
@@ -41,19 +45,31 @@ export const dugnadSignup = onCall<SignupInput>({ region: REGION }, async (req) 
   const errors = validateSignup(d);
   if (errors.length) throw new HttpsError('invalid-argument', errors.join(' '));
   const name = d.name.trim();
-  const phone = typeof d.phone === 'string' && d.phone.trim() ? d.phone.trim() : undefined;
-  const token = randomBytes(18).toString('base64url');
+  const walkIn = d.attended === true;
+  if (walkIn) {
+    const m = req.auth ? await getMember(clubId, req.auth.uid) : null;
+    if (!m || !canManageTeam(m, d.teamId)) throw new HttpsError('permission-denied', 'Bare lagleder for laget kan registrere oppmøte.');
+  }
+  const club = (await paths.club(clubId).get()).data() as Club | undefined;
+  const token = walkIn ? '' : randomBytes(18).toString('base64url');
   const ref = signups(clubId).doc();
 
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(dugnadRef(clubId, dugnadId));
     if (!snap.exists) throw new HttpsError('not-found', 'Fant ikke dugnaden. Den kan ha blitt avlyst.');
     const dug = snap.data() as Dugnad;
-    if (dug.day < osloDay(Date.now())) throw new HttpsError('failed-precondition', 'Dugnaden har allerede vært.');
     if (!dug.teamIds.includes(d.teamId)) throw new HttpsError('invalid-argument', 'Laget har ikke fått denne dugnaden.');
-    if (spotsLeft(dug, d.role, d.teamId) < 1) throw new HttpsError('resource-exhausted', 'Det er dessverre fullt. Velg en annen oppgave.');
-    const s: DugnadSignup = { dugnadId, day: dug.day, teamId: d.teamId, role: d.role, name, tokenHash: hash(token), createdAt: Date.now() };
-    if (phone) s.phone = phone;
+    if (!walkIn) {
+      if (dug.day < osloDay(Date.now())) throw new HttpsError('failed-precondition', 'Dugnaden har allerede vært.');
+      if (spotsLeft(dug, d.role, d.teamId) < 1) throw new HttpsError('resource-exhausted', 'Det er dessverre fullt. Velg en annen oppgave.');
+    } else if (d.role && !(dug.roles ?? []).some((r) => r.label === d.role)) {
+      throw new HttpsError('invalid-argument', 'Ugyldig oppgave.');
+    }
+    const s: DugnadSignup = {
+      dugnadId, day: dug.day, teamId: d.teamId, role: d.role, name,
+      tokenHash: token ? hash(token) : '', deleteAfter: addDays(dug.day, keepDays(club)), createdAt: Date.now(),
+    };
+    if (walkIn) s.attended = true;
     tx.create(ref, s);
     tx.update(snap.ref, { taken: bump(dug.taken, d.role, 1), takenByTeam: bump(dug.takenByTeam, d.teamId, 1) });
   });
@@ -75,7 +91,7 @@ export const dugnadCancel = onCall<{ clubId: string; signupId: string; token?: s
     const sSnap = await tx.get(sRef);
     if (!sSnap.exists) return; // Allerede fjernet
     const s = sSnap.data() as DugnadSignup;
-    const ownsIt = token !== '' && hash(token) === s.tokenHash;
+    const ownsIt = token !== '' && s.tokenHash !== '' && hash(token) === s.tokenHash;
     if (!ownsIt && !(member && canManageTeam(member, s.teamId))) {
       throw new HttpsError('permission-denied', 'Du kan bare melde av deg selv. Kontakt laglederen.');
     }
@@ -102,20 +118,23 @@ export const onDugnadDeleted = onDocumentDeleted({ document: 'clubs/{clubId}/dug
 });
 
 /**
- * Sletter påmeldinger når dugnaden er en stund forbi (personvern). Én spørring på tvers av
+ * Sletter påmeldinger og utleieforespørsler når lagringstiden er ute (personvern). Én spørring på tvers av
  * klubbene, og bare påmeldinger som skal slettes leses.
  */
 export const cleanupDugnadSignups = onSchedule({ schedule: '20 3 * * 1', timeZone: 'Europe/Oslo', region: REGION }, async () => {
-  const cutoff = addDays(osloDay(Date.now()), -DUGNAD_SIGNUP_KEEP_DAYS);
-  let total = 0;
-  for (;;) {
-    const snap = await db.collectionGroup('dugnadSignups').where('day', '<', cutoff).limit(400).get();
-    if (snap.empty) break;
-    const batch = db.batch();
-    snap.docs.forEach((d) => batch.delete(d.ref));
-    await batch.commit();
-    total += snap.size;
-    if (snap.size < 400) break;
+  const today = osloDay(Date.now());
+  // Utleieforespørsler (med kontaktinfo) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
+  for (const group of ['dugnadSignups', 'rentalRequests']) {
+    let total = 0;
+    for (;;) {
+      const snap = await db.collectionGroup(group).where('deleteAfter', '<', today).limit(400).get();
+      if (snap.empty) break;
+      const batch = db.batch();
+      snap.docs.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      total += snap.size;
+      if (snap.size < 400) break;
+    }
+    logger.info(`Slettet ${total} gamle dokumenter i ${group}`);
   }
-  logger.info(`Slettet ${total} gamle dugnadspåmeldinger`);
 });

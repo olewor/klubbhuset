@@ -30,6 +30,7 @@ export const GROUP_PALETTE: GroupColor[] = [
   { key: 'lysgronn', label: 'Lys grønn', bg: '#e3f4d5', ink: '#264d12', line: '#7cc04e' },
   { key: 'morkgronn', label: 'Mørk grønn', bg: '#2f6b26', ink: '#ffffff', line: '#173d11' },
   { key: 'morkgra', label: 'Mørk grå', bg: '#565c55', ink: '#ffffff', line: '#262a25' },
+  { key: 'morkbla', label: 'Mørk blå', bg: '#25408f', ink: '#ffffff', line: '#101f52' },
 ];
 
 const byKey = new Map(GROUP_PALETTE.map((c) => [c.key, c]));

@@ -150,18 +150,23 @@ export function useRangeClosures(clubId: string, from: string, to: string) {
  */
 /**
  * Påmeldinger til dugnader. Med dugnadId: påmeldte til én dugnad (baneansvarlig).
- * Ellers: kommende påmeldinger for lagene (lagleder; én spørring per lag, som reglene krever).
+ * Med teamIds: påmeldinger for lagene fra en dato (lagleder; én spørring per lag, som reglene krever).
+ * Bare fromDay/toDay: alle påmeldinger i perioden (baneansvarlig, til rapporten).
  */
-export function useDugnadSignups(clubId: string, opts: { dugnadId?: string; teamIds?: string[]; fromDay?: string }, enabled = true) {
+export function useDugnadSignups(clubId: string, opts: { dugnadId?: string; teamIds?: string[]; fromDay?: string; toDay?: string }, enabled = true) {
   const [items, setItems] = useState<WithId<DugnadSignup>[] | null>(null);
-  const key = `${opts.dugnadId ?? ''}|${(opts.teamIds ?? []).join(',')}|${opts.fromDay ?? ''}`;
+  const key = `${opts.dugnadId ?? ''}|${(opts.teamIds ?? []).join(',')}|${opts.fromDay ?? ''}|${opts.toDay ?? ''}`;
   useEffect(() => {
-    if (!enabled || (!opts.dugnadId && !opts.teamIds?.length)) { setItems([]); return; }
+    if (!enabled || (!opts.dugnadId && !opts.teamIds?.length && !opts.toDay)) { setItems([]); return; }
     setItems(null);
     const col = collection(db, 'clubs', clubId, 'dugnadSignups');
+    const until = opts.toDay ? [where('day', '<=', opts.toDay)] : [];
     const qs = opts.dugnadId
       ? [query(col, where('dugnadId', '==', opts.dugnadId), limit(500))]
-      : opts.teamIds!.map((t) => query(col, where('teamId', '==', t), where('day', '>=', opts.fromDay ?? ''), orderBy('day'), limit(300)));
+      : opts.teamIds?.length
+        ? opts.teamIds.map((t) => query(col, where('teamId', '==', t), where('day', '>=', opts.fromDay ?? ''), ...until, orderBy('day'), limit(300)))
+        // Hele perioden, alle lag (bare baneansvarlig): rapporten.
+        : [query(col, where('day', '>=', opts.fromDay ?? ''), ...until, orderBy('day'), limit(5000))];
     const results = new Map<number, WithId<DugnadSignup>[]>();
     let live = true;
     const offs = qs.map((q, i) => onSnapshot(q, (s) => {

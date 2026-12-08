@@ -67,6 +67,29 @@ async function sendPush(uids: string[], n: NotifyInput) {
   }
 }
 
+/**
+ * E-post til en adresse utenfor appen (f.eks. svar til en som vil leie).
+ * Gir false når e-post ikke er satt opp eller sendingen feilet.
+ */
+export async function sendMail(to: string, subject: string, text: string, replyTo?: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!key || !from) return false;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], subject, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) logger.warn('E-post feilet', res.status, await res.text());
+    return res.ok;
+  } catch (e) {
+    logger.warn('E-post feilet', e);
+    return false;
+  }
+}
+
 async function sendEmail(uids: string[], n: NotifyInput) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;

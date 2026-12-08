@@ -376,3 +376,17 @@ dl.kv dd { margin: 0; }
 .team-filter button { min-height: 36px; border-radius: 18px; padding: 4px 14px; font-weight: 500; }
 .team-filter button.grp { background: var(--g-bg); color: var(--g-ink); box-shadow: inset 4px 0 0 var(--g-line); }
 .team-filter button[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+table.report { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.report th, table.report td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+table.report td { font-variant-numeric: tabular-nums; }
+table.report tfoot th, table.report tfoot td { font-weight: 700; border-bottom: 0; }
+.check.attended { margin: 0; }
+
+/* Utleie */
+.rental-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.rental-room { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff; }
+.rental-room.on { border-color: var(--brand); background: var(--brand-tint); }
+.rental-room input { position: absolute; opacity: 0; pointer-events: none; }
+.rental-room:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.rental-price { font-size: 18px; }

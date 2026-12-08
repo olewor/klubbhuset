@@ -30,6 +30,12 @@ export interface Club {
   groupColors?: { teams?: Record<string, string>; fields?: Record<string, string> };
   /** Maler for kampdugnader, f.eks. én for herrenes og én for damenes A-lag */
   dugnadTemplates?: DugnadTemplate[];
+  /**
+   * Hvor mange dager påmeldinger og oppmøte på dugnad lagres etter dugnaden, f.eks. 365 for å
+   * kunne rapportere oppmøte for hele året. Standard: DUGNAD_SIGNUP_KEEP_DAYS.
+   */
+  dugnadKeepDays?: number;
+  rental?: ClubRental;
   createdAt?: EpochMs;
 }
 
@@ -52,7 +58,69 @@ export interface Field {
   favorite?: boolean;
   /** Gruppe, f.eks. «Kunstgress», «Gress» eller «Hall». Tom = ingen gruppe. */
   group?: string;
+  /** Utleie til hvem som helst (f.eks. klubbhus og møterom). Tom = kan ikke leies. */
+  rental?: FieldRental;
 }
+
+/** Utleie av en bane eller et rom. Prisene er i hele kroner, og vises som de er. */
+export interface FieldRental {
+  enabled: boolean;
+  pricePerHour?: number;
+  /** Maks pris for en hel dag (taket når man leier mange timer) */
+  pricePerDay?: number;
+  /** F.eks. «Inkl. kjøkken. Rabatt for medlemmer.» */
+  priceNote?: string;
+  /** Hvor mange personer rommet tar */
+  capacity?: number;
+}
+
+/** Klubbens vilkår for utleie: Club.rental. */
+export interface ClubRental {
+  /** Leievilkår som må godtas før man sender forespørsel */
+  terms: string;
+  /** Lenke til kontrakt eller fullstendige vilkår (PDF e.l.) */
+  contractUrl?: string;
+  /** Kort tekst øverst på utleiesiden */
+  intro?: string;
+  /** Endres når vilkårene endres, så det står hvilke vilkår leietaker godtok */
+  updatedAt?: EpochMs;
+}
+
+export type RentalStatus = 'new' | 'approved' | 'declined' | 'cancelled';
+
+/**
+ * Forespørsel om leie: clubs/{clubId}/rentalRequests/{id}. Sendes uten innlogging.
+ * Inneholder kontaktinfo, så bare baneansvarlig kan lese den. Slettes etter lagringstiden.
+ */
+export interface RentalRequest {
+  fieldId: string;
+  start: EpochMs;
+  end: EpochMs;
+  day: string;
+  name: string;
+  email: string;
+  phone?: string;
+  /** Lag, firma eller forening som leier (valgfritt) */
+  organization?: string;
+  /** Hva lokalet skal brukes til */
+  purpose: string;
+  /** Prisoverslag i kroner, regnet ut når forespørselen ble sendt */
+  price: number | null;
+  /** Club.rental.updatedAt for vilkårene som ble godtatt */
+  termsVersion: EpochMs | null;
+  status: RentalStatus;
+  /** Svar fra klubben, sendes til leietaker */
+  reply?: string;
+  bookingId?: string;
+  handledBy?: string;
+  /** YYYY-MM-DD: slettes etter denne datoen */
+  deleteAfter: string;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+}
+
+/** Forespørsler om leie slettes så mange dager etter leiedatoen. */
+export const RENTAL_KEEP_DAYS = 90;
 
 export interface Team {
   name: string;
@@ -257,15 +325,20 @@ export interface DugnadSignup {
   teamId: string;
   /** Oppgavens navn, '' når dugnaden ikke har oppgaver */
   role: string;
+  /** Bare navnet, slik den påmeldte selv skrev det */
   name: string;
-  phone?: string;
-  /** SHA-256 av avmeldingskoden som bare den påmeldte har */
+  /** SHA-256 av avmeldingskoden som bare den påmeldte har. Tom når lagleder la inn personen. */
   tokenHash: string;
+  /** Satt av lagleder etter dugnaden: møtte (true) eller møtte ikke (false) */
+  attended?: boolean;
+  /** YYYY-MM-DD: påmeldingen slettes etter denne datoen (dugnadens dato + klubbens lagringstid) */
+  deleteAfter: string;
   createdAt: EpochMs;
 }
 
-/** Påmeldinger slettes så mange dager etter dugnaden. */
+/** Standard for hvor lenge påmeldinger og oppmøte lagres etter dugnaden (Club.dugnadKeepDays). */
 export const DUGNAD_SIGNUP_KEEP_DAYS = 30;
+export const DUGNAD_KEEP_DAYS_MAX = 400;
 
 /** Mal for kampdugnad. Knyttes gjerne til et lag (A-laget), så foreslås den for lagets kamper. */
 export interface DugnadTemplate {

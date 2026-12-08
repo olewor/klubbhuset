@@ -5,6 +5,9 @@ import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
 import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTodayStart } from '../hooks';
 import { DugnadView } from '../components/DugnadView';
+import { hasSignup } from '@shared/dugnad';
+import type { Dugnad, DugnadSignup } from '@shared/model';
+import type { WithId } from '../club';
 import { PageIntro } from '../components/PageIntro';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
@@ -12,7 +15,7 @@ import { Spinner, useToast } from '../components/ui';
 import { CalendarLinks } from './CalendarPage';
 import { db, errorText } from '../firebase';
 import { enablePush, pushAvailable, pushPermission } from '../push';
-import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay } from '@shared/time';
+import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
 
 function ago(ms: number) {
@@ -38,8 +41,12 @@ export function MinePage() {
   const setOnly = (t: string) => { const p = new URLSearchParams(params); if (t) p.set('lag', t); else p.delete('lag'); setParams(p, { replace: true }); };
   const teamIds = only ? [only] : allMine;
   const bookings = useTeamBookings(clubId, allMine, today)?.filter((b) => !only || b.data.teamId === only) ?? null;
-  const dugnads = useDugnads(clubId, todayDay, allMine, allMine.length > 0)?.filter((d) => d.data.teamIds.some((t) => teamIds.includes(t))) ?? null;
-  const signups = useDugnadSignups(clubId, { teamIds: allMine, fromDay: todayDay }, allMine.length > 0);
+  // Dugnader fra de siste 30 dagene, så lagleder kan registrere oppmøte etterpå.
+  const since = addDays(todayDay, -30);
+  const allDugnads = useDugnads(clubId, since, allMine, allMine.length > 0)?.filter((d) => d.data.teamIds.some((t) => teamIds.includes(t))) ?? null;
+  const dugnads = allDugnads?.filter((d) => d.data.day >= todayDay) ?? null;
+  const recent = (allDugnads ?? []).filter((d) => d.data.day < todayDay && hasSignup(d.data)).reverse();
+  const signups = useDugnadSignups(clubId, { teamIds: allMine, fromDay: since }, allMine.length > 0);
   const notes = useNotifications(user?.uid).filter((n) => n.data.clubId === clubId);
   const [open, setOpen] = useState<string | null>(null);
   const [canPush, setCanPush] = useState(false);
@@ -95,18 +102,14 @@ export function MinePage() {
             <div className="card">
               <h2>Dugnader</h2>
               <p className="small muted" style={{ margin: 0 }}>Del lagsiden med foreldrene, så kan de melde seg på oppgavene uten å logge inn. Du ser hvem som har meldt seg på.</p>
-              <ul className="list">
-                {dugnads.map((d) => {
-                  const mineHere = d.data.teamIds.filter((t) => teamIds.includes(t));
-                  return (
-                    <li key={d.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-                      <DugnadView d={d.data} id={d.id} teamId={mineHere.length === 1 ? mineHere[0] : undefined} signup
-                        signups={(signups ?? []).filter((x) => x.data.dugnadId === d.id && teamIds.includes(x.data.teamId))} />
-                      {mineHere.length > 1 && <span className="small muted">Gjelder {mineHere.map((t) => teamById.get(t)?.name).join(', ')}</span>}
-                    </li>
-                  );
-                })}
-              </ul>
+              <DugnadList list={dugnads} teamIds={teamIds} signups={signups} />
+            </div>
+          )}
+          {recent.length > 0 && (
+            <div className="card">
+              <h2>Registrer oppmøte</h2>
+              <p className="small muted" style={{ margin: 0 }}>Dugnader de siste 30 dagene. Kryss av for dem som møtte, og legg til dem som kom uten å ha meldt seg på.</p>
+              <DugnadList list={recent} teamIds={teamIds} signups={signups} />
             </div>
           )}
 
@@ -194,5 +197,23 @@ export function MinePage() {
         </aside>
       </div>
     </ClubLayout>
+  );
+}
+
+function DugnadList({ list, teamIds, signups }: { list: WithId<Dugnad>[]; teamIds: string[]; signups: WithId<DugnadSignup>[] | null }) {
+  const { teamById } = useClub();
+  return (
+    <ul className="list">
+      {list.map((d) => {
+        const mineHere = d.data.teamIds.filter((t) => teamIds.includes(t));
+        return (
+          <li key={d.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+            <DugnadView d={d.data} id={d.id} teamId={mineHere.length === 1 ? mineHere[0] : undefined} signup
+              signups={(signups ?? []).filter((x) => x.data.dugnadId === d.id && teamIds.includes(x.data.teamId))} />
+            {mineHere.length > 1 && <span className="small muted">Gjelder {mineHere.map((t) => teamById.get(t)?.name).join(', ')}</span>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

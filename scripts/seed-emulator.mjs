@@ -25,20 +25,20 @@ await db.doc(`clubs/${c}`).set({
 });
 for (const f of hbkFields) await db.doc(`clubs/${c}/fields/${f.id}`).set(f.data);
 for (const t of hbkTeams) await db.doc(`clubs/${c}/teams/${t.id}`).set(t.data);
-await db.doc(`clubs/${c}/invites/${adminEmail}`).set({ email: adminEmail, role: 'admin', teamIds: ['g14-1'], name: 'Test Admin', createdAt: Date.now(), createdBy: 'seed' });
+await db.doc(`clubs/${c}/invites/${adminEmail}`).set({ email: adminEmail, role: 'admin', teamIds: ['g2012'], name: 'Test Admin', createdAt: Date.now(), createdBy: 'seed' });
 
 const today = osloDay(Date.now());
 const day = addDays(today, 1);
 const plan = [
-  ['aka-arena', [0, 2], 'g10-hvit', 'G10 Hvit', '16:00', '17:30', 'training'],
-  ['aka-arena', [1, 3], 'g10-sort', 'G10 Sort', '16:00', '17:30', 'training'],
-  ['aka-arena', [0, 1, 2, 3], 'g14-1', 'G14-1', '17:30', '19:00', 'training'],
-  ['aka-arena', [0, 1, 2, 3], 'menn-senior-a', 'Menn Senior A', '19:00', '21:00', 'training'],
-  ['hbk-banen', [0, 2], 'j13-1', 'J13-1', '17:00', '18:30', 'training'],
-  ['hbk-banen', [1, 3], 'g13-1', 'G13-1', '17:00', '18:30', 'training'],
-  ['hbk-banen', [0, 1, 2, 3], 'g16-1', 'G16-1 – Jevnaker', '18:30', '20:30', 'match'],
-  ['schionghallen', [0], 'g8-hvit', 'G8 Hvit', '17:00', '18:00', 'training'],
-  ['benterudhallen', [0], 'g7-hvit', 'G7 Hvit', '17:00', '18:00', 'training'],
+  ['aka-arena', [0, 2], 'g2016', 'G2016 HBK', '16:00', '17:30', 'training'],
+  ['aka-arena', [1, 3], 'g2015', 'G2015 HBK', '16:00', '17:30', 'training'],
+  ['aka-arena', [0, 1, 2, 3], 'g2012', 'G2012 HBK', '17:30', '19:00', 'training'],
+  ['aka-arena', [0, 1, 2, 3], 'hsa', 'HSA HBK', '19:00', '21:00', 'training'],
+  ['hbk-banen', [0, 2], 'j13', 'J13 HBK', '17:00', '18:30', 'training'],
+  ['hbk-banen', [1, 3], 'g2013', 'G2013 HBK', '17:00', '18:30', 'training'],
+  ['hbk-banen', [0, 1, 2, 3], 'u16', 'U16 HBK – Jevnaker', '18:30', '20:30', 'match'],
+  ['schionghallen', [0], 'g2018', 'G2018 HBK', '17:00', '18:00', 'training'],
+  ['benterudhallen', [0], 'j2019', 'J2019 HBK', '17:00', '18:00', 'training'],
 ];
 for (const [fieldId, parts, teamId, title, from, to, kind] of plan) {
   const start = atLocal(day, from);

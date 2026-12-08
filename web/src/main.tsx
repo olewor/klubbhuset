@@ -13,6 +13,7 @@ import { MinePage } from './pages/MinePage';
 import { AdminPage } from './pages/AdminPage';
 import { ScreenPage } from './pages/ScreenPage';
 import { TeamsPage, TeamPage } from './pages/TeamPage';
+import { RentalPage } from './pages/RentalPage';
 import { listenForeground } from './push';
 
 function ClubRoutes() {
@@ -31,6 +32,7 @@ function ClubRoutes() {
           <Route path="skjerm" element={<ScreenPage />} />
           <Route path="lag" element={<TeamsPage />} />
           <Route path="lag/:teamId" element={<TeamPage />} />
+          <Route path="leie" element={<RentalPage />} />
         </Routes>
       </ClubGate>
     </ClubProvider>
