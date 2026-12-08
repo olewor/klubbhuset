@@ -17,6 +17,7 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
 - **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.
 - **Kamper fra fotball.no:** lagenes kalenderlenker hentes hver natt kl. 03. Hjemmekamper reserverer banen, og bookinger som kolliderer merkes «må flyttes».
+- **Endre én gang i en serie:** «Endre tid for denne gangen» flytter én trening (tid, bane eller banedel) uten å røre resten av serien. «Frigi bare denne gangen» frigir én trening, og «Frigi resten av serien» frigir alle senere.
 - **Frigi tid:** «Vi bruker ikke banen» gjør tiden ledig for andre lag. Etterpå kan laget melde «Vi brukte ikke tiden», så den ikke telles i banebruken.
 - **Garderober:** baneansvarlig fordeler garderober per booking.
 - **Stengte baner:** for snø, vedlikehold eller vintersesong. Berørte lag varsles.

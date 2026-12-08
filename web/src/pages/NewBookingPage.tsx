@@ -55,6 +55,9 @@ export function NewBookingPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ status: string; results: OccurrenceResult[] } | null>(null);
   const replaceId = params.get('replace');
+  // «flytt»: endre tid for én booking (også én gang i en serie). Resten av serien røres ikke.
+  const moveId = params.get('flytt');
+  const ignoreId = moveId ?? replaceId;
 
   useEffect(() => {
     const first = favFields[0] ?? activeFields[0];
@@ -78,7 +81,7 @@ export function NewBookingPage() {
     const list: string[] = [];
     for (const b of bookings ?? []) {
       const d = b.data;
-      if (b.id === replaceId) continue;
+      if (b.id === ignoreId) continue;
       if (d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
       if (overlaps(d.start, d.end, start, end) && partsOverlap(d.parts, parts)) {
         list.push(`${d.title} ${formatRange(d.start, d.end)} (${partsLabelLower(field.parts, d.parts)}${d.status === 'pending' ? ', venter' : ''})`);
@@ -89,27 +92,32 @@ export function NewBookingPage() {
       if (c.data.fieldId === fieldId && overlaps(c.data.start, c.data.end, start, end) && partsOverlap(cp, parts)) list.push(`Stengt: ${c.data.reason}`);
     }
     return list;
-  }, [bookings, closures, field, fieldId, parts, start, end, timeError, replaceId]);
+  }, [bookings, closures, field, fieldId, parts, start, end, timeError, ignoreId]);
 
   const busyParts = useMemo(() => {
     if (!field || timeError) return [];
     const set = new Set<number>();
     for (const b of bookings ?? []) {
       const d = b.data;
-      if (b.id === replaceId || d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
+      if (b.id === ignoreId || d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
       if (overlaps(d.start, d.end, start, end)) d.parts.forEach((p) => set.add(p));
     }
     return Array.from(set);
-  }, [bookings, field, fieldId, start, end, timeError, replaceId]);
+  }, [bookings, field, fieldId, start, end, timeError, ignoreId]);
 
   const weeks = repeat ? Math.max(0, Math.min(39, Math.floor((dayStart(until) - dayStart(day)) / (7 * 86400000) + 0.01))) : 0;
-  const needsTitle = !teamId;
+  const needsTitle = !teamId && !moveId;
   const canSubmit = !!field && parts.length > 0 && !timeError && conflicts.length === 0 && (!needsTitle || title.trim().length > 0) && !busy;
 
   async function submit() {
     if (!field) return;
     setBusy(true);
     try {
+      if (moveId) {
+        const res = await api.moveBooking({ clubId, bookingId: moveId, fieldId, parts, start, end });
+        setResult({ status: res.status, results: [{ day, bookingId: moveId }] });
+        return;
+      }
       const res = await api.createBooking({
         clubId, fieldId, parts, start, end,
         teamId: teamId || null,
@@ -147,7 +155,7 @@ export function NewBookingPage() {
       <ClubLayout narrow>
         <div className="card">
           <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--brand-tint)', display: 'grid', placeItems: 'center', color: 'var(--brand)' }}><Icon.check /></div>
-          <h1 style={{ fontSize: 24 }}>{result.status === 'pending' ? 'Forespørselen er sendt' : 'Banen er booket'}</h1>
+          <h1 style={{ fontSize: 24 }}>{moveId ? (result.status === 'pending' ? 'Endringen er sendt til godkjenning' : 'Tiden er endret') : result.status === 'pending' ? 'Forespørselen er sendt' : 'Banen er booket'}</h1>
           <p style={{ margin: 0 }}>
             {field?.name}, {partsLabelLower(field!.parts, parts)}, {formatDayShort(day)} kl. {from}–{to}
             {ok.length > 1 ? `, ${ok.length} uker` : ''}.
@@ -176,19 +184,20 @@ export function NewBookingPage() {
   return (
     <ClubLayout narrow>
       <div className="spread">
-        <h1 className="display" style={{ fontSize: 32 }}>{replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
+        <h1 className="display" style={{ fontSize: 32 }}>{moveId ? 'Endre tid' : replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
         <Link to={`/c/${clubId}?dag=${day}`}>Til kalenderen</Link>
       </div>
       <PageIntro id="ny-booking">
         <p>Her booker du bane for laget ditt, én gang eller hver uke. Velg lag, dato, tid, bane og banedel. Mens du velger, sjekker appen om tiden er ledig, så det kan ikke bli dobbeltbooking.</p>
         <p>{external ? 'Som eksternt lag søker du om tid på banene klubben leier ut. Søknaden må godkjennes av baneansvarlig, og du får varsel når den er behandlet. Tider dere ikke bruker likevel, frigir du under Min side.' : club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
       </PageIntro>
+      {moveId && <div className="alert ok"><Icon.check />Bare denne gangen endres. {params.get('day') ? `Bookingen ${formatDayShort(params.get('day')!)} kl. ${params.get('from')}–${params.get('to')} flyttes til tiden du velger. ` : ''}Resten av serien er som før.</div>}
       {replaceId && <div className="alert warn"><Icon.warn />Den gamle bookingen frigis automatisk når du har booket ny tid.</div>}
       <div className="card">
         <div className="grid-2">
           <label className="field">
             Lag
-            <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            <select value={teamId} onChange={(e) => setTeamId(e.target.value)} disabled={!!moveId}>
               <TeamOptions teams={myTeams} />
               {isAdmin && <option value="">Annet (arrangement, utleie)</option>}
             </select>
@@ -257,11 +266,11 @@ export function NewBookingPage() {
           <div className="alert ok"><Icon.check />Ledig. {pendingMode ? 'Søknaden må godkjennes av baneansvarlig.' : 'Bookingen blir bekreftet med en gang.'}</div>
         ) : null}
 
-        <label className="check">
+        {!moveId && <label className="check">
           <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
           Gjenta hver uke
-        </label>
-        {repeat && (
+        </label>}
+        {repeat && !moveId && (
           <label className="field">
             Til og med
             <input type="date" value={until} min={addDays(day, 7)} max={addDays(day, 7 * 39)} onChange={(e) => e.target.value && setUntil(e.target.value)} />
@@ -270,12 +279,12 @@ export function NewBookingPage() {
             </span>
           </label>
         )}
-        <label className="field">
+        {!moveId && <label className="field">
           Merknad (valgfritt)
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="F.eks. trenger mål på tvers" />
-        </label>
+        </label>}
         <button className="primary big" disabled={!canSubmit} onClick={submit}>
-          {busy ? 'Booker …' : pendingMode ? 'Send søknad' : 'Book bane'}
+          {busy ? 'Lagrer …' : moveId ? (pendingMode ? 'Send endringen til godkjenning' : 'Lagre ny tid') : pendingMode ? 'Send søknad' : 'Book bane'}
         </button>
         <p className="small muted" style={{ margin: 0 }}>Tider bookes i hele kvarter. Maks {Math.round((16 * 3600000) / SLOT_MS / 4)} timer per booking.</p>
       </div>

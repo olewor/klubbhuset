@@ -24,6 +24,7 @@ export const api = {
     },
     { status: 'confirmed' | 'pending'; results: OccurrenceResult[] }
   >('createBooking'),
+  moveBooking: callable<{ clubId: string; bookingId: string; fieldId?: string; parts?: number[]; start: number; end: number }, { status: string }>('moveBooking'),
   cancelBooking: callable<{ clubId: string; bookingId: string; series?: boolean }, { released: number }>('cancelBooking'),
   reviewBooking: callable<{ clubId: string; bookingId: string; approve: boolean; reason?: string; series?: boolean }, { count: number }>('reviewBooking'),
   updateBookingInfo: callable<{ clubId: string; bookingId: string; lockerRooms?: string[]; note?: string }, { ok: boolean }>('updateBookingInfo'),

@@ -57,7 +57,8 @@ Det er ofte enklere å sette det opp under Admin → Baner og rom.
 | Merknad | Valgfri. Vises på bookingen. |
 
 Tider som allerede er opptatt, eller der banen er stengt, hoppes over og står i rapporten. Hver rad får en fast
-serie-id, så samme fil kan kjøres igjen uten at noe blir dobbelt.
+serie-id, så samme fil kan kjøres igjen uten at noe blir dobbelt. Ganger som er frigitt eller flyttet i appen,
+lages ikke på nytt.
 
 Andre klubber, skoler og leietakere legges inn som lag i gruppen **Eksterne**, med Ekstern = ja og navnet på
 klubben. Da får de egen lagside og kalenderlenke. Kontaktpersonen i den andre klubben inviteres under Personer

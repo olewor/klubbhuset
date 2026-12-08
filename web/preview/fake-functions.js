@@ -3,7 +3,7 @@ import { spotsLeft, validateSignup, keepDays } from '@shared/dugnad';
 import { rentalPrice, validateRental, optionPrice, optionErrors, withDiscount, splitByDay } from '@shared/rental';
 import { demoUserKey } from './fake-auth.js';
 import { addDays, osloDay } from '@shared/time';
-import { displayOrder } from '@shared/slots';
+import { displayOrder, partsOverlap } from '@shared/slots';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
@@ -20,6 +20,22 @@ const handlers = {
     store.set(`clubs/${d.clubId}/bookings/${id}`, { ...d, title: d.title || team?.name || 'G14', kind: d.kind || 'training', source: 'manual', status, day, lockerRooms: [], createdAt: Date.now(), updatedAt: Date.now() });
     notify();
     return { status, results: [{ day, bookingId: id }] };
+  },
+  // Endre tid for én booking (som functions/src/bookings.ts moveBooking). Resten av serien røres ikke.
+  moveBooking: (d) => {
+    const p = `clubs/${d.clubId}/bookings/${d.bookingId}`;
+    const b = store.get(p);
+    const day = osloDay(d.start);
+    const fieldId = d.fieldId || b.fieldId;
+    for (const [k, o] of store) {
+      if (!k.startsWith(`clubs/${d.clubId}/bookings/`) || k === p || o.fieldId !== fieldId || !['confirmed', 'pending'].includes(o.status)) continue;
+      if (o.start < d.end && o.end > d.start && partsOverlap(o.parts, d.parts ?? b.parts)) fail(`Opptatt: ${o.title}.`);
+    }
+    const status = b.status === 'pending' ? 'pending' : 'confirmed';
+    store.set(p, { ...b, fieldId, parts: d.parts ?? b.parts, start: d.start, end: d.end, day, status, conflictReason: null,
+      ...(b.seriesId && !b.seriesDay && b.day !== day ? { seriesDay: b.day } : {}), updatedAt: Date.now() });
+    notify();
+    return { status };
   },
   cancelBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: 'cancelled' }); notify(); return { released: 1 }; },
   reviewBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: d.approve ? 'confirmed' : 'rejected' }); notify(); return { count: 1 }; },

@@ -149,10 +149,11 @@ if (trainingRows.length) {
   const seriesDays = new Map();
   for (let i = 0; i < seriesIds.length; i += 30) {
     const snap = await club.collection('bookings').where('seriesId', 'in', seriesIds.slice(i, i + 30)).get();
+    // Alle ganger som finnes teller, også frigitte og flyttede: en trening laget har frigitt
+    // eller flyttet (seriesDay = opprinnelig dato), skal ikke lages på nytt når filen kjøres igjen.
     for (const d of snap.docs) {
-      if (!['confirmed', 'pending'].includes(d.get('status'))) continue;
       const set = seriesDays.get(d.get('seriesId')) ?? new Set();
-      set.add(d.get('day'));
+      set.add(d.get('seriesDay') ?? d.get('day'));
       seriesDays.set(d.get('seriesId'), set);
     }
   }

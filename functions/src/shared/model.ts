@@ -225,6 +225,11 @@ export interface Booking {
   lockerRooms: string[];
   note?: string;
   seriesId?: string | null;
+  /**
+   * Opprinnelig dato i serien når én gang er flyttet (Endre tid). Brukes så importen av
+   * treningstider ikke lager den på nytt.
+   */
+  seriesDay?: string;
   /** Ekstern id (UID fra fotball.no-kalenderen) for kamper */
   externalId?: string | null;
   /** Hvorfor bookingen er i konflikt, vises til lagleder */

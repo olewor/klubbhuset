@@ -276,6 +276,99 @@ export const reviewBooking = onCall<ReviewInput>({ region: REGION }, async (req)
   return { count };
 });
 
+interface MoveInput {
+  clubId: string;
+  bookingId: string;
+  fieldId?: string;
+  parts?: number[];
+  start: number;
+  end: number;
+}
+
+/**
+ * Endrer tid (og eventuelt bane) for én booking, uten å røre resten av serien.
+ * Bookingen beholder id og serie. Lukene byttes i én transaksjon, så det aldri blir dobbeltbooking.
+ */
+export const moveBooking = onCall<MoveInput>({ region: REGION }, async (req) => {
+  const me = requireAuth(req);
+  const d = req.data;
+  const clubId = requireString(d.clubId, 'klubb');
+  const bookingId = requireString(d.bookingId, 'booking');
+  const member = await requireMember(clubId, me.uid);
+  const ref = paths.booking(clubId, bookingId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Fant ikke bookingen.');
+  const b = snap.data() as Booking;
+  if (!canManageTeam(member, b.teamId)) throw new HttpsError('permission-denied', 'Du kan bare endre bookinger for dine egne lag.');
+  if (b.source === 'fiks' && member.role !== 'admin') throw new HttpsError('failed-precondition', 'Kamper fra fotball.no endres i FIKS, ikke her.');
+  if (!['confirmed', 'pending', 'conflict'].includes(b.status)) throw new HttpsError('failed-precondition', 'Bookingen er ikke aktiv.');
+  if (b.end <= Date.now()) throw new HttpsError('failed-precondition', 'Bookingen har allerede vært.');
+
+  const fieldId = d.fieldId || b.fieldId;
+  const [club, field] = await Promise.all([getClub(clubId), getField(clubId, fieldId)]);
+  if (!field.active) throw new HttpsError('failed-precondition', 'Banen er ikke i bruk.');
+  const team = b.teamId ? await getTeam(clubId, b.teamId).catch(() => null) : null;
+  const external = !!team?.external && member.role !== 'admin';
+  if (external && !field.externalBooking) throw new HttpsError('permission-denied', `${field.name} kan ikke bookes av eksterne lag.`);
+  let parts: number[];
+  try {
+    parts = normalizeParts(field.parts, d.parts ?? (fieldId === b.fieldId ? b.parts : undefined));
+    validateRange(d.start, d.end);
+  } catch (e) {
+    throw new HttpsError('invalid-argument', (e as Error).message);
+  }
+  const day = osloDay(d.start);
+  if (osloDay(d.end - 1) !== day) throw new HttpsError('invalid-argument', 'En booking må starte og slutte samme dag.');
+  if (d.start < floorSlot(Date.now())) throw new HttpsError('invalid-argument', 'Tiden har allerede vært.');
+  const closure = await closureConflict(clubId, fieldId, parts, d.start, d.end);
+  if (closure) throw new HttpsError('failed-precondition', `Banen er stengt: ${closure.reason}`);
+
+  // En bekreftet tid som flyttes, må godkjennes på nytt når klubben krever godkjenning.
+  const status = b.status === 'pending' ? 'pending'
+    : member.role === 'admin' || (club.bookingMode === 'direct' && !external) ? 'confirmed' : 'pending';
+  const same = fieldId === b.fieldId && d.start === b.start && d.end === b.end;
+  const next = { fieldId, parts, start: d.start, end: d.end };
+  const newRefs = bookingSlotRefs(clubId, next);
+  await db.runTransaction(async (tx) => {
+    const fresh = await tx.get(ref);
+    const fb = fresh.data() as Booking | undefined;
+    if (!fb || !['confirmed', 'pending', 'conflict'].includes(fb.status)) throw new HttpsError('failed-precondition', 'Bookingen er ikke aktiv lenger.');
+    const newSnaps = await tx.getAll(...newRefs);
+    const clash = newSnaps.find((x) => x.exists && x.get('bookingId') !== bookingId);
+    if (clash) {
+      const other = (await tx.get(paths.booking(clubId, clash.get('bookingId')))).data() as Booking | undefined;
+      throw new HttpsError('already-exists', `Opptatt: ${other ? `${other.title} ${formatRange(other.start, other.end)}` : 'en annen booking'}.`);
+    }
+    const oldRefs = fb.status === 'conflict' ? [] : bookingSlotRefs(clubId, fb);
+    const oldSnaps = oldRefs.length ? await tx.getAll(...oldRefs) : [];
+    const keep = new Set(newRefs.map((r) => r.path));
+    for (const x of oldSnaps) if (x.exists && x.get('bookingId') === bookingId && !keep.has(x.ref.path)) tx.delete(x.ref);
+    for (const x of newSnaps) {
+      if (x.exists) tx.update(x.ref, { start: d.start });
+      else tx.create(x.ref, { bookingId, start: d.start });
+    }
+    tx.update(ref, {
+      ...next, day, status, conflictReason: null, updatedAt: Date.now(),
+      lockerRooms: same ? fb.lockerRooms ?? [] : [],
+      ...(fb.seriesId && !fb.seriesDay && fb.day !== day ? { seriesDay: fb.day } : {}),
+    });
+  });
+  const late = await closureConflict(clubId, fieldId, parts, d.start, d.end);
+  if (late) {
+    await releaseBooking(clubId, bookingId, 'cancelled', 'system', `Banen er stengt: ${late.reason}`);
+    throw new HttpsError('failed-precondition', `Banen er stengt: ${late.reason}`);
+  }
+
+  const oldField = fieldId === b.fieldId ? field : await getField(clubId, b.fieldId);
+  const from = `${formatDayShort(b.day)} ${formatRange(b.start, b.end)}${fieldId !== b.fieldId ? ` på ${oldField.name}` : ''}`;
+  const to = `${formatDayShort(day)} ${formatRange(d.start, d.end)}, ${field.name} ${partsLabelLower(field.parts, parts)}`;
+  await writeLog(clubId, { action: 'move', by: me.uid, bookingId, text: `${member.name || me.email} flyttet ${b.title} fra ${from} til ${to}` });
+  if (status === 'pending') {
+    await notify(await adminUids(clubId), { clubId, title: 'Endret tid må godkjennes', body: `${b.title}: ${to} (var ${from})`, bookingId, link: `/c/${clubId}/admin` });
+  }
+  return { status };
+});
+
 interface UpdateInput {
   clubId: string;
   bookingId: string;

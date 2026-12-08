@@ -88,6 +88,12 @@ Hvem som helst kan be om å leie lokaler klubben leier ut (klubbhus, møterom o.
 - **Personvern:** navn, e-post, valgfri mobil og formål. Slettes 90 dager etter leiedatoen (`RENTAL_KEEP_DAYS`) av den samme ukentlige jobben.
 - Betaling og signering av kontrakt skjer utenfor appen. Betalingsinformasjonen sendes med bekreftelsen.
 
+## Endre én booking i en serie
+
+`moveBooking` endrer tid, bane og banedel for én booking. Den beholder id og `seriesId`, så resten av serien er urørt, og «Frigi resten av serien» virker som før. Lukene byttes i én transaksjon: nye luker må være ledige eller allerede tilhøre bookingen, og gamle som ikke trengs lenger, slettes. Endres datoen, lagres opprinnelig dato i `seriesDay`. Status blir `pending` når klubben krever godkjenning (eller laget er eksternt), ellers som før. Garderober nullstilles når tiden eller banen endres. Konflikter («må flyttes») bruker samme funksjon. Kamper fra fotball.no flyttes ikke her.
+
+Importen av treningstider (`import-setup.mjs --trainings`) regner alle ganger som finnes i en serie som ferdige, også frigitte og flyttede (via `seriesDay`), så en fil som kjøres igjen ikke lager dem på nytt.
+
 ## Eksterne lag og banebruk
 
 - `Team.external` merker lag fra andre klubber (`Team.org` = klubbens navn). Kontaktpersonen er vanlig lagleder for lagene sine. `createBooking` lar eksterne lag (når den som booker ikke er admin) bare booke baner med `Field.externalBooking`, og bookingen blir alltid `pending`, uansett `Club.bookingMode`.
