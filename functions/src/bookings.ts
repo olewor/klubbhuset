@@ -99,10 +99,13 @@ export const createBooking = onCall<CreateInput>({ region: REGION }, async (req)
   if (osloDay(d.end - 1) !== day) throw new HttpsError('invalid-argument', 'En booking må starte og slutte samme dag.');
   if (d.start < floorSlot(Date.now())) throw new HttpsError('invalid-argument', 'Tiden har allerede vært.');
   if (team && !team.active) throw new HttpsError('failed-precondition', 'Laget er ikke aktivt.');
+  // Eksterne lag kan bare søke om baner klubben har åpnet for dem, og må alltid godkjennes.
+  const external = !!team?.external && member.role !== 'admin';
+  if (external && !field.externalBooking) throw new HttpsError('permission-denied', `${field.name} kan ikke bookes av eksterne lag.`);
 
   const kind: BookingKind = d.kind === 'event' ? 'event' : d.kind === 'match' && member.role === 'admin' ? 'match' : 'training';
   const title = (d.title?.trim() || team?.name || 'Booking').slice(0, 80);
-  const status = member.role === 'admin' || club.bookingMode === 'direct' ? 'confirmed' : 'pending';
+  const status = member.role === 'admin' || (club.bookingMode === 'direct' && !external) ? 'confirmed' : 'pending';
   const repeatRaw = Number(d.repeatWeeks ?? 0);
   const repeat = Number.isFinite(repeatRaw) ? Math.max(0, Math.min(MAX_SERIES_OCCURRENCES - 1, Math.floor(repeatRaw))) : 0;
   const seriesId = repeat > 0 ? paths.bookings(clubId).doc().id : null;
@@ -157,7 +160,7 @@ interface CancelInput {
   series?: boolean;
 }
 
-async function releaseBooking(clubId: string, bookingId: string, newStatus: 'cancelled' | 'rejected', by: string, reason?: string) {
+export async function releaseBooking(clubId: string, bookingId: string, newStatus: 'cancelled' | 'rejected', by: string, reason?: string) {
   const ref = paths.booking(clubId, bookingId);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -196,12 +199,25 @@ export const cancelBooking = onCall<CancelInput>({ region: REGION }, async (req)
   for (const id of ids) await releaseBooking(clubId, id, 'cancelled', me.uid);
 
   const field = await getField(clubId, b.fieldId);
+  // En tid som har vært: laget melder fra om at den ikke ble brukt (teller ikke i banebruken).
+  const unused = b.end <= Date.now();
+  const what = `${b.title}, ${field.name}, ${formatDayShort(b.day)} ${formatRange(b.start, b.end)}`;
   await writeLog(clubId, {
-    action: 'cancel',
+    action: unused ? 'unused' : 'cancel',
     by: me.uid,
     bookingId,
-    text: `${member.name || me.email} frigjorde ${b.title}, ${field.name}, ${formatDayShort(b.day)} ${formatRange(b.start, b.end)}${ids.length > 1 ? ` og ${ids.length - 1} til i serien` : ''}`,
+    text: unused
+      ? `${member.name || me.email} meldte at ${what} ikke ble brukt`
+      : `${member.name || me.email} frigjorde ${what}${ids.length > 1 ? ` og ${ids.length - 1} til i serien` : ''}`,
   });
+  const team = b.teamId ? await getTeam(clubId, b.teamId).catch(() => null) : null;
+  if (team?.external && member.role !== 'admin') {
+    await notify(await adminUids(clubId), {
+      clubId, bookingId, link: `/c/${clubId}/admin?fane=banebruk`,
+      title: unused ? 'Tid ikke brukt' : 'Tid frigitt',
+      body: `${team.org ? `${team.org}: ` : ''}${what}${unused ? ' ble ikke brukt.' : ' er frigitt.'}`,
+    });
+  }
   return { released: ids.length };
 });
 

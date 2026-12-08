@@ -54,7 +54,8 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport'])
+        && (!('usageReport' in request.resource.data) || (request.resource.data.usageReport is map && request.resource.data.usageReport.fieldIds is list && request.resource.data.usageReport.periods is list && request.resource.data.usageReport.periods.size() <= 12))
         && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.terms is string && request.resource.data.rental.terms.size() <= 10000))
         && (!('dugnadKeepDays' in request.resource.data) || (request.resource.data.dugnadKeepDays is int && request.resource.data.dugnadKeepDays >= 7 && request.resource.data.dugnadKeepDays <= 400))
         && (!('dugnadTemplates' in request.resource.data) || (request.resource.data.dugnadTemplates is list && request.resource.data.dugnadTemplates.size() <= 20))
@@ -71,7 +72,8 @@ service cloud.firestore {
           && request.resource.data.active is bool
           && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
           && (!('group' in request.resource.data) || request.resource.data.group is string)
-          && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool));
+          && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool))
+          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -85,7 +87,9 @@ service cloud.firestore {
           && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
           && request.resource.data.active is bool
           && (!('group' in request.resource.data) || request.resource.data.group is string)
-          && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string);
+          && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string)
+          && (!('external' in request.resource.data) || request.resource.data.external is bool)
+          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120));
         allow delete: if false;
       }
 

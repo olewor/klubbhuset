@@ -21,7 +21,11 @@ i stedet for å taste dem inn under **Admin**.
 | Kampnavn | Navnet banen har i kampoppsettet på fotball.no. Flere skilles med `\|`. |
 | Favoritt | ja/nei. Favorittene vises i kalenderen og på infoskjermen som standard. |
 | I bruk | ja/nei. Standard ja. |
+| Eksterne | ja/nei. Om eksterne lag (andre klubber) kan søke om tid her. Standard nei. |
 | Id | Valgfri. Lages ellers av navnet. |
+
+Utleie med prispakker (`rental`) kan bare oppgis i JSON-filen, se Klubbhuset 2. etg i `hbk.json`.
+Det er ofte enklere å sette det opp under Admin → Baner og rom.
 
 **Lag**
 
@@ -35,6 +39,8 @@ i stedet for å taste dem inn under **Admin**.
 | Før avspark (min) | Hvor lenge før avspark banen holdes av. 0–120, standard 30. |
 | Kampdeler | `hel`, `halv a`, `halv b` eller `kvart`. Standard hel. |
 | Aktiv | ja/nei. Standard ja. |
+| Ekstern | ja/nei. Lag fra en annen klubb. Bookingene deres må alltid godkjennes. |
+| Klubb | Klubben et eksternt lag hører til, for eksempel Haugsbygd IF. |
 | Id | Valgfri. Lages ellers av navnet. |
 
 **Treningstider** (`--trainings`). Hver rad blir en ukentlig serie med bookinger.
@@ -53,8 +59,9 @@ i stedet for å taste dem inn under **Admin**.
 Tider som allerede er opptatt, eller der banen er stengt, hoppes over og står i rapporten. Hver rad får en fast
 serie-id, så samme fil kan kjøres igjen uten at noe blir dobbelt.
 
-Andre klubber, skoler og leietakere legges inn som lag i gruppen **Eksterne**. Da får de egen lagside og
-kalenderlenke, men lagledere i klubben kan ikke booke for dem.
+Andre klubber, skoler og leietakere legges inn som lag i gruppen **Eksterne**, med Ekstern = ja og navnet på
+klubben. Da får de egen lagside og kalenderlenke. Kontaktpersonen i den andre klubben inviteres under Personer
+som lagleder for lagene sine. De kan da søke om tid på baner med Eksterne = ja, og melde fra om tider de ikke brukte.
 
 Tomme celler betyr «ikke oppgitt»: for nye baner og lag brukes standardverdien, og for de som
 finnes fra før, beholdes det som står der.

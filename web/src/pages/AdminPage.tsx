@@ -14,6 +14,8 @@ import { PageIntro } from '../components/PageIntro';
 import { useRun } from '../useRun';
 import { DugnadAdmin } from './DugnadAdmin';
 import { RentalAdmin } from './RentalAdmin';
+import { UsageReport } from './UsageReport';
+import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
 import { db } from '../firebase';
@@ -24,10 +26,11 @@ import { partsLabelLower } from '@shared/slots';
 const INTROS: Record<string, string> = {
   oversikt: 'Det som trenger handling nå: forespørsler som venter på godkjenning, bookinger som må flyttes fordi en kamp er lagt på samme tid, og når kampene sist ble hentet fra fotball.no. Her finner du også adressen til infoskjermen i klubbhuset.',
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
-  baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker.',
-  lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker.',
+  baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker. Her velger du også om eksterne lag kan søke om tid, og om lokalet kan leies ut, med prispakker.',
+  lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker. Lag fra andre klubber merkes som eksterne. Da må bookingene deres godkjennes, og de kan bare søke om baner som er åpnet for dem.',
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
-  utleie: 'Utleie av klubbhus, møterom og andre lokaler. Velg hva som kan leies, med pris, og skriv leievilkårene. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
+  utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
+  banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. De får tilgang første gang de logger inn med den e-postadressen.',
   innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
@@ -36,10 +39,11 @@ const INTROS: Record<string, string> = {
 const TABS = [
   ['oversikt', 'Oversikt'],
   ['sperringer', 'Stengte baner'],
-  ['baner', 'Baner'],
+  ['baner', 'Baner og rom'],
   ['lag', 'Lag'],
   ['dugnader', 'Dugnader'],
   ['utleie', 'Utleie'],
+  ['banebruk', 'Banebruk'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
   ['logg', 'Logg'],
@@ -67,6 +71,7 @@ export function AdminPage() {
       {tab === 'lag' && <Teams />}
       {tab === 'dugnader' && <DugnadAdmin />}
       {tab === 'utleie' && <RentalAdmin />}
+      {tab === 'banebruk' && <UsageReport />}
       {tab === 'personer' && <People />}
       {tab === 'innstillinger' && <Settings />}
       {tab === 'logg' && <Log />}
@@ -259,7 +264,7 @@ function Fields() {
   return (
     <div className="cal-layout">
       <div className="cal-main card">
-        <div className="spread"><h2>Baner</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', parts: 4, order: fields.length + 1, matchNames: [], active: true, favorite: false } })}>+ Ny bane</button></div>
+        <div className="spread"><h2>Baner og rom</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', parts: 4, order: fields.length + 1, matchNames: [], active: true, favorite: false } })}>+ Ny bane eller rom</button></div>
         <p className="small muted" style={{ margin: 0 }}>{fields.filter((f) => f.data.active && f.data.favorite).length} av {fields.filter((f) => f.data.active).length} baner er favoritter.</p>
         <ul className="list">
           {fields.map((f) => (
@@ -271,7 +276,7 @@ function Fields() {
                 disabled={busy}>{f.data.favorite ? '★' : '☆'}</button>
               <div className="grow stack" style={{ gap: 0 }}>
                 <strong>{f.data.name}{!f.data.active && <span className="muted"> (ikke i bruk)</span>}</strong>
-                <span className="small muted">{f.data.group ? `${f.data.group} · ` : ''}{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} · kampnavn: {f.data.matchNames.join(', ') || 'ingen'}</span>
+                <span className="small muted">{f.data.group ? `${f.data.group} · ` : ''}{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} {f.data.matchNames.length ? ` · kampnavn: ${f.data.matchNames.join(', ')}` : ''}{f.data.externalBooking ? ' · eksterne lag' : ''}{f.data.rental?.enabled ? ' · leies ut' : ''}</span>
               </div>
               <button className="small" onClick={() => setEdit(f)}>Endre</button>
             </li>
@@ -289,15 +294,19 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
   const fieldGroups = [...new Set(['Kunstgress', 'Gress', 'Hall', ...fields.map((x) => x.data.group?.trim() ?? '').filter(Boolean)])];
   const [f, setF] = useState(item.data);
   const [names, setNames] = useState(item.data.matchNames.join(', '));
+  const rentalErr = rentalErrors(f.rental);
   const save = () => run(async () => {
     const data: Field = { ...f, name: f.name.trim(), group: (f.group ?? '').trim(), matchNames: names.split(',').map((s) => s.trim()).filter(Boolean), order: Math.round(Number(f.order) || 0) };
+    if (f.rental) data.rental = cleanRental({ ...f.rental, options: f.rental.options?.map((o) => ({ ...o, label: o.label.trim() })) });
+    else delete data.rental;
+    if (!data.externalBooking) delete data.externalBooking;
     const id = item.id || (await freeId(`clubs/${clubId}/fields`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'fields', id), data);
     onDone();
   }, 'Banen er lagret');
   return (
     <div className="card">
-      <h2>{item.id ? 'Endre bane' : 'Ny bane'}</h2>
+      <h2>{item.id ? `Endre ${item.data.name}` : 'Ny bane eller rom'}</h2>
       <label className="field">Navn<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Kunstgress 1" /></label>
       <label className="field">Gruppe
         <input list="field-groups" value={f.group ?? ''} onChange={(e) => setF({ ...f, group: e.target.value })} placeholder="Kunstgress, Gress, Hall" />
@@ -321,7 +330,10 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />I bruk</label>
       </div>
       <label className="check"><input type="checkbox" checked={!!f.favorite} onChange={(e) => setF({ ...f, favorite: e.target.checked })} />Favoritt: vises i kalenderen og på infoskjermen som standard</label>
-      <div className="row"><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
+      <label className="check"><input type="checkbox" checked={!!f.externalBooking} onChange={(e) => setF({ ...f, externalBooking: e.target.checked })} />Eksterne lag kan søke om tid her (må godkjennes)</label>
+      <RentalEditor value={f.rental} onChange={(rental) => setF({ ...f, rental })} />
+      {rentalErr.length > 0 && <div className="alert err small" role="alert">{rentalErr.join(' ')}</div>}
+      <div className="row"><button className="primary" disabled={busy || !f.name.trim() || rentalErr.length > 0} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
     </div>
   );
 }
@@ -343,7 +355,7 @@ function Teams() {
                 <li key={t.id} className="spread">
                   <div className="grow stack team-row" style={{ gap: 0, ...colorVars(teamColor(t.id)) }}>
                     <strong>{t.data.name}{!t.data.active && <span className="muted"> (ikke aktivt)</span>}</strong>
-                    <span className="small muted">{t.data.colorGroup ? `${t.data.colorGroup} · ` : ''}{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
+                    <span className="small muted">{t.data.external ? `Eksternt lag${t.data.org ? `: ${t.data.org}` : ''} · ` : ''}{t.data.colorGroup ? `${t.data.colorGroup} · ` : ''}{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
                   </div>
                   <button className="small" onClick={() => setEdit(t)}>Endre</button>
                 </li>
@@ -365,7 +377,8 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
   const [t, setT] = useState(item.data);
   const mp = (t.matchParts ?? []).join(',');
   const save = () => run(async () => {
-    const data: Team = { ...t, name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const data: Team = { ...t, org: (t.org ?? '').trim(), name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    if (!data.external) { delete data.external; delete data.org; } else if (!data.org) delete data.org;
     const id = item.id || (await freeId(`clubs/${clubId}/teams`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'teams', id), data);
     onDone();
@@ -385,6 +398,13 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
         <datalist id="team-color-groups">{colorGroups.map((g) => <option key={g} value={g} />)}</datalist>
         <span className="small muted">Gir laget farge i kalenderen. Tom: laget får fargen til gruppen. Fargen velges under Innstillinger.</span>
       </label>
+      <label className="check"><input type="checkbox" checked={!!t.external} onChange={(e) => setT({ ...t, external: e.target.checked })} />Eksternt lag (fra en annen klubb)</label>
+      {t.external && (
+        <label className="field">Klubb
+          <input value={t.org ?? ''} maxLength={120} onChange={(e) => setT({ ...t, org: e.target.value })} placeholder="For eksempel Haugsbygd IF" />
+          <span className="small muted">Eksterne lag kan bare søke om baner som er åpnet for dem, og søknaden må alltid godkjennes. Gi kontaktpersonen i klubben tilgang under Personer, som lagleder for laget.</span>
+        </label>
+      )}
       <label className="field">Kalenderlenke fra fotball.no
         <input value={t.icalUrl ?? ''} onChange={(e) => setT({ ...t, icalUrl: e.target.value })} placeholder="webcal://… eller https://…" />
         <span className="muted" style={{ fontWeight: 400 }}>Finn laget på fotball.no, åpne kamper og kopier lenken til «Abonner på kalender».</span>

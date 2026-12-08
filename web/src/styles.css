@@ -389,4 +389,16 @@ table.report tfoot th, table.report tfoot td { font-weight: 700; border-bottom: 
 .rental-room.on { border-color: var(--brand); background: var(--brand-tint); }
 .rental-room input { position: absolute; opacity: 0; pointer-events: none; }
 .rental-room:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.rental-options { display: flex; flex-direction: column; gap: 6px; }
+.rental-option { display: flex; flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff; }
+.rental-option > .grow { display: flex; flex-direction: column; }
+.rental-option.on { border-color: var(--brand); background: var(--brand-tint); }
+.rental-option.off { opacity: .55; cursor: not-allowed; }
+.rental-option input { margin: 0; width: auto; min-height: 0; flex: none; }
+.rental-option > .grow { flex: 1; min-width: 0; }
+.rental-option-price { font-weight: 700; white-space: nowrap; text-align: right; }
+.rental-opt-edit { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.weekday-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.weekday-picker button { min-height: 30px; min-width: 34px; padding: 2px 6px; font-size: 13px; text-transform: capitalize; }
+.weekday-picker button[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
 .rental-price { font-size: 18px; }

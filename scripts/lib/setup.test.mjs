@@ -35,15 +35,15 @@ test('malene kan leses uten feil', () => {
   assert.deepEqual(t[2].value.matchParts, []);
 });
 
-test('HBK-oppsettet er gyldig og gir 26 baner og 49 lag', () => {
+test('HBK-oppsettet er gyldig og gir 25 baner og 49 lag', () => {
   const s = parseSetupJson(file('hbk.json'));
   const fp = planCollection('field', [], s.fields.map(normalizeField));
   const tp = planCollection('team', [], s.teams.map(normalizeTeam));
-  assert.equal(fp.filter((p) => p.op === 'create').length, 26);
+  assert.equal(fp.filter((p) => p.op === 'create').length, 25);
   assert.equal(tp.filter((p) => p.op === 'create').length, 49);
   assert.equal(fp[0].id, 'aka-arena');
   assert.equal(fp[0].data.order, 1);
-  assert.equal(fp[25].data.order, 26);
+  assert.equal(fp[24].data.order, 25);
   assert.equal(fp.filter((p) => p.data.favorite).length, 4);
 });
 
@@ -135,4 +135,19 @@ test('HBK-lagene har fargegruppe og farge', () => {
   assert.ok(teams.every((t) => t.colorGroup));
   const used = new Set(teams.map((t) => t.colorGroup));
   assert.deepEqual([...used].filter((g) => !s.groupColors.teams[g]), []);
+});
+
+test('eksterne lag og baner for eksterne', () => {
+  const t = normalizeTeam({ navn: 'HIF J12', ekstern: 'ja', klubb: 'Haugsbygd IF' });
+  assert.deepEqual(t.errors, []);
+  assert.equal(t.value.external, true);
+  assert.equal(t.value.org, 'Haugsbygd IF');
+  const f = normalizeField({ navn: 'HBK-banen', eksterne: 'ja' });
+  assert.equal(f.value.externalBooking, true);
+  const s = parseSetupJson(file('hbk.json'));
+  const ext = s.teams.filter((x) => x.external);
+  assert.ok(ext.length >= 10 && ext.every((x) => x.org));
+  assert.deepEqual(s.fields.filter((x) => x.externalBooking).map((x) => x.id), ['hbk-banen', 'schionghallen']);
+  assert.ok(s.fields.some((x) => x.id === 'klubbhuset-2-etg'));
+  assert.ok(!s.fields.some((x) => x.id === 'liten-sal' || x.id === 'moterom'));
 });

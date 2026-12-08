@@ -14,25 +14,49 @@ export function seed() {
       { id: 'herrer', name: 'Kamp herrer A-lag', teamId: 'hsa', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 4 }, { label: 'Kiosk', count: 4 }, { label: 'Vakt', count: 6 }, { label: 'Parkering', count: 2 }] },
       { id: 'damer', name: 'Kamp damer A-lag', teamId: 'ksa', arriveMinutes: 75, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 2 }, { label: 'Kiosk', count: 3 }, { label: 'Vakt', count: 3 }] },
     ] };
-  // Utleie i demoen: oppdiktede priser og vilkår.
   s[c].dugnadKeepDays = 365;
+  // Utleie: priser og regler fra klubbens utleiereglement (prisene ligger på lokalet i hbk.json).
+  // Kontaktperson og Vipps-nummer er bevisst utelatt fra demoen.
   s[c].rental = {
-    intro: 'Klubbhuset og møterommene kan leies til bursdager, møter og kurs. Send en forespørsel, så svarer vi på e-post innen et par dager.',
-    terms: '• Leien betales med faktura etter arrangementet.\n• Avbestilling senest 7 dager før, ellers betales halv pris.\n• Leietaker rydder og vasker etter seg, og leverer nøkkelen samme kveld.\n• Ingen alkohol ved arrangementer for barn.\n• Leietaker er ansvarlig for skader på lokaler og utstyr.',
+    intro: 'Festsalen i 2. etasje i klubbhuset har plass til 44 personer, og egner seg til selskaper, kurs og møter. Leien inkluderer kjøkken, entré og to toaletter i 2. etasje, med bord, stoler, dekketøy og glass. Aka Arena 2. og 3. etasje leies ut etter avtale.',
+    terms: [
+      'Medlemsrabatt: Medlemmer får 20 % rabatt på ordinær leiepris. Rabatten gjelder ikke gebyrer eller erstatning.',
+      '',
+      'Bestilling og leieperiode',
+      '• Lokalet regnes som booket når leien er betalt. Betaling skjer på forhånd. Kode til døren gis etter avtale.',
+      '• Start- og sluttidspunkt avtales ved bestilling der tidspunkt ikke er oppgitt. Rigging, pynting, rydding og rengjøring skal skje innenfor leieperioden.',
+      '• Leie kun for helgekveld kan tidligst bookes 21 dager før, dersom lokalet fortsatt er ledig.',
+      '',
+      'Rydding og rengjøring',
+      '• Leietaker rydder og vasker lokalet etter bruk: benker, bord, alle gulv i 2. etasje og begge toaletter. Rengjøringsutstyr finnes i bøttekottet i gangen i 1. etasje.',
+      '• Dekketøy og glass vaskes og settes på plass. Bord, stoler og annet inventar settes tilbake slik det stod ved ankomst.',
+      '• Alt søppel kastes i søppeldunkene bak klubbhuset.',
+      '• Mangelfull rengjøring etterfaktureres med minimum 1 500 kr, eller den faktiske kostnaden om den er høyere.',
+      '',
+      'Ansvar og avslutning',
+      '• Leietaker er ansvarlig for lokalet og sine gjester. Skadet eller manglende inventar erstattes av leietaker. Skader meldes til klubben så snart som mulig.',
+      '• Ved avreise slås lys av, vinduer lukkes og dører låses.',
+    ].join('\n'),
+    paymentInfo: 'Leien betales på forhånd med Vipps. Lokalet er booket når leien er betalt. Du får betalingsinformasjon sammen med bekreftelsen.',
+    memberDiscount: 20,
     updatedAt: 1,
   };
-  const rentals = {
-    'liten-sal': { enabled: true, pricePerHour: 300, pricePerDay: 1500, capacity: 40, priceNote: 'Med kjøkken og servise' },
-    moterom: { enabled: true, pricePerHour: 200, capacity: 12, priceNote: 'Skjerm og whiteboard' },
-    'aka-losjen': { enabled: true, pricePerHour: 600, pricePerDay: 3500, capacity: 60 },
-  };
-  for (const f of hbkFields) s[`${c}/fields/${f.id}`] = rentals[f.id] ? { ...f.data, rental: rentals[f.id] } : f.data;
+  // Banebruk: treninger på HBK-banen og i Kunstgresshallen, fordelt på høst og vinter.
+  const season = Number(today.slice(5, 7)) >= 7 ? Number(today.slice(0, 4)) : Number(today.slice(0, 4)) - 1;
+  s[c].usageReport = { fieldIds: ['hbk-banen', 'schionghallen'], periods: [
+    { label: `Høst ${season}`, from: `${season}-10-19`, to: `${season}-12-31` },
+    { label: `Vinter ${season + 1}`, from: `${season + 1}-01-01`, to: `${season + 1}-04-01` },
+  ] };
+  for (const f of hbkFields) s[`${c}/fields/${f.id}`] = f.data;
   for (const t of hbkTeams) s[`${c}/teams/${t.id}`] = { ...t.data, icalUrl: t.data.group === 'Barn' ? '' : 'webcal://www.fotball.no/…' };
   s[`${c}/members/demo-admin`] = { role: 'admin', teamIds: ['g2014'], name: 'Kari Nordmann', email: 'baneansvarlig@example.no', createdAt: 0 };
   s[`${c}/members/u2`] = { role: 'leader', teamIds: ['u16', 'j15'], name: 'Ola Hansen', email: 'ola@example.no', createdAt: 0 };
   s[`${c}/invites/per@example.no`] = { email: 'per@example.no', role: 'leader', teamIds: ['j13'], name: 'Per Olsen', createdAt: 0 };
   s['users/demo-admin'] = { email: 'baneansvarlig@example.no', name: 'Kari Nordmann', clubs: { hbk: 'admin' } };
   s['users/u2'] = { email: 'ola@example.no', name: 'Ola Hansen', clubs: { hbk: 'leader' } };
+  // Kontaktperson for en ekstern klubb (oppdiktet): lagleder for klubbens lag som leier tid hos HBK.
+  s[`${c}/members/u3`] = { role: 'leader', teamIds: ['hif-j12', 'hif-g16'], name: 'Eva Berg', email: 'eva@example.no', createdAt: 0 };
+  s['users/u3'] = { email: 'eva@example.no', name: 'Eva Berg', clubs: { hbk: 'leader' } };
 
   let n = 0;
   const b = (day, fieldId, parts, teamId, title, from, to, extra = {}) => {
@@ -54,7 +78,9 @@ export function seed() {
   const extras = [
     [saturday, 'hbk-banen', [0, 1, 2, 3], 'g2014', 'Hønefoss G2014 – Ringerike', '12:00', '14:00', { kind: 'match', source: 'fiks', lockerRooms: ['3', '4'] }],
     [friday, 'hbk-banen', [0, 2], 'j15', 'J15 HBK', '18:30', '20:00', { status: 'pending', note: 'Ekstraøkt før cup' }],
-    [today, 'moterom', [0], null, 'Styremøte', '19:00', '21:00', { kind: 'event' }],
+    [today, 'klubbhuset-2-etg', [0], null, 'Styremøte', '19:00', '21:00', { kind: 'event' }],
+    // Ekstern klubb som har søkt om ekstra tid (må godkjennes)
+    [addDays(today, 3), 'schionghallen', [0], 'hif-j12', 'HIF J12', '20:00', '21:00', { status: 'pending', note: 'Ekstra økt før cup' }],
     // A-lagskamper (banen holdes av 30 min før avspark)
     [addDays(today, 10), 'aka-arena', [0, 1, 2, 3], 'hsa', 'Hønefoss – Strømmen (treningskamp)', '17:30', '19:30', { kind: 'match', source: 'fiks', lockerRooms: ['1', '2'] }],
     [addDays(today, 17), 'aka-arena', [0, 1, 2, 3], 'ksa', 'Hønefoss – Kolbotn (treningskamp)', '13:30', '15:30', { kind: 'match', source: 'fiks', lockerRooms: ['1', '2'] }],
@@ -62,7 +88,8 @@ export function seed() {
   ];
   const slotOwner = new Map();
   for (const [day, fieldId, parts, , title, from, to] of extras) for (const id of slotIds(fieldId, parts, atLocal(day, from), atLocal(day, to))) slotOwner.set(id, title);
-  for (const p of planTrainings(rows, { slotOwner, seriesDays: new Map(), closures }, today, lib)) {
+  // Fra to uker tilbake, så Min side og banebruken også har treninger som har vært.
+  for (const p of planTrainings(rows, { slotOwner, seriesDays: new Map(), closures }, addDays(today, -14), lib)) {
     for (const x of p.create) s[`${c}/bookings/b${++n}`] = { ...x.booking, createdAt: 0, updatedAt: 0 };
   }
   const extraIds = extras.map(([day, ...rest]) => b(day, ...rest));
@@ -105,8 +132,8 @@ export function seed() {
   su('s14', 'd5', 'g2014', 'Kiosk', 'Per Strand', true);
   // Forespørsel om leie (oppdiktet person)
   const rd = addDays(today, 12);
-  s[`${c}/rentalRequests/r1`] = { fieldId: 'liten-sal', start: atLocal(rd, '15:00'), end: atLocal(rd, '18:00'), day: rd, name: 'Eksempel Eksempelsen', email: 'eksempel@example.no',
-    purpose: 'Bursdag for 15 barn (10 år). Trenger kjøkkenet.', price: 900, termsVersion: 1, status: 'new', deleteAfter: addDays(rd, 90), createdAt: Date.now() - 3 * 3600e3, updatedAt: Date.now() - 3 * 3600e3 };
+  s[`${c}/rentalRequests/r1`] = { fieldId: 'klubbhuset-2-etg', start: atLocal(rd, '15:00'), end: atLocal(rd, '18:00'), day: rd, name: 'Eksempel Eksempelsen', email: 'eksempel@example.no',
+    purpose: 'Bursdag for 15 barn (10 år). Trenger kjøkkenet.', ...(weekdayOf(rd) < 5 ? { option: 'Ukedag', price: 750 } : { option: 'Lørdag eller søndag', price: 2000, member: true }), termsVersion: 1, status: 'new', deleteAfter: addDays(rd, 90), createdAt: Date.now() - 3 * 3600e3, updatedAt: Date.now() - 3 * 3600e3 };
   b(addDays(today, 2), 'aka-arena', [0, 2], 'g2014', 'G2014 HBK', '15:30', '17:00', { status: 'conflict', conflictReason: 'Kamp fra fotball.no: Hønefoss J16 – Hokksund 15:30–17:30' });
   const pub = [
     { id: 'om', kind: 'text', title: 'Om laget', visibility: 'public', pos: 0,
@@ -117,7 +144,7 @@ export function seed() {
       { day: addDays(today, 40), from: '08:00', to: '18:00', title: 'Vaktliste vintercup', place: 'Kunstgresshallen', note: '2 vakter per familie' },
     ] },
     { id: 'mote', kind: 'dates', title: 'Foreldremøter og arrangementer', visibility: 'public', pos: 2, dates: [
-      { day: addDays(today, 9), from: '19:00', to: '20:00', title: 'Foreldremøte før vintersesongen', place: 'Klubbhus - liten sal' },
+      { day: addDays(today, 9), from: '19:00', to: '20:00', title: 'Foreldremøte før vintersesongen', place: 'Klubbhuset 2. etg' },
       { day: addDays(today, 30), title: 'Juleavslutning', place: 'Klubbhuset' },
     ] },
     { id: 'lenker', kind: 'links', title: 'Nyttige lenker', visibility: 'public', pos: 3, links: [

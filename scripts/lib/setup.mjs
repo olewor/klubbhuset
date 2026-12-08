@@ -11,6 +11,8 @@ const FIELD_KEYS = {
   gruppe: 'group', group: 'group', type: 'group', underlag: 'group',
   ibruk: 'active', aktiv: 'active', active: 'active',
   rekkefolge: 'order', order: 'order',
+  utleie: 'rental', rental: 'rental',
+  eksterne: 'externalBooking', eksternbooking: 'externalBooking', externalbooking: 'externalBooking', eksternelag: 'externalBooking',
 };
 
 const TEAM_KEYS = {
@@ -24,6 +26,8 @@ const TEAM_KEYS = {
   kampdeler: 'matchParts', matchparts: 'matchParts', hjemmekamperbruker: 'matchParts',
   aktiv: 'active', active: 'active', ibruk: 'active',
   rekkefolge: 'order', order: 'order',
+  ekstern: 'external', external: 'external', eksterntlag: 'external',
+  klubb: 'org', org: 'org',
 };
 
 /** Lager id av et navn, som i appen: «Kunstgress - HBK Banen» → «kunstgress-hbk-banen». */
@@ -132,6 +136,12 @@ export function normalizeField(row) {
   if (out.group !== undefined) v.group = String(out.group).trim();
   if (out.favorite !== undefined) v.favorite = bool(out.favorite, 'favoritt', errors);
   if (out.active !== undefined) v.active = bool(out.active, 'i bruk', errors);
+  if (out.externalBooking !== undefined) v.externalBooking = bool(out.externalBooking, 'eksterne', errors);
+  // Utleie med prispakker kan bare oppgis i JSON (se LESMEG.md), ikke i CSV.
+  if (out.rental !== undefined) {
+    if (typeof out.rental !== 'object' || out.rental === null || typeof out.rental.enabled !== 'boolean') errors.push('utleie må være et objekt med «enabled»');
+    else v.rental = out.rental;
+  }
   if (out.order !== undefined) v.order = int(out.order, 'rekkefølge', -100000, 100000, errors);
   return { value: v, errors, line: row._line };
 }
@@ -153,6 +163,11 @@ export function normalizeTeam(row) {
   if (out.warmupMinutes !== undefined) v.warmupMinutes = int(out.warmupMinutes, 'før avspark (min)', 0, 120, errors);
   if (out.matchParts !== undefined) v.matchParts = matchParts(out.matchParts, errors);
   if (out.active !== undefined) v.active = bool(out.active, 'aktiv', errors);
+  if (out.external !== undefined) v.external = bool(out.external, 'ekstern', errors);
+  if (out.org !== undefined) {
+    v.org = String(out.org).trim();
+    if (v.org.length > 120) errors.push('klubbnavnet er for langt (maks 120 tegn)');
+  }
   if (out.order !== undefined) v.order = int(out.order, 'rekkefølge', -100000, 100000, errors);
   return { value: v, errors, line: row._line };
 }
@@ -263,9 +278,10 @@ export function toSetupJson(fields, teams, groupColors) {
   const sorted = (a) => [...a].sort((x, y) => (x.data.order ?? 0) - (y.data.order ?? 0) || x.data.name.localeCompare(y.data.name, 'nb'));
   return {
     ...(groupColors ? { groupColors } : {}),
-    fields: sorted(fields).map(({ id, data: d }) => ({ id, name: d.name, group: d.group ?? '', parts: d.parts, matchNames: d.matchNames ?? [], favorite: !!d.favorite, active: d.active !== false })),
+    fields: sorted(fields).map(({ id, data: d }) => ({ id, name: d.name, group: d.group ?? '', parts: d.parts, matchNames: d.matchNames ?? [], favorite: !!d.favorite, active: d.active !== false, ...(d.externalBooking ? { externalBooking: true } : {}), ...(d.rental ? { rental: d.rental } : {}) })),
     teams: sorted(teams).map(({ id, data: d }) => ({
       id, name: d.name, group: d.group ?? '', colorGroup: d.colorGroup ?? '', icalUrl: d.icalUrl ?? '', matchBlockMinutes: d.matchBlockMinutes, warmupMinutes: d.warmupMinutes, matchParts: d.matchParts ?? [], active: d.active !== false,
+      ...(d.external ? { external: true, ...(d.org ? { org: d.org } : {}) } : {}),
     })),
   };
 }

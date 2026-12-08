@@ -56,6 +56,7 @@ export function onSnapshot(ref, next) {
   return () => { clearTimeout(t); listeners.delete(fire); };
 }
 export const getDoc = async (ref) => snapDoc(ref.path);
+export const getDocs = async (ref) => runQuery(ref.type === 'col' ? { path: ref.path, cs: [] } : ref);
 export const setDoc = async (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); };
 export const updateDoc = async (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); };
 export const deleteDoc = async (ref) => { store.delete(ref.path); notify(); };

@@ -100,6 +100,8 @@ Baneansvarlig logger så inn på `https://<domene>/c/hbk`, legger inn kalenderle
 - **Treningstider:** Legg inn faste treningstider som ukentlige serier.
 - **Lagledere:** Oppdater listen (Admin → Personer).
 - **Stengte baner:** Steng gressbanen for vinteren (Admin → Stengte baner).
+- **Eksterne lag:** Merk lag fra andre klubber som eksterne (Admin → Lag), og inviter kontaktpersonen som lagleder for lagene sine (Admin → Personer). Velg hvilke baner de kan søke om (Admin → Baner og rom).
+- **Banebruk:** Sett periodene for sesongen (Admin → Banebruk), og last ned tabellen når perioden er over, som grunnlag for faktura.
 
 ### Hver måned (drift)
 

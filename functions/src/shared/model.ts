@@ -36,6 +36,8 @@ export interface Club {
    */
   dugnadKeepDays?: number;
   rental?: ClubRental;
+  /** Oppsett for rapporten over banebruk per lag (Admin → Banebruk) */
+  usageReport?: UsageReportSettings;
   createdAt?: EpochMs;
 }
 
@@ -58,20 +60,47 @@ export interface Field {
   favorite?: boolean;
   /** Gruppe, f.eks. «Kunstgress», «Gress» eller «Hall». Tom = ingen gruppe. */
   group?: string;
+  /** Eksterne lag (Team.external) kan søke om tid her. */
+  externalBooking?: boolean;
   /** Utleie til hvem som helst (f.eks. klubbhus og møterom). Tom = kan ikke leies. */
   rental?: FieldRental;
 }
 
-/** Utleie av en bane eller et rom. Prisene er i hele kroner, og vises som de er. */
+/**
+ * Utleie av en bane eller et rom til hvem som helst (utleiesiden). Prisene er i hele kroner.
+ * Har lokalet prispakker (options), velger leietaker én av dem; ellers brukes time- og dagspris.
+ */
 export interface FieldRental {
   enabled: boolean;
   pricePerHour?: number;
   /** Maks pris for en hel dag (taket når man leier mange timer) */
   pricePerDay?: number;
+  /** Prispakker, f.eks. «Hel helg» eller «Ukedag per time». */
+  options?: RentalOption[];
   /** F.eks. «Inkl. kjøkken. Rabatt for medlemmer.» */
   priceNote?: string;
   /** Hvor mange personer rommet tar */
   capacity?: number;
+}
+
+/** En prispakke for utleie. Tomme felt betyr «ingen begrensning». */
+export interface RentalOption {
+  id: string;
+  label: string;
+  /** Pris i kroner: fast pris, eller per time når perHour er satt */
+  amount: number;
+  perHour?: boolean;
+  /** Minstepris ved timepris */
+  minAmount?: number;
+  /** Ukedager leien kan starte på: 0 = mandag … 6 = søndag */
+  weekdays?: number[];
+  /** Faste tider, HH:MM. to = '24:00' for midnatt. */
+  from?: string;
+  to?: string;
+  /** Antall dager leien går over (1 = samme dag, 3 = f.eks. fredag–søndag). Standard 1. */
+  days?: number;
+  /** Kan tidligst bestilles så mange dager før */
+  maxDaysAhead?: number;
 }
 
 /** Klubbens vilkår for utleie: Club.rental. */
@@ -82,6 +111,10 @@ export interface ClubRental {
   contractUrl?: string;
   /** Kort tekst øverst på utleiesiden */
   intro?: string;
+  /** Hvordan og når leien betales, f.eks. «Betaling på forhånd med Vipps». Sendes med bekreftelsen. */
+  paymentInfo?: string;
+  /** Rabatt i prosent for medlemmer av klubben (0 = ingen) */
+  memberDiscount?: number;
   /** Endres når vilkårene endres, så det står hvilke vilkår leietaker godtok */
   updatedAt?: EpochMs;
 }
@@ -104,14 +137,19 @@ export interface RentalRequest {
   organization?: string;
   /** Hva lokalet skal brukes til */
   purpose: string;
-  /** Prisoverslag i kroner, regnet ut når forespørselen ble sendt */
+  /** Prisoverslag i kroner, regnet ut når forespørselen ble sendt (med medlemsrabatt) */
   price: number | null;
+  /** Prispakken som ble valgt (navnet, slik det sto da) */
+  option?: string;
+  /** Leietaker oppga at de er medlem i klubben */
+  member?: boolean;
   /** Club.rental.updatedAt for vilkårene som ble godtatt */
   termsVersion: EpochMs | null;
   status: RentalStatus;
   /** Svar fra klubben, sendes til leietaker */
   reply?: string;
-  bookingId?: string;
+  /** Bookingene som ble laget ved godkjenning (én per dag) */
+  bookingIds?: string[];
   handledBy?: string;
   /** YYYY-MM-DD: slettes etter denne datoen */
   deleteAfter: string;
@@ -141,6 +179,13 @@ export interface Team {
    * Tom = laget får fargen til gruppen.
    */
   colorGroup?: string;
+  /**
+   * Lag fra en annen klubb som leier tid. Bookingene deres må alltid godkjennes, og de kan bare
+   * søke om baner med Field.externalBooking.
+   */
+  external?: boolean;
+  /** Klubben et eksternt lag hører til, f.eks. «Haugsbygd IF» */
+  org?: string;
 }
 
 export interface Member {
@@ -355,3 +400,9 @@ export interface DugnadTemplate {
 
 export const DUGNAD_MAX_TEAMS = 100;
 export const DUGNAD_MAX_TEMPLATES = 20;
+
+/** Rapport over banebruk: hvilke baner og perioder som telles, f.eks. for fakturering av eksterne lag. */
+export interface UsageReportSettings {
+  fieldIds: string[];
+  periods: { label: string; from: string; to: string }[];
+}

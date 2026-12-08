@@ -27,14 +27,18 @@ export function NewBookingPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const activeFields = fields.filter((f) => f.data.active);
+  const defaultTeam = member?.teamIds.find((id) => myTeams.some((t) => t.id === id)) ?? myTeams[0]?.id ?? '';
+  const [teamId, setTeamId] = useState<string>(params.get('team') || defaultTeam);
+  // Eksterne lag (andre klubber) kan bare søke om baner som er åpnet for ekstern booking,
+  // og søknaden må alltid godkjennes av baneansvarlig.
+  const external = !isAdmin && !!myTeams.find((t) => t.id === teamId)?.data.external;
+  const pendingMode = !isAdmin && (external || club?.bookingMode === 'approval');
+  const activeFields = fields.filter((f) => f.data.active && (!external || f.data.externalBooking));
   // Favorittene vises som knapper, resten i en liste. Uten favoritter: knapper hvis det er få baner.
   const favFields = activeFields.filter((f) => f.data.favorite);
   const quickFields = favFields.length ? favFields : activeFields.length <= 6 ? activeFields : [];
   const otherFields = activeFields.filter((f) => !quickFields.includes(f));
 
-  const defaultTeam = member?.teamIds.find((id) => myTeams.some((t) => t.id === id)) ?? myTeams[0]?.id ?? '';
-  const [teamId, setTeamId] = useState<string>(params.get('team') || defaultTeam);
   const [title, setTitle] = useState('');
   const [day, setDay] = useState(params.get('day') || osloDay(Date.now()));
   const [from, setFrom] = useState(params.get('from') || '17:00');
@@ -54,7 +58,7 @@ export function NewBookingPage() {
 
   useEffect(() => {
     const first = favFields[0] ?? activeFields[0];
-    if (!fieldId && first) setFieldId(first.id);
+    if ((!fieldId || !activeFields.some((f) => f.id === fieldId)) && first) setFieldId(first.id);
   }, [activeFields, favFields, fieldId]);
   useEffect(() => {
     if (!teamId && defaultTeam && !isAdmin) setTeamId(defaultTeam);
@@ -177,7 +181,7 @@ export function NewBookingPage() {
       </div>
       <PageIntro id="ny-booking">
         <p>Her booker du bane for laget ditt, én gang eller hver uke. Velg lag, dato, tid, bane og banedel. Mens du velger, sjekker appen om tiden er ledig, så det kan ikke bli dobbeltbooking.</p>
-        <p>{club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
+        <p>{external ? 'Som eksternt lag søker du om tid på banene klubben leier ut. Søknaden må godkjennes av baneansvarlig, og du får varsel når den er behandlet. Tider dere ikke bruker likevel, frigir du under Min side.' : club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
       </PageIntro>
       {replaceId && <div className="alert warn"><Icon.warn />Den gamle bookingen frigis automatisk når du har booket ny tid.</div>}
       <div className="card">
@@ -232,7 +236,10 @@ export function NewBookingPage() {
           )}
         </div>
 
-        {field && (
+        {activeFields.length === 0 && (
+          <div className="alert warn"><Icon.warn />Klubben har ingen baner åpne for booking fra eksterne lag nå.</div>
+        )}
+        {field && activeFields.some((f) => f.id === fieldId) && (
           <div className="stack" style={{ gap: 6 }}>
             <span className="small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>Banedel · trykk for å velge</span>
             <PartPicker count={field.parts} value={parts} busy={busyParts} onChange={setParts} />
@@ -247,7 +254,7 @@ export function NewBookingPage() {
             <span>Opptatt: {conflicts.join(' · ')}. Velg en annen banedel, tid eller bane.</span>
           </div>
         ) : parts.length > 0 && bookings ? (
-          <div className="alert ok"><Icon.check />Ledig. {club?.bookingMode === 'approval' && !isAdmin ? 'Baneansvarlig må godkjenne bookingen.' : 'Bookingen blir bekreftet med en gang.'}</div>
+          <div className="alert ok"><Icon.check />Ledig. {pendingMode ? 'Søknaden må godkjennes av baneansvarlig.' : 'Bookingen blir bekreftet med en gang.'}</div>
         ) : null}
 
         <label className="check">
@@ -268,7 +275,7 @@ export function NewBookingPage() {
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="F.eks. trenger mål på tvers" />
         </label>
         <button className="primary big" disabled={!canSubmit} onClick={submit}>
-          {busy ? 'Booker …' : club?.bookingMode === 'approval' && !isAdmin ? 'Send forespørsel' : 'Book bane'}
+          {busy ? 'Booker …' : pendingMode ? 'Send søknad' : 'Book bane'}
         </button>
         <p className="small muted" style={{ margin: 0 }}>Tider bookes i hele kvarter. Maks {Math.round((16 * 3600000) / SLOT_MS / 4)} timer per booking.</p>
       </div>

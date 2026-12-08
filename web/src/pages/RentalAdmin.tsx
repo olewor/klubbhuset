@@ -7,9 +7,8 @@ import { useRun } from '../useRun';
 import { db } from '../firebase';
 import { api } from '../api';
 import { Spinner, useToast } from '../components/ui';
-import type { FieldRental, RentalRequest } from '@shared/model';
-import { formatKr } from '@shared/rental';
-import { formatDayShort, formatRange } from '@shared/time';
+import type { RentalRequest } from '@shared/model';
+import { formatKr, rentalWhen } from '@shared/rental';
 
 const STATUS: Record<RentalRequest['status'], string> = { new: 'Ny', approved: 'Godkjent', declined: 'Avslått', cancelled: 'Avlyst' };
 
@@ -68,12 +67,12 @@ function RequestView({ r }: { r: WithId<RentalRequest> }) {
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="spread">
-        <strong>{fieldById.get(d.fieldId)?.name ?? 'Ukjent lokale'} · {formatDayShort(d.day)} {formatRange(d.start, d.end)}</strong>
+        <strong>{fieldById.get(d.fieldId)?.name ?? 'Ukjent lokale'} · {rentalWhen(d.start, d.end)}</strong>
         <span className={`pill ${d.status === 'new' ? 'pending' : ''}`}>{STATUS[d.status]}</span>
       </div>
       <span className="small">{d.organization ? `${d.organization} · ` : ''}{d.name} · <a href={`mailto:${d.email}`}>{d.email}</a>{d.phone && <> · <a href={`tel:${d.phone.replace(/\s/g, '')}`}>{d.phone}</a></>}</span>
       <span className="small" style={{ whiteSpace: 'pre-line' }}>{d.purpose}</span>
-      <span className="small muted">{d.price !== null ? `Prisoverslag ${formatKr(d.price)}` : 'Ingen pris'} · sendt {new Date(d.createdAt).toLocaleDateString('nb-NO')}{d.reply ? ` · svar: ${d.reply}` : ''}</span>
+      <span className="small muted">{d.option ? `${d.option} · ` : ''}{d.price !== null ? `Pris ${formatKr(d.price)}` : 'Pris etter avtale'}{d.member ? ' (medlem, med rabatt)' : ''} · sendt {new Date(d.createdAt).toLocaleDateString('nb-NO')}{d.reply ? ` · svar: ${d.reply}` : ''}</span>
       {d.status === 'new' && (
         <>
           <label className="field small">Melding til leietaker (valgfritt)
@@ -95,9 +94,17 @@ function Terms() {
   const [terms, setTerms] = useState(club?.rental?.terms ?? '');
   const [intro, setIntro] = useState(club?.rental?.intro ?? '');
   const [url, setUrl] = useState(club?.rental?.contractUrl ?? '');
+  const [pay, setPay] = useState(club?.rental?.paymentInfo ?? '');
+  const [discount, setDiscount] = useState(String(club?.rental?.memberDiscount ?? ''));
   const urlOk = !url || /^https:\/\/\S+$/.test(url.trim());
+  const disc = Math.round(Number(discount) || 0);
+  const discOk = disc >= 0 && disc <= 100;
   const save = () => run(() => updateDoc(doc(db, 'clubs', clubId), {
-    rental: { terms: terms.trim(), updatedAt: Date.now(), ...(intro.trim() ? { intro: intro.trim() } : {}), ...(url.trim() ? { contractUrl: url.trim() } : {}) },
+    rental: {
+      terms: terms.trim(), updatedAt: Date.now(),
+      ...(intro.trim() ? { intro: intro.trim() } : {}), ...(url.trim() ? { contractUrl: url.trim() } : {}),
+      ...(pay.trim() ? { paymentInfo: pay.trim() } : {}), ...(disc > 0 ? { memberDiscount: disc } : {}),
+    },
   }), 'Leievilkårene er lagret');
   return (
     <div className="card stack" style={{ gap: 10 }}>
@@ -107,43 +114,40 @@ function Terms() {
       <label className="field">Vilkår<textarea rows={6} value={terms} onChange={(e) => setTerms(e.target.value)} maxLength={10000} placeholder="Betaling, avbestilling, rydding, nøkler, alkohol, ansvar for skader …" /></label>
       <label className="field">Lenke til kontrakt (valgfritt)<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" /></label>
       {!urlOk && <span className="small" role="alert">Lenken må starte med https://</span>}
-      <button className="small" disabled={busy || !terms.trim() || !urlOk} onClick={save}>Lagre vilkår</button>
+      <label className="field">Betaling (valgfritt)
+        <textarea rows={2} value={pay} onChange={(e) => setPay(e.target.value)} maxLength={1000} placeholder="For eksempel: Betales på forhånd med Vipps. Leien er booket når den er betalt." />
+        <span className="small muted">Vises på utleiesiden og sendes med bekreftelsen.</span>
+      </label>
+      <label className="field">Medlemsrabatt (%)
+        <input type="number" min={0} max={100} value={discount} onChange={(e) => setDiscount(e.target.value)} style={{ width: 90 }} />
+        <span className="small muted">0 eller tom: ingen rabatt. Leietaker krysser selv av for at de er medlem.</span>
+      </label>
+      <button className="small" disabled={busy || !terms.trim() || !urlOk || !discOk} onClick={save}>Lagre vilkår</button>
     </div>
   );
 }
 
 function Rooms() {
   const { clubId, fields } = useClub();
-  const { busy, run } = useRun();
-  const active = fields.filter((f) => f.data.active);
-  const set = (id: string, rental: FieldRental) => run(() => updateDoc(doc(db, 'clubs', clubId, 'fields', id), { rental }));
-  const num = (v: string) => { const n = Math.round(Number(v)); return v.trim() && Number.isFinite(n) && n >= 0 ? n : undefined; };
-  const clean = (r: FieldRental): FieldRental => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined && v !== '')) as unknown as FieldRental;
+  const rooms = fields.filter((f) => f.data.active && f.data.rental?.enabled);
   return (
-    <div className="card stack" style={{ gap: 10 }}>
+    <div className="card stack" style={{ gap: 8 }}>
       <h2>Lokaler som leies ut</h2>
-      <p className="small muted" style={{ margin: 0 }}>Kryss av for det som kan leies, og skriv inn pris. Prisen vises på utleiesiden, og leietaker ser et overslag.</p>
-      <ul className="list">
-        {active.map((f) => {
-          const r = f.data.rental ?? { enabled: false };
-          return (
-            <li key={f.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
-              <label className="check" style={{ margin: 0 }}>
-                <input type="checkbox" checked={r.enabled} disabled={busy} onChange={(e) => set(f.id, clean({ ...r, enabled: e.target.checked }))} />
-                <span>{f.data.name}{f.data.group && <span className="muted small"> · {f.data.group}</span>}</span>
-              </label>
-              {r.enabled && (
-                <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-                  <label className="field small">Per time (kr)<input type="number" min={0} defaultValue={r.pricePerHour ?? ''} onBlur={(e) => set(f.id, clean({ ...r, pricePerHour: num(e.target.value) }))} style={{ width: 100 }} /></label>
-                  <label className="field small">Per dag (kr)<input type="number" min={0} defaultValue={r.pricePerDay ?? ''} onBlur={(e) => set(f.id, clean({ ...r, pricePerDay: num(e.target.value) }))} style={{ width: 100 }} /></label>
-                  <label className="field small">Personer<input type="number" min={0} defaultValue={r.capacity ?? ''} onBlur={(e) => set(f.id, clean({ ...r, capacity: num(e.target.value) }))} style={{ width: 80 }} /></label>
-                  <label className="field small" style={{ flex: 1, minWidth: 160 }}>Merknad<input defaultValue={r.priceNote ?? ''} maxLength={200} onBlur={(e) => set(f.id, clean({ ...r, priceNote: e.target.value.trim() || undefined }))} /></label>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {rooms.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Ingen ennå.</p> : (
+        <ul className="list">
+          {rooms.map((f) => {
+            const r = f.data.rental!;
+            const n = r.options?.length ?? 0;
+            return (
+              <li key={f.id} className="stack" style={{ gap: 0, alignItems: 'stretch' }}>
+                <strong>{f.data.name}</strong>
+                <span className="small muted">{[r.capacity ? `${r.capacity} personer` : '', n ? `${n} prispakker` : r.pricePerHour || r.pricePerDay ? 'time-/dagspris' : 'pris etter avtale'].filter(Boolean).join(' · ')}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Link className="btn small" style={{ alignSelf: 'flex-start' }} to={`/c/${clubId}/admin?fane=baner`}>Endre under Baner og rom</Link>
     </div>
   );
 }

@@ -32,6 +32,7 @@ const btn = (on) => ({
 const ROLES = [
   ['admin', 'Baneansvarlig', 'Kari Nordmann: admin, og lagleder for G2014 HBK'],
   ['leder', 'Lagleder', 'Ola Hansen: lagleder for U16 HBK og J15 HBK'],
+  ['ekstern', 'Ekstern klubb', 'Eva Berg: kontaktperson for HIF J12 og HIF G16, som leier tid hos HBK'],
   [null, 'Ikke innlogget', 'Spiller, forelder eller publikum'],
 ];
 
@@ -48,7 +49,7 @@ function DemoStrip() {
         <span>Se som:</span>
         {ROLES.map(([key, label, title]) => (
           <button key={label} type="button" style={btn(role === key)} aria-pressed={role === key} title={title}
-            onClick={() => { setDemoUser(key); navigate(key === 'leder' ? '/c/hbk/mine' : '/c/hbk'); }}>{label}</button>
+            onClick={() => { setDemoUser(key); navigate(key === 'leder' || key === 'ekstern' ? '/c/hbk/mine' : '/c/hbk'); }}>{label}</button>
         ))}
       </span>
     </div>

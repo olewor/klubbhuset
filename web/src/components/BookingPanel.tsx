@@ -108,10 +108,11 @@ export function BookingPanel({ id, booking, onClose }: { id: string; booking: Bo
             </Link>
           )}
           <button className="small danger" disabled={busy} onClick={() => {
-            if (!confirm('Frigi denne tiden? Andre lag kan da booke den.')) return;
-            run(() => api.cancelBooking({ clubId, bookingId: id }), 'Tiden er frigitt');
+            const past = booking.end <= Date.now();
+            if (!confirm(past ? 'Melde fra om at laget ikke brukte denne tiden? Den telles da ikke med i banebruken.' : 'Frigi denne tiden? Andre lag kan da booke den.')) return;
+            run(() => api.cancelBooking({ clubId, bookingId: id }), past ? 'Takk, tiden er registrert som ikke brukt' : 'Tiden er frigitt');
           }}>
-            {booking.status === 'conflict' ? 'Fjern' : booking.status === 'pending' ? 'Trekk forespørsel' : 'Vi bruker ikke banen'}
+            {booking.status === 'conflict' ? 'Fjern' : booking.status === 'pending' ? 'Trekk forespørsel' : booking.end <= Date.now() ? 'Vi brukte ikke tiden' : 'Vi bruker ikke banen'}
           </button>
           {booking.seriesId && booking.status !== 'conflict' && (
             <button className="small danger" disabled={busy} onClick={() => {

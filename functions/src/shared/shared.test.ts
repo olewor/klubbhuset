@@ -5,8 +5,10 @@ import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
 import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
-import { rentalPrice, validateRental } from './rental';
+import { rentalPrice, validateRental, optionPrice, withDiscount, rentalTimes, optionErrors, splitByDay, describeOption } from './rental';
+import { atLocal as at2 } from './time';
 import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup, keepDays, attendanceByTeam } from './dugnad';
+import { usageByTeam, usageRange, formatHours } from './usage';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -326,11 +328,70 @@ describe('utleie', () => {
     expect(rentalPrice({ enabled: true, pricePerDay: 1500 }, 0, 2 * h)).toBe(1500);
     expect(rentalPrice({ enabled: true }, 0, 2 * h)).toBeNull();
   });
+  const helg = { id: 'helg', label: 'Hel helg', amount: 4500, weekdays: [4], from: '16:00', to: '18:00', days: 3 };
+  const kveld = { id: 'kveld', label: 'Helgekveld', amount: 2000, weekdays: [4, 5], from: '17:00', to: '24:00', maxDaysAhead: 21 };
+  const ukedag = { id: 'ukedag', label: 'Ukedag', amount: 250, perHour: true, minAmount: 500, weekdays: [0, 1, 2, 3, 4] };
+  it('prispakker: fast pris, timepris med minstepris og rabatt', () => {
+    expect(optionPrice(helg, 0, 50 * h)).toBe(4500);
+    expect(optionPrice(ukedag, 0, 1 * h)).toBe(500);
+    expect(optionPrice(ukedag, 0, 3 * h)).toBe(750);
+    expect(withDiscount(4500, 20)).toBe(3600);
+    expect(withDiscount(4500, 0)).toBe(4500);
+  });
+  it('faste tider og flere dager', () => {
+    // 2027-01-08 er en fredag
+    const t = rentalTimes('2027-01-08', '10:00', '12:00', helg);
+    expect(t.start).toBe(at2('2027-01-08', '16:00'));
+    expect(t.end).toBe(at2('2027-01-10', '18:00'));
+    expect(rentalTimes('2027-01-08', '', '', kveld).end).toBe(at2('2027-01-09', '00:00'));
+    expect(splitByDay(t.start, t.end).map((x) => x.day)).toEqual(['2027-01-08', '2027-01-09', '2027-01-10']);
+    expect(describeOption(helg)).toBe('fredag 16:00 – søndag 18:00');
+  });
+  it('pakken må passe med ukedag og hvor langt fram', () => {
+    expect(optionErrors(helg, '2027-01-08', '2027-01-01')).toEqual([]);
+    expect(optionErrors(helg, '2027-01-09', '2027-01-01')).toHaveLength(1);
+    expect(optionErrors(kveld, '2027-01-29', '2027-01-01')).toHaveLength(1);
+  });
   it('sjekker forespørselen', () => {
     const ok = { name: 'Kari', email: 'kari@example.no', purpose: 'Bursdag', acceptTerms: true };
     expect(validateRental(ok)).toEqual([]);
     expect(validateRental({ ...ok, email: 'kari' })).toHaveLength(1);
     expect(validateRental({ ...ok, acceptTerms: false })).toHaveLength(1);
     expect(validateRental({ ...ok, phone: '+47 900 00 000' })).toEqual([]);
+  });
+});
+
+describe('banebruk', () => {
+  const s = { fieldIds: ['hbk', 'hall'], periods: [{ label: 'Høst', from: '2026-10-19', to: '2026-12-31' }, { label: 'Vinter', from: '2027-01-01', to: '2027-04-01' }] };
+  const b = (o: Partial<import('./model').Booking>) => ({
+    fieldId: 'hbk', parts: [0, 1, 2, 3], start: atLocal('2026-11-02', '18:00'), end: atLocal('2026-11-02', '19:30'), day: '2026-11-02',
+    teamId: 'ext', title: 'x', kind: 'training', source: 'manual', status: 'confirmed', lockerRooms: [], createdBy: 'u', createdAt: 0, updatedAt: 0, ...o,
+  }) as import('./model').Booking;
+  const parts = (id: string) => (id === 'hall' ? 2 : 4) as 2 | 4;
+
+  it('teller bekreftede treninger per lag og periode', () => {
+    const rows = usageByTeam([
+      b({}),
+      b({ parts: [0, 2], day: '2027-01-05', start: atLocal('2027-01-05', '17:00'), end: atLocal('2027-01-05', '19:00') }),
+      b({ status: 'cancelled' }),
+      b({ kind: 'match' }),
+      b({ fieldId: 'annen' }),
+      b({ teamId: null }),
+      b({ day: '2027-04-02' }),
+      b({ teamId: 'ext2', fieldId: 'hall', parts: [0] }),
+    ], s, parts);
+    const ext = rows.find((r) => r.teamId === 'ext')!;
+    expect(ext.periods[0]).toEqual({ sessions: 1, hours: 1.5, fieldHours: 1.5 });
+    expect(ext.periods[1]).toEqual({ sessions: 1, hours: 2, fieldHours: 1 });
+    expect(ext.total.sessions).toBe(2);
+    expect(rows.find((r) => r.teamId === 'ext2')!.total.fieldHours).toBe(0.75);
+    expect(rows).toHaveLength(2);
+  });
+
+  it('dekker fra første til siste dag', () => {
+    const r = usageRange(s)!;
+    expect(osloDay(r.start)).toBe('2026-10-19');
+    expect(osloDay(r.end)).toBe('2027-04-02');
+    expect(formatHours(1.25)).toBe('1,3');
   });
 });

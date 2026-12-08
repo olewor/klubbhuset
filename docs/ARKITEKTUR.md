@@ -82,11 +82,18 @@ Klubben gir dugnader til lagene (`clubs/{clubId}/dugnads`). Logikken ligger i `s
 
 Hvem som helst kan be om å leie lokaler klubben leier ut (klubbhus, møterom o.l.) på `/c/{klubb}/leie`. Logikken ligger i `functions/src/rental.ts` og `shared/rental.ts`.
 
-- **Oppsett** (Admin → Utleie): `Field.rental` sier om lokalet leies ut, med timepris, dagspris (tak), antall personer og merknad. `Club.rental` har leievilkårene, valgfri lenke til kontrakt og en kort tekst. Siden vises først når vilkår finnes og minst ett lokale leies ut.
-- **Forespørsel** (`rentalRequest`, uten innlogging): sjekker at tiden er ledig og ikke stengt, regner prisoverslag (`rentalPrice`), lagrer i `clubs/{clubId}/rentalRequests` (bare baneansvarlig kan lese), varsler baneansvarlige og sender kvittering på e-post. Leietaker må godta vilkårene; versjonen (`termsVersion`) lagres.
-- **Behandling** (`reviewRental`): godkjenning lager en vanlig booking (`kind: event`, «Utleie: …») med hele lokalet, så tiden blir opptatt. Leietaker får svar på e-post med pris og vilkår eller kontraktslenke (krever e-post satt opp, se DRIFT.md; ellers sier appen fra).
+- **Oppsett:** `Field.rental` (Admin → Baner og rom) sier om lokalet leies ut, med antall personer, hva som er inkludert, og prispakker (`RentalOption`: fast pris eller timepris med minstepris, hvilke ukedager leien kan starte, faste tider, antall dager (maks 3) og hvor tidlig den kan bestilles). Uten pakker brukes timepris og dagspris (tak). `Club.rental` (Admin → Utleie) har leievilkårene, valgfri kontraktslenke, kort tekst, betalingsinformasjon og medlemsrabatt i prosent. Siden vises først når vilkår finnes og minst ett lokale leies ut.
+- **Forespørsel** (`rentalRequest`, uten innlogging): sjekker at pakken passer datoen (`optionErrors`) og at faste tider stemmer, at tiden er ledig og ikke stengt, regner pris (`optionPrice`/`rentalPrice`, med `withDiscount` når leietaker oppgir medlemskap), lagrer i `clubs/{clubId}/rentalRequests` (bare baneansvarlig kan lese), varsler baneansvarlige og sender kvittering på e-post. Leietaker må godta vilkårene; versjonen (`termsVersion`) lagres.
+- **Behandling** (`reviewRental`): godkjenning lager vanlige bookinger (`kind: event`, «Utleie: …») med hele lokalet, én per dag (`splitByDay`), så tiden blir opptatt. Feiler én, trekkes de andre tilbake. Leietaker får svar på e-post med pris og vilkår eller kontraktslenke (krever e-post satt opp, se DRIFT.md; ellers sier appen fra).
 - **Personvern:** navn, e-post, valgfri mobil og formål. Slettes 90 dager etter leiedatoen (`RENTAL_KEEP_DAYS`) av den samme ukentlige jobben.
-- Betaling og signering av kontrakt skjer utenfor appen.
+- Betaling og signering av kontrakt skjer utenfor appen. Betalingsinformasjonen sendes med bekreftelsen.
+
+## Eksterne lag og banebruk
+
+- `Team.external` merker lag fra andre klubber (`Team.org` = klubbens navn). Kontaktpersonen er vanlig lagleder for lagene sine. `createBooking` lar eksterne lag (når den som booker ikke er admin) bare booke baner med `Field.externalBooking`, og bookingen blir alltid `pending`, uansett `Club.bookingMode`.
+- «Vi brukte ikke tiden»: `cancelBooking` på en booking som har vært, logges som `unused`. Bookingen blir `cancelled` og telles ikke i banebruken. Gjelder det et eksternt lag, varsles baneansvarlige.
+- Min side viser bookinger fra de siste 14 dagene, så laget kan melde fra i etterkant.
+- **Banebruk** (Admin → Banebruk): `Club.usageReport` har baner og perioder (hele dager, maks 12). Siden henter bookingene én gang (ikke live) med `fieldId in […]` + `start`-intervall (eksisterende indeks), og `shared/usage.ts` teller bekreftede bookinger med lag per periode: økter, timer og banetimer (timer × andel av banen). Kamper telles ikke. CSV-nedlasting.
 
 ## Innlogging og Min side
 

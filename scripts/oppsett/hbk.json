@@ -35,7 +35,8 @@
         "HBK Banen",
         "HBK-banen"
       ],
-      "favorite": true
+      "favorite": true,
+      "externalBooking": true
     },
     {
       "id": "sb1-7er",
@@ -58,7 +59,8 @@
         "Schionghallen",
         "Kunstgresshallen"
       ],
-      "favorite": true
+      "favorite": true,
+      "externalBooking": true
     },
     {
       "id": "stadion",
@@ -188,20 +190,87 @@
       "favorite": false
     },
     {
-      "id": "liten-sal",
-      "name": "Klubbhus - liten sal",
+      "id": "klubbhuset-2-etg",
+      "name": "Klubbhuset 2. etg",
       "group": "Møterom og garderober",
       "parts": 1,
       "matchNames": [],
-      "favorite": false
-    },
-    {
-      "id": "moterom",
-      "name": "Klubbhuset - møterom",
-      "group": "Møterom og garderober",
-      "parts": 1,
-      "matchNames": [],
-      "favorite": false
+      "favorite": false,
+      "rental": {
+        "enabled": true,
+        "capacity": 44,
+        "priceNote": "Festsal med kjøkken, entré og to toaletter i 2. etasje, bord, stoler, dekketøy og glass.",
+        "options": [
+          {
+            "id": "helg",
+            "label": "Hel helg",
+            "amount": 4500,
+            "weekdays": [
+              4
+            ],
+            "from": "16:00",
+            "to": "18:00",
+            "days": 3
+          },
+          {
+            "id": "halvhelg",
+            "label": "Halv helg",
+            "amount": 3500,
+            "weekdays": [
+              4,
+              5
+            ],
+            "days": 2
+          },
+          {
+            "id": "lordag-sondag",
+            "label": "Lørdag eller søndag",
+            "amount": 2500,
+            "weekdays": [
+              5,
+              6
+            ]
+          },
+          {
+            "id": "helgekveld",
+            "label": "Helgekveld",
+            "amount": 2000,
+            "weekdays": [
+              4,
+              5
+            ],
+            "from": "17:00",
+            "to": "24:00",
+            "maxDaysAhead": 21
+          },
+          {
+            "id": "ukedag-time",
+            "label": "Ukedag",
+            "amount": 250,
+            "perHour": true,
+            "minAmount": 500,
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "id": "ukedag-heldag",
+            "label": "Ukedag, heldagsleie",
+            "amount": 1500,
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "aka-losjen",
@@ -217,7 +286,10 @@
       "group": "Møterom og garderober",
       "parts": 1,
       "matchNames": [],
-      "favorite": false
+      "favorite": false,
+      "rental": {
+        "enabled": true
+      }
     },
     {
       "id": "aka-2-etg",
@@ -225,7 +297,10 @@
       "group": "Møterom og garderober",
       "parts": 1,
       "matchNames": [],
-      "favorite": false
+      "favorite": false,
+      "rental": {
+        "enabled": true
+      }
     },
     {
       "id": "kiosk",
@@ -589,7 +664,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
     },
     {
       "id": "hif-j13-14",
@@ -598,7 +675,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
     },
     {
       "id": "hif-g16",
@@ -607,7 +686,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
     },
     {
       "id": "hsk-g2014",
@@ -616,7 +697,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "HSK"
     },
     {
       "id": "hsk-g15-16",
@@ -625,7 +708,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "HSK"
     },
     {
       "id": "ilh-g13",
@@ -634,7 +719,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
     },
     {
       "id": "ilh-j15",
@@ -643,7 +730,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
     },
     {
       "id": "ilh-g19",
@@ -652,7 +741,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
     },
     {
       "id": "ilh-hsa",
@@ -661,7 +752,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
     },
     {
       "id": "ift-g19",
@@ -670,7 +763,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "IFT"
     },
     {
       "id": "ift-g14",
@@ -679,7 +774,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "IFT"
     },
     {
       "id": "nuil-g2013-2014",
@@ -688,7 +785,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "NUIL"
     },
     {
       "id": "nuil-g19",
@@ -697,7 +796,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "NUIL"
     },
     {
       "id": "ift-hif-ksa-hsa",
@@ -706,7 +807,9 @@
       "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
-      "matchParts": []
+      "matchParts": [],
+      "external": true,
+      "org": "IFT/HIF"
     }
   ]
 }

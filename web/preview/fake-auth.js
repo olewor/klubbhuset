@@ -2,12 +2,13 @@
 export const DEMO_USERS = {
   admin: { uid: 'demo-admin', email: 'baneansvarlig@example.no', displayName: 'Kari Nordmann', emailVerified: true },
   leder: { uid: 'u2', email: 'ola@example.no', displayName: 'Ola Hansen', emailVerified: true },
+  ekstern: { uid: 'u3', email: 'eva@example.no', displayName: 'Eva Berg', emailVerified: true },
 };
 let current = new URLSearchParams(location.search).has('utlogget') ? null : DEMO_USERS.admin;
 const listeners = new Set();
 const emit = () => listeners.forEach((cb) => setTimeout(() => cb(current), 10));
 
-/** Bytter hvem som er innlogget i demoen: 'admin', 'leder' eller null (ikke innlogget). */
+/** Bytter hvem som er innlogget i demoen: 'admin', 'leder', 'ekstern' eller null (ikke innlogget). */
 export function setDemoUser(key) {
   current = key ? DEMO_USERS[key] : null;
   emit();

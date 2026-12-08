@@ -1,6 +1,7 @@
 import { __store as store, __notify as notify } from './fake-firestore.js';
 import { spotsLeft, validateSignup, keepDays } from '@shared/dugnad';
-import { rentalPrice, validateRental } from '@shared/rental';
+import { rentalPrice, validateRental, optionPrice, optionErrors, withDiscount, splitByDay } from '@shared/rental';
+import { demoUserKey } from './fake-auth.js';
 import { addDays, osloDay } from '@shared/time';
 import { displayOrder } from '@shared/slots';
 
@@ -11,9 +12,14 @@ const handlers = {
   createBooking: (d) => {
     const id = `demo${Date.now()}`;
     const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(new Date(d.start));
-    store.set(`clubs/${d.clubId}/bookings/${id}`, { ...d, title: d.title || 'G14', kind: d.kind || 'training', source: 'manual', status: 'confirmed', day, lockerRooms: [], createdAt: Date.now(), updatedAt: Date.now() });
+    // Eksterne lag kan bare søke om baner som er åpnet for dem, og må alltid godkjennes (som functions/src/bookings.ts).
+    const team = d.teamId ? store.get(`clubs/${d.clubId}/teams/${d.teamId}`) : null;
+    const external = !!team?.external && demoUserKey() !== 'admin';
+    if (external && !store.get(`clubs/${d.clubId}/fields/${d.fieldId}`)?.externalBooking) fail('Denne banen kan ikke bookes av eksterne lag.');
+    const status = external ? 'pending' : 'confirmed';
+    store.set(`clubs/${d.clubId}/bookings/${id}`, { ...d, title: d.title || team?.name || 'G14', kind: d.kind || 'training', source: 'manual', status, day, lockerRooms: [], createdAt: Date.now(), updatedAt: Date.now() });
     notify();
-    return { status: 'confirmed', results: [{ day, bookingId: id }] };
+    return { status, results: [{ day, bookingId: id }] };
   },
   cancelBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: 'cancelled' }); notify(); return { released: 1 }; },
   reviewBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: d.approve ? 'confirmed' : 'rejected' }); notify(); return { count: 1 }; },
@@ -49,26 +55,37 @@ const handlers = {
     const errors = validateRental(d);
     if (errors.length) fail(errors.join(' '));
     const f = store.get(`clubs/${d.clubId}/fields/${d.fieldId}`);
+    const club = store.get(`clubs/${d.clubId}`);
     const id = `r${Date.now()}`;
     const day = osloDay(d.start);
+    const option = f?.rental?.options?.find((o) => o.id === d.optionId);
+    if (f?.rental?.options?.length && !option) fail('Velg en prispakke.');
+    if (option) { const e = optionErrors(option, day, osloDay(Date.now())); if (e.length) fail(e.join(' ')); }
+    const member = d.member === true && !!club.rental?.memberDiscount;
+    const base = option ? optionPrice(option, d.start, d.end) : rentalPrice(f?.rental, d.start, d.end);
     store.set(`clubs/${d.clubId}/rentalRequests/${id}`, { fieldId: d.fieldId, start: d.start, end: d.end, day, name: d.name, email: d.email, ...(d.phone ? { phone: d.phone } : {}), ...(d.organization ? { organization: d.organization } : {}),
-      purpose: d.purpose, price: rentalPrice(f?.rental, d.start, d.end), termsVersion: 1, status: 'new', deleteAfter: addDays(day, 90), createdAt: Date.now(), updatedAt: Date.now() });
+      purpose: d.purpose, price: base === null ? null : withDiscount(base, member ? club.rental.memberDiscount : 0), ...(option ? { option: option.label } : {}), ...(member ? { member: true } : {}),
+      termsVersion: 1, status: 'new', deleteAfter: addDays(day, 90), createdAt: Date.now(), updatedAt: Date.now() });
     notify();
     return { id };
   },
   reviewRental: (d) => {
     const p = `clubs/${d.clubId}/rentalRequests/${d.requestId}`;
     const r = store.get(p);
-    let bookingId = null;
+    const bookingIds = [];
     if (d.approve) {
       const f = store.get(`clubs/${d.clubId}/fields/${r.fieldId}`);
-      bookingId = `demo${Date.now()}`;
-      store.set(`clubs/${d.clubId}/bookings/${bookingId}`, { fieldId: r.fieldId, parts: displayOrder(f.parts), teamId: null, title: `Utleie: ${r.organization ?? r.name}`, kind: 'event', source: 'manual', status: 'confirmed',
-        start: r.start, end: r.end, day: r.day, lockerRooms: [], note: r.purpose, createdAt: Date.now(), updatedAt: Date.now() });
+      // Én booking per dag, som i functions/src/rental.ts.
+      for (const seg of splitByDay(r.start, r.end)) {
+        const id = `demo${Date.now()}-${bookingIds.length}`;
+        bookingIds.push(id);
+        store.set(`clubs/${d.clubId}/bookings/${id}`, { fieldId: r.fieldId, parts: displayOrder(f.parts), teamId: null, title: `Utleie: ${r.organization ?? r.name}`, kind: 'event', source: 'manual', status: 'confirmed',
+          start: seg.start, end: seg.end, day: seg.day, lockerRooms: [], note: r.purpose, createdAt: Date.now(), updatedAt: Date.now() });
+      }
     }
-    store.set(p, { ...r, status: d.approve ? 'approved' : 'declined', ...(d.reply ? { reply: d.reply } : {}), ...(bookingId ? { bookingId } : {}), updatedAt: Date.now() });
+    store.set(p, { ...r, status: d.approve ? 'approved' : 'declined', ...(d.reply ? { reply: d.reply } : {}), ...(bookingIds.length ? { bookingIds } : {}), updatedAt: Date.now() });
     notify();
-    return { bookingId, emailed: false };
+    return { bookingIds, emailed: false };
   },
   syncMatchesNow: () => ({ lastRunAt: Date.now(), ok: true, teams: 4, events: 38, created: 0, updated: 1, removed: 0, conflicts: 0, errors: [] }),
 };
