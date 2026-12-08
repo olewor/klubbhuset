@@ -195,3 +195,23 @@ describe('faste treningstider', () => {
     ]);
   });
 });
+
+import { weekStart, isoWeek, monthRange, addMonths, formatMonth } from './time';
+
+describe('uker og måneder', () => {
+  it('uke starter mandag og har ISO-ukenummer', () => {
+    expect(weekStart('2026-12-08')).toBe('2026-12-07');
+    expect(weekStart('2026-12-13')).toBe('2026-12-07');
+    expect(isoWeek('2026-12-08')).toBe(50);
+    expect(isoWeek('2027-01-01')).toBe(53); // 2026 har 53 uker
+    expect(isoWeek('2027-01-04')).toBe(1);
+    expect(isoWeek('2027-02-22')).toBe(8);
+  });
+  it('måneder', () => {
+    expect(monthRange('2027-02-10')).toEqual({ first: '2027-02-01', last: '2027-02-28' });
+    expect(monthRange('2026-12-31')).toEqual({ first: '2026-12-01', last: '2026-12-31' });
+    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
+    expect(addMonths('2027-01-15', -1)).toBe('2026-12-15');
+    expect(formatMonth('2026-12-08')).toBe('desember 2026');
+  });
+});

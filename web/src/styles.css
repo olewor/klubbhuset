@@ -250,3 +250,65 @@ dl.kv dd { margin: 0; }
   .upc-day:empty { display: none; }
   .upc-time, .sched-time { width: auto; }
 }
+
+/* Kalender: valg av periode og fordeling */
+.cal-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.cal-controls .segmented { width: auto; }
+.cal-controls .segmented button { padding: 0 16px; }
+.cal-title { font-size: 32px; min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
+.cal-sub { font-family: Inter, system-ui, sans-serif; font-size: 14px; font-weight: 500; color: var(--ink-3); letter-spacing: 0; text-transform: none; }
+.cal-layout > aside:empty { display: none; }
+
+/* Brikker for bookinger i uke- og månedsvisning */
+.chip { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; width: 100%; min-height: 0; padding: 4px 7px; margin: 0 0 4px; border: 0; border-radius: 7px; font-size: 12px; line-height: 1.25; background: var(--training); color: var(--training-ink); cursor: pointer; }
+.chip:last-child { margin-bottom: 0; }
+.chip:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.chip.match { background: var(--ink); color: #fff; }
+.chip.event { background: #e4e7f3; color: #23305e; }
+.chip.pending { background: #fff; color: var(--warn-ink); box-shadow: inset 0 0 0 2px #b5651d; }
+.chip.conflict { background: var(--danger-bg); color: #6f1414; box-shadow: inset 0 0 0 2px var(--danger); }
+.chip.closed { cursor: default; color: var(--ink-2); background: repeating-linear-gradient(45deg, #e2e4df 0 4px, #cdd0c9 4px 8px); }
+.chip.selected { box-shadow: 0 0 0 3px var(--brand); }
+.chip-time { font-variant-numeric: tabular-nums; font-weight: 600; opacity: .85; }
+.chip-text { display: flex; flex-direction: column; min-width: 0; }
+.chip-text strong, .chip-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-text span { opacity: .85; }
+
+/* Ukematrise: baner eller lag mot dager */
+.matrix-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); -webkit-overflow-scrolling: touch; }
+.matrix { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; table-layout: fixed; }
+.matrix.single { min-width: 0; }
+.matrix th, .matrix td { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px; vertical-align: top; }
+.matrix thead th { position: sticky; top: 0; background: #f8f9f6; font-size: 13px; font-weight: 600; text-transform: capitalize; text-align: left; z-index: 1; }
+.matrix thead th.today, .matrix td.today { background: var(--brand-tint); }
+.matrix .matrix-row-head { position: sticky; left: 0; z-index: 2; width: 150px; background: #fff; border-left: 0; font-size: 13px; font-weight: 600; text-align: left; }
+.matrix thead .matrix-row-head { background: #f8f9f6; z-index: 3; }
+.matrix.single .matrix-row-head { width: 40%; }
+.matrix tr.matrix-group th { position: sticky; left: 0; background: var(--bg); border-left: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding: 8px 10px 4px; }
+.matrix tbody tr:last-child > * { border-bottom: 0; }
+.matrix td { min-height: 44px; }
+.matrix .link-btn { min-height: 0; font-size: 13px; font-weight: 600; text-transform: capitalize; }
+
+/* Månedsark */
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.month-head { background: #f8f9f6; padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: capitalize; }
+.month-day { background: var(--card); min-height: 112px; padding: 4px 5px 6px; display: flex; flex-direction: column; min-width: 0; }
+.month-day.weekend { background: #fbfbf9; }
+.month-day.other { background: #f4f5f1; }
+.month-day.other .month-date { color: #9aa097; }
+.month-day.today { box-shadow: inset 0 0 0 2px var(--brand); }
+.month-date { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; border: 0; background: transparent; padding: 2px 3px; min-height: 30px; font-weight: 700; font-size: 14px; color: var(--ink); border-radius: 6px; margin-bottom: 3px; }
+.month-date:hover { background: var(--brand-tint); }
+.month-count { font-size: 11px; font-weight: 600; background: var(--line); color: var(--ink-2); border-radius: 999px; padding: 0 7px; }
+.month-day .chip { flex-direction: row; justify-content: flex-start; gap: 5px; padding: 2px 5px; margin-bottom: 2px; font-size: 11px; }
+.month-day .chip-time { flex: none; }
+.month-more { border: 0; background: transparent; color: var(--brand); font-size: 12px; text-decoration: underline; padding: 0 3px; min-height: 24px; text-align: left; }
+@media (max-width: 720px) {
+  .month-day { min-height: 64px; padding: 2px; }
+  .month-day .chip { display: none; }
+  .month-day.today .month-date, .month-date { justify-content: center; flex-direction: column; gap: 2px; }
+  .month-more { display: none; }
+  .month-count { background: var(--brand); color: #fff; }
+  .cal-title { font-size: 24px; }
+  .matrix .matrix-row-head { width: 110px; }
+}

@@ -124,3 +124,47 @@ export function formatDayShort(day: string): string {
 export function formatRange(start: number, end: number): string {
   return `${osloTime(start)}–${osloTime(end)}`;
 }
+
+/** Mandagen i uken dagen ligger i. */
+export function weekStart(day: string): string {
+  return addDays(day, -weekdayOf(day));
+}
+
+/** Ukenummer etter ISO 8601 (som i norske kalendere). */
+export function isoWeek(day: string): number {
+  const thursday = addDays(day, 3 - weekdayOf(day));
+  const { year } = parseDay(thursday);
+  const jan4 = `${year}-01-04`;
+  const week1 = weekStart(jan4);
+  const ms = Date.UTC(...ymd(thursday)) - Date.UTC(...ymd(week1));
+  return 1 + Math.floor(ms / (7 * 86400000));
+}
+
+function ymd(day: string): [number, number, number] {
+  const d = parseDay(day);
+  return [d.year, d.month - 1, d.day];
+}
+
+/** Første og siste dag i måneden. */
+export function monthRange(day: string): { first: string; last: string } {
+  const { year, month } = parseDay(day);
+  const first = `${year}-${String(month).padStart(2, '0')}-01`;
+  const next = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  return { first, last: addDays(next, -1) };
+}
+
+/** Samme dag i forrige/neste måned (eller siste dag i måneden hvis den ikke finnes). */
+export function addMonths(day: string, n: number): string {
+  const { year, month, day: d } = parseDay(day);
+  const m0 = year * 12 + (month - 1) + n;
+  const y = Math.floor(m0 / 12);
+  const m = (m0 % 12) + 1;
+  const { last } = monthRange(`${y}-${String(m).padStart(2, '0')}-01`);
+  return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, parseDay(last).day)).padStart(2, '0')}`;
+}
+
+/** «desember 2026» */
+export function formatMonth(day: string): string {
+  const d = parseDay(day);
+  return `${MONTH_NAMES[d.month - 1]} ${d.year}`;
+}

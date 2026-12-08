@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import { useClub } from '../club';
-import { useDayBookings, useDayClosures } from '../hooks';
+import { useRangeBookings, useRangeClosures } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { DayCalendar } from '../components/DayCalendar';
 import { BookingPanel } from '../components/BookingPanel';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { PageIntro } from '../components/PageIntro';
 import { TeamOptions, groupTeams } from '../components/TeamOptions';
-import { addDays, atLocal, formatDayLong, osloDay, osloTime } from '@shared/time';
+import { WeekMatrix, MonthGrid, type Row, type Chip } from '../components/RangeViews';
+import type { Booking } from '@shared/model';
+import { addDays, addMonths, atLocal, formatDayLong, formatDayShort, formatMonth, isoWeek, monthRange, osloDay, osloTime, weekStart } from '@shared/time';
 import { partsLabel, overlaps, partsOverlap, displayOrder, SLOT_MS } from '@shared/slots';
+
+type Mode = 'dag' | 'uke' | 'maned';
+type By = 'bane' | 'lag';
+const MODES: { id: Mode; label: string }[] = [{ id: 'dag', label: 'Dag' }, { id: 'uke', label: 'Uke' }, { id: 'maned', label: 'Måned' }];
+const STEP_LABEL: Record<Mode, string> = { dag: 'dag', uke: 'uke', maned: 'måned' };
 
 export function CalendarPage() {
   const { clubId, club, fields, member, teams } = useClub();
@@ -19,24 +26,54 @@ export function CalendarPage() {
   const today = osloDay(Date.now());
   const day = params.get('dag') ?? today;
   const teamFilter = params.get('lag') ?? '';
+  const prefKey = `klubbhuset.calendar.${clubId}`;
+  const pref = readPref(prefKey);
+  const mode: Mode = asMode(params.get('visning')) ?? pref.mode ?? 'dag';
+  const by: By = params.get('etter') === 'lag' ? 'lag' : params.get('etter') === 'bane' ? 'bane' : pref.by ?? 'bane';
   const [selected, setSelected] = useState<string | null>(null);
-  const bookings = useDayBookings(clubId, day);
-  const closures = useDayClosures(clubId, day);
   const activeFields = fields.filter((f) => f.data.active);
+  const activeTeams = teams.filter((t) => t.data.active);
   const favCount = activeFields.filter((f) => f.data.favorite).length;
   const canFilter = favCount > 0 && favCount < activeFields.length;
   const viewKey = `klubbhuset.fieldView.${clubId}`;
   const view: 'fav' | 'all' = !canFilter ? 'all'
     : params.get('baner') === 'alle' ? 'all' : params.get('baner') === 'favoritter' ? 'fav'
     : readView(viewKey);
-  const setView = (v: 'fav' | 'all') => {
+  const update = (fn: (p: URLSearchParams) => void) => {
     const p = new URLSearchParams(params);
-    p.set('baner', v === 'all' ? 'alle' : 'favoritter');
+    fn(p);
     setParams(p, { replace: true });
+  };
+  const setView = (v: 'fav' | 'all') => {
+    update((p) => p.set('baner', v === 'all' ? 'alle' : 'favoritter'));
     try { localStorage.setItem(viewKey, v); } catch { /* bare en bekvemmelighet */ }
+  };
+  const setPref = (m: Mode, b: By) => {
+    update((p) => { p.set('visning', m); p.set('etter', b); });
+    setSelected(null);
+    try { localStorage.setItem(prefKey, JSON.stringify({ mode: m, by: b })); } catch { /* bare en bekvemmelighet */ }
   };
   const startHour = club?.dayStartHour ?? 15;
   const endHour = club?.dayEndHour ?? 22;
+
+  // Datoområdet som vises: én dag, en uke (man–søn) eller hele uker som dekker måneden.
+  const { from, to, days } = useMemo(() => {
+    if (mode === 'dag') return { from: day, to: day, days: [day] };
+    const first = mode === 'uke' ? weekStart(day) : weekStart(monthRange(day).first);
+    const last = mode === 'uke' ? addDays(first, 6) : addDays(weekStart(monthRange(day).last), 6);
+    const list: string[] = [];
+    for (let d = first; d <= last; d = addDays(d, 1)) list.push(d);
+    return { from: first, to: last, days: list };
+  }, [mode, day]);
+
+  // Hent bare det som trengs: ett lag, favorittbanene, eller alt i perioden.
+  const favIds = useMemo(() => activeFields.filter((f) => f.data.favorite).map((f) => f.id), [activeFields]);
+  const rangeFilter = useMemo(() => mode === 'dag' ? {}
+    : teamFilter ? { teamId: teamFilter }
+    : by === 'bane' && view === 'fav' ? { fieldIds: favIds } : {},
+  [mode, teamFilter, by, view, favIds]);
+  const bookings = useRangeBookings(clubId, from, to, rangeFilter);
+  const closures = useRangeClosures(clubId, from, to);
 
   const shown = useMemo(
     () => (bookings ?? []).filter((b) => !teamFilter || b.data.teamId === teamFilter),
@@ -45,22 +82,59 @@ export function CalendarPage() {
   // Favorittvisning: favorittbanene, pluss andre baner der det valgte laget har noe.
   const shownFields = useMemo(() => view === 'all' ? activeFields : activeFields.filter((f) =>
     f.data.favorite || (teamFilter && shown.some((b) => b.data.fieldId === f.id))), [view, activeFields, teamFilter, shown]);
-  const hiddenCount = useMemo(() => {
-    const ids = new Set(shownFields.map((f) => f.id));
-    return shown.filter((b) => !ids.has(b.data.fieldId) && b.data.status !== 'cancelled' && b.data.status !== 'rejected').length;
-  }, [shown, shownFields]);
+  const shownFieldIds = useMemo(() => new Set(shownFields.map((f) => f.id)), [shownFields]);
+  const hiddenCount = useMemo(() => by === 'lag' ? 0
+    : shown.filter((b) => !shownFieldIds.has(b.data.fieldId) && b.data.status !== 'cancelled' && b.data.status !== 'rejected').length,
+  [shown, shownFieldIds, by]);
+  // I banevisning for uke/måned tas bare bookinger på synlige baner med.
+  const inView = useMemo(() => by === 'bane' ? shown.filter((b) => shownFieldIds.has(b.data.fieldId)) : shown, [by, shown, shownFieldIds]);
   const sel = bookings?.find((b) => b.id === selected) ?? null;
 
-  const setDay = (d: string) => {
-    const p = new URLSearchParams(params);
-    if (d === today) p.delete('dag'); else p.set('dag', d);
-    setParams(p, { replace: true });
+  const fieldById = useMemo(() => new Map(fields.map((f) => [f.id, f.data])), [fields]);
+  const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t.data])), [teams]);
+  const placeOf = (b: Booking) => {
+    const f = fieldById.get(b.fieldId);
+    if (!f) return 'Ukjent bane';
+    const all = f.parts === 1 || b.parts.length === f.parts;
+    return all ? f.name : `${f.name} · ${partsLabel(f.parts, b.parts).toLowerCase()}`;
+  };
+  const teamName = (b: Booking) => (b.teamId && teamById.get(b.teamId)?.name) || b.title;
+  const partOf = (b: Booking) => {
+    const f = fieldById.get(b.fieldId);
+    return f && f.parts > 1 && b.parts.length < f.parts ? partsLabel(f.parts, b.parts) : undefined;
+  };
+
+  // Rader i lagvisning: lag med noe i perioden (eller det valgte laget), gruppert som i lagoversikten.
+  const NO_TEAM = '__uten_lag';
+  const teamRows = useMemo<Row[]>(() => {
+    const used = new Set(shown.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending').map((b) => b.data.teamId || NO_TEAM));
+    const rows: Row[] = [];
+    for (const g of groupTeams(activeTeams)) {
+      for (const t of g.teams) if (used.has(t.id) || t.id === teamFilter) rows.push({ id: t.id, label: t.data.name, group: g.group || 'Lag' });
+    }
+    if (used.has(NO_TEAM)) rows.push({ id: NO_TEAM, label: 'Uten lag', group: 'Annet' });
+    return rows;
+  }, [shown, activeTeams, teamFilter]);
+  const fieldRows = useMemo<Row[]>(() => shownFields.map((f) => ({ id: f.id, label: f.data.name })), [shownFields]);
+
+  const go = (d: string, m: Mode = mode) => {
+    update((p) => {
+      if (d === today) p.delete('dag'); else p.set('dag', d);
+      if (m !== mode) p.set('visning', m);
+    });
     setSelected(null);
   };
+  const step = (n: number) => go(mode === 'dag' ? addDays(day, n) : mode === 'uke' ? addDays(day, 7 * n) : addMonths(day, n));
+  const openDay = (d: string) => go(d, 'dag');
+  const isCurrent = mode === 'dag' ? day === today : mode === 'uke' ? weekStart(day) === weekStart(today) : monthRange(day).first === monthRange(today).first;
+  const title = mode === 'dag' ? formatDayLong(day)
+    : mode === 'uke' ? `Uke ${isoWeek(from)}`
+    : formatMonth(day);
+  const subtitle = mode === 'uke' ? `${formatDayShort(from)} – ${formatDayShort(to)}` : undefined;
 
   // Ledige tider: sammenhengende tidsrom på minst én time der hel- eller halvbane er ledig.
   const free = useMemo(() => {
-    if (!bookings) return [];
+    if (!bookings || mode !== 'dag') return [];
     const out: { field: string; label: string; from: number; to: number }[] = [];
     const first = atHour(day, startHour);
     const last = atHour(day, endHour);
@@ -87,32 +161,82 @@ export function CalendarPage() {
       .filter((a, i) => !out.some((b, j) => j < i && b.field === a.field && b.from <= a.from && b.to >= a.to))
       .sort((a, b) => a.from - b.from)
       .slice(0, 8);
-  }, [bookings, closures, shownFields, day, startHour, endHour]);
+  }, [bookings, closures, shownFields, day, startHour, endHour, mode]);
+
+  const fieldChip = (b: Booking): Chip => ({ main: b.teamId ? teamName(b) : b.title, sub: partOf(b) });
+  const teamChip = (b: Booking): Chip => ({ main: b.kind === 'match' ? b.title : placeOf(b), sub: b.kind === 'match' ? placeOf(b) : b.title !== teamName(b) ? b.title : undefined });
+  const monthChip = (b: Booking): Chip => by === 'lag'
+    ? { main: teamFilter ? (b.kind === 'match' ? b.title : placeOf(b)) : teamName(b) }
+    : { main: `${b.teamId ? teamName(b) : b.title} · ${fieldById.get(b.fieldId)?.name ?? ''}` };
+
+  let body: React.ReactNode;
+  if (bookings === null) body = <div className="card" style={{ alignItems: 'center' }}><Spinner /></div>;
+  else if (activeFields.length === 0) body = <div className="card">Ingen baner er satt opp ennå. {member?.role === 'admin' && <Link to={`/c/${clubId}/admin?fane=baner`}>Legg til baner</Link>}</div>;
+  else if (mode === 'maned') body = (
+    <MonthGrid month={day} days={days} bookings={inView} chipOf={monthChip} selectedId={selected} onSelect={setSelected} onDay={openDay} />
+  );
+  else if (mode === 'dag' && by === 'bane') body = (
+    <DayCalendar
+      day={day}
+      fields={shownFields}
+      bookings={shown}
+      closures={closures}
+      startHour={startHour}
+      endHour={endHour}
+      selectedId={selected}
+      myTeamIds={member?.teamIds ?? []}
+      onSelect={setSelected}
+      onEmpty={member ? (fieldId, parts, start) => {
+        if (start + SLOT_MS <= Date.now()) { toast('Den tiden har allerede vært.'); return; }
+        navigate(`/c/${clubId}/book?day=${day}&field=${fieldId}&parts=${parts.join(',')}&from=${osloTime(start)}&to=${osloTime(start + 90 * 60000)}`);
+      } : undefined}
+    />
+  );
+  else if (by === 'bane') body = (
+    <WeekMatrix days={days} rows={fieldRows} bookings={inView} closures={closures} rowOf={(b) => b.fieldId} chipOf={fieldChip}
+      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." />
+  );
+  else body = (
+    <WeekMatrix days={days} rows={teamRows} bookings={shown} rowOf={(b) => b.teamId || NO_TEAM} chipOf={teamChip}
+      selectedId={selected} onSelect={setSelected} onDay={openDay}
+      emptyText={mode === 'dag' ? 'Ingen lag har trening eller kamp denne dagen.' : 'Ingen lag har trening eller kamp denne uken.'} />
+  );
+
+  const showAside = mode === 'dag' || !!sel;
 
   return (
     <ClubLayout>
       <PageIntro id="kalender">
-        <p>Banekalenderen viser alle bookinger og kamper for én dag, fordelt på baner og banedeler. Bytt dag med pilene eller datoen. Med «Favoritter» ser du bare de mest brukte banene, og med «Alle baner» ser du alle.</p>
-        <p>{member ? 'Trykk på en ledig plass for å booke, eller på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
+        <p>Banekalenderen viser bookinger og kamper. Velg om du vil se én <strong>dag</strong>, en <strong>uke</strong> eller en <strong>måned</strong>, og om oversikten skal fordeles på <strong>baner</strong> eller på <strong>lag</strong>. Bytt periode med pilene eller datoen, og trykk på en dag i uke- eller månedsvisningen for å se den dagen i detalj.</p>
+        <p>Med «Favoritter» ser du bare de mest brukte banene. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
       </PageIntro>
+      <div className="cal-controls">
+        <div className="segmented" role="group" aria-label="Periode">
+          {MODES.map((m) => <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setPref(m.id, by)}>{m.label}</button>)}
+        </div>
+        <div className="segmented" role="group" aria-label="Fordel på">
+          <button type="button" aria-pressed={by === 'bane'} onClick={() => setPref(mode, 'bane')}>Bane</button>
+          <button type="button" aria-pressed={by === 'lag'} onClick={() => setPref(mode, 'lag')}>Lag</button>
+        </div>
+      </div>
       <div className="spread">
         <div className="row">
-          <button className="icon-btn" aria-label="Forrige dag" onClick={() => setDay(addDays(day, -1))}><Icon.left /></button>
-          <h1 className="display" style={{ fontSize: 32, minWidth: 0 }}>{formatDayLong(day)}</h1>
-          <button className="icon-btn" aria-label="Neste dag" onClick={() => setDay(addDays(day, 1))}><Icon.right /></button>
-          {day !== today && <button className="small" onClick={() => setDay(today)}>I dag</button>}
+          <button className="icon-btn" aria-label={`Forrige ${STEP_LABEL[mode]}`} onClick={() => step(-1)}><Icon.left /></button>
+          <h1 className="display cal-title">{title}{subtitle && <span className="cal-sub">{subtitle}</span>}</h1>
+          <button className="icon-btn" aria-label={`Neste ${STEP_LABEL[mode]}`} onClick={() => step(1)}><Icon.right /></button>
+          {!isCurrent && <button className="small" onClick={() => go(today)}>{mode === 'dag' ? 'I dag' : mode === 'uke' ? 'Denne uken' : 'Denne måneden'}</button>}
           <label className="sr-only" htmlFor="dag">Velg dato</label>
-          <input id="dag" type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} style={{ width: 'auto' }} />
+          <input id="dag" type="date" value={day} onChange={(e) => e.target.value && go(e.target.value)} style={{ width: 'auto' }} />
         </div>
         <div className="row">
           <label className="row small muted" style={{ gap: 8 }}>
             Lag
-            <select value={teamFilter} onChange={(e) => { const p = new URLSearchParams(params); if (e.target.value) p.set('lag', e.target.value); else p.delete('lag'); setParams(p, { replace: true }); }} style={{ width: 'auto' }}>
+            <select value={teamFilter} onChange={(e) => update((p) => { if (e.target.value) p.set('lag', e.target.value); else p.delete('lag'); })} style={{ width: 'auto' }}>
               <option value="">Alle lag</option>
-              <TeamOptions teams={teams.filter((t) => t.data.active)} />
+              <TeamOptions teams={activeTeams} />
             </select>
           </label>
-          {canFilter && (
+          {canFilter && by === 'bane' && (
             <div className="segmented" role="group" aria-label="Hvilke baner som vises" style={{ width: 'auto' }}>
               <button type="button" aria-pressed={view === 'fav'} onClick={() => setView('fav')}>★ Favoritter</button>
               <button type="button" aria-pressed={view === 'all'} onClick={() => setView('all')}>Alle baner ({activeFields.length})</button>
@@ -129,35 +253,15 @@ export function CalendarPage() {
         <span><i className="swatch" style={{ background: 'var(--ink)' }} />Kamp (fra fotball.no)</span>
         <span><i className="swatch" style={{ background: '#fff', boxShadow: 'inset 0 0 0 2px #b5651d' }} />Venter på godkjenning</span>
         <span><i className="swatch" style={{ background: 'repeating-linear-gradient(45deg,#e2e4df 0 4px,#cdd0c9 4px 8px)' }} />Stengt</span>
-        {member && <span className="muted">Trykk på en ledig plass for å booke.</span>}
+        {member && mode === 'dag' && by === 'bane' && <span className="muted">Trykk på en ledig plass for å booke.</span>}
       </div>
 
-      <div className="cal-layout">
+      <div className={`cal-layout${showAside ? '' : ' wide'}`}>
         <div className="cal-main">
-          {bookings === null ? (
-            <div className="card" style={{ alignItems: 'center' }}><Spinner /></div>
-          ) : activeFields.length === 0 ? (
-            <div className="card">Ingen baner er satt opp ennå. {member?.role === 'admin' && <Link to={`/c/${clubId}/admin?fane=baner`}>Legg til baner</Link>}</div>
-          ) : (
-            <DayCalendar
-              day={day}
-              fields={shownFields}
-              bookings={shown}
-              closures={closures}
-              startHour={startHour}
-              endHour={endHour}
-              selectedId={selected}
-              myTeamIds={member?.teamIds ?? []}
-              onSelect={setSelected}
-              onEmpty={member ? (fieldId, parts, start) => {
-                if (start + SLOT_MS <= Date.now()) { toast('Den tiden har allerede vært.'); return; }
-                navigate(`/c/${clubId}/book?day=${day}&field=${fieldId}&parts=${parts.join(',')}&from=${osloTime(start)}&to=${osloTime(start + 90 * 60000)}`);
-              } : undefined}
-            />
-          )}
+          {body}
           {view === 'fav' && hiddenCount > 0 && (
             <p className="hidden-hint">
-              {hiddenCount === 1 ? '1 booking' : `${hiddenCount} bookinger`} på andre baner denne dagen.{' '}
+              {hiddenCount === 1 ? '1 booking' : `${hiddenCount} bookinger`} på andre baner {mode === 'dag' ? 'denne dagen' : mode === 'uke' ? 'denne uken' : 'i perioden'}.{' '}
               <button type="button" onClick={() => setView('all')}>Vis alle baner</button>
             </p>
           )}
@@ -165,7 +269,7 @@ export function CalendarPage() {
         <aside>
           {sel ? (
             <BookingPanel key={sel.id} id={sel.id} booking={sel.data} onClose={() => setSelected(null)} />
-          ) : (
+          ) : mode === 'dag' ? (
             <div className="card">
               <h2>Ledige tider</h2>
               {free.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen ledige tider på minst én time.</p> : (
@@ -179,16 +283,29 @@ export function CalendarPage() {
                 </ul>
               )}
             </div>
+          ) : null}
+          {mode === 'dag' && (
+            <div className="card">
+              <h2>Kalender på mobilen</h2>
+              <p className="small muted" style={{ margin: 0 }}>Abonner på et lag eller en bane i Google-, Outlook- eller iPhone-kalenderen.</p>
+              <CalendarLinks />
+            </div>
           )}
-          <div className="card">
-            <h2>Kalender på mobilen</h2>
-            <p className="small muted" style={{ margin: 0 }}>Abonner på et lag eller en bane i Google-, Outlook- eller iPhone-kalenderen.</p>
-            <CalendarLinks />
-          </div>
         </aside>
       </div>
     </ClubLayout>
   );
+}
+
+function asMode(v: string | null): Mode | null {
+  return v === 'dag' || v === 'uke' || v === 'maned' ? v : null;
+}
+
+function readPref(key: string): { mode?: Mode; by?: By } {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return { mode: asMode(v.mode) ?? undefined, by: v.by === 'lag' ? 'lag' : v.by === 'bane' ? 'bane' : undefined };
+  } catch { return {}; }
 }
 
 function readView(key: string): 'fav' | 'all' {

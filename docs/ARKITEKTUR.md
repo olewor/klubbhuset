@@ -62,6 +62,7 @@ Hver seksjon er enten offentlig eller intern. De lagres i hvert sitt dokument (`
 Baneansvarlig kan merke de mest brukte banene som favoritter (`favorite`). Klubber med mange baner, haller og rom får da en ryddig oversikt:
 
 - **Kalenderen** viser bare favorittene som standard. Med «Alle baner» ser man alt. Valget huskes i nettleseren og kan lenkes med `?baner=alle` eller `?baner=favoritter`. Har det valgte laget noe på en annen bane, vises den banen også. Under kalenderen står det hvor mange bookinger som ligger på baner som ikke vises.
+- **Visninger:** Kalenderen kan vise dag, uke (mandag–søndag) eller måned, fordelt på bane eller lag (`?visning=dag|uke|maned&etter=bane|lag`). Valget huskes i nettleseren. Uke og måned henter bare det som trengs: ett lag (`teamId` + `start`), favorittbanene (`fieldId in` + `start`) eller alt i perioden (`day`). Det holder lesingene nede for klubber med mange baner. Trykker man på en dag, åpnes dagsvisningen.
 - **Infoskjermen** viser favorittene, pluss andre baner som har noe den dagen.
 - **Ny booking** viser favorittene som knapper og resten i en nedtrekksliste.
 

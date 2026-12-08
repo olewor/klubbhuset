@@ -101,3 +101,42 @@ export function useTeamPage(clubId: string, teamId: string, withInternal: boolea
   }, [clubId, teamId, withInternal]);
   return { pub, internal, loading: pub === undefined || internal === undefined };
 }
+
+/**
+ * Bookinger i et datoområde (uke eller måned). Henter så smalt som mulig for å holde lesingene nede:
+ * ett lag, eller et sett baner (maks 30), ellers alt i perioden.
+ */
+export function useRangeBookings(clubId: string, from: string, to: string, filter: { teamId?: string; fieldIds?: string[] }, enabled = true) {
+  const [items, setItems] = useState<WithId<Booking>[] | null>(null);
+  const fieldKey = filter.fieldIds?.join(',') ?? '';
+  useEffect(() => {
+    if (!enabled) return;
+    setItems(null);
+    const col = collection(db, 'clubs', clubId, 'bookings');
+    const start = dayStart(from);
+    const end = dayStart(addDays(to, 1));
+    const ids = filter.fieldIds;
+    const q = filter.teamId
+      ? query(col, where('teamId', '==', filter.teamId), where('start', '>=', start), where('start', '<', end))
+      : ids && ids.length > 0 && ids.length <= 30
+        ? query(col, where('fieldId', 'in', ids), where('start', '>=', start), where('start', '<', end))
+        : query(col, where('day', '>=', from), where('day', '<=', to));
+    return onSnapshot(q, (s) => setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Booking }))), () => setItems([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clubId, from, to, filter.teamId, fieldKey, enabled]);
+  return items;
+}
+
+/** Sperringer som berører et datoområde. */
+export function useRangeClosures(clubId: string, from: string, to: string) {
+  const [items, setItems] = useState<WithId<Closure>[]>([]);
+  useEffect(() => {
+    const start = dayStart(from);
+    const end = dayStart(addDays(to, 1));
+    const q = query(collection(db, 'clubs', clubId, 'closures'), where('end', '>', start));
+    return onSnapshot(q, (s) =>
+      setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Closure })).filter((c) => c.data.start < end)),
+    () => setItems([]));
+  }, [clubId, from, to]);
+  return items;
+}

@@ -5,7 +5,7 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 
 **Dette er versjon 1.** Den har:
 
-- **Banekalender:** dagsvisning per bane og banedel (hel, halv og kvart). Den er åpen for alle, uten innlogging.
+- **Banekalender:** dag, uke eller måned, fordelt på baner eller på lag. Dagsvisning etter bane viser hver banedel (hel, halv og kvart) på en tidsakse. Den er åpen for alle, uten innlogging.
 - **Favorittbaner:** de mest brukte banene vises som standard i kalenderen og på infoskjermen. Resten ligger under «Alle baner».
 - **Forklaring på hver side:** en kort tekst øverst forteller hva siden er til. Den kan skjules.
 - **Lagsider:** egen side per lag med faste treningstider, de neste to ukene, hjemmekamper og kalenderlenke. Lagleder legger selv inn tekst, lenker og datoer som dugnader og foreldremøter, offentlig eller bare for innloggede.
