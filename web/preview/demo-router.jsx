@@ -55,9 +55,32 @@ function DemoStrip() {
   );
 }
 
+/**
+ * Appen har noen vanlige lenker (<a href="/c/…">), f.eks. til infoskjermen. De ville åpnet en
+ * adresse som ikke finnes der demoen ligger, så her åpnes de inne i demoen i stedet.
+ */
+function InternalLinks() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href^="/c/"]');
+      if (!a || e.defaultPrevented || e.button !== 0) return;
+      e.preventDefault();
+      navigate(a.getAttribute('href'));
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [navigate]);
+  return null;
+}
+
+// Startside: #/c/hbk/skjerm i adressen åpner en bestemt side, ellers kalenderen.
+const start = location.hash.startsWith('#/c/') ? location.hash.slice(1) : __DEMO_START__;
+
 export function BrowserRouter({ children }) {
   return (
-    <MemoryRouter initialEntries={[__DEMO_START__]}>
+    <MemoryRouter initialEntries={[start]}>
+      <InternalLinks />
       <DemoStrip />
       {children}
     </MemoryRouter>
