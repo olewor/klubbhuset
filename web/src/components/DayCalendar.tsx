@@ -49,7 +49,8 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
   const isToday = osloDay(now) === day;
 
   const visible = bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending');
-  const cols = fields.map((f) => (f.data.parts === 4 ? '1.7fr' : f.data.parts === 2 ? '1.25fr' : '1fr')).join(' ');
+  // Hver bane får en minstebredde, så mange baner gir sidelengs rulling i stedet for smale kolonner.
+  const cols = fields.map((f) => (f.data.parts === 4 ? 'minmax(220px, 1.7fr)' : f.data.parts === 2 ? 'minmax(160px, 1.25fr)' : 'minmax(130px, 1fr)')).join(' ');
 
   return (
     <div className="cal-wrap">

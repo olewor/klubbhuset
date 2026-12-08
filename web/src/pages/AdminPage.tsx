@@ -9,11 +9,23 @@ import { useBookingsByStatus, useTodayStart } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
 import { Icon, useToast } from '../components/ui';
+import { PageIntro } from '../components/PageIntro';
+import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
 import { db, errorText } from '../firebase';
 import type { BookingMode, Closure, Field, Invite, Member, PartCount, SyncStatus, Team } from '@shared/model';
 import { atLocal, formatDayShort, osloDay, osloTime, addDays } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
+
+const INTROS: Record<string, string> = {
+  oversikt: 'Det som trenger handling nå: forespørsler som venter på godkjenning, bookinger som må flyttes fordi en kamp er lagt på samme tid, og når kampene sist ble hentet fra fotball.no. Her finner du også adressen til infoskjermen i klubbhuset.',
+  sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
+  baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker.',
+  lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker.',
+  personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. De får tilgang første gang de logger inn med den e-postadressen.',
+  innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
+  logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
+};
 
 const TABS = [
   ['oversikt', 'Oversikt'],
@@ -40,6 +52,7 @@ export function AdminPage() {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setParams({ fane: id }, { replace: true })}>{label}</button>
         ))}
       </div>
+      {INTROS[tab] && <PageIntro key={tab} id={`admin-${tab}`}><p>{INTROS[tab]}</p></PageIntro>}
       {tab === 'oversikt' && <Overview />}
       {tab === 'sperringer' && <Closures />}
       {tab === 'baner' && <Fields />}
@@ -249,14 +262,21 @@ const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g
 
 function Fields() {
   const { clubId, fields } = useClub();
+  const { busy, run } = useRun();
   const [edit, setEdit] = useState<WithId<Field> | null>(null);
   return (
     <div className="cal-layout">
       <div className="cal-main card">
-        <div className="spread"><h2>Baner</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', parts: 4, order: fields.length + 1, matchNames: [], active: true } })}>+ Ny bane</button></div>
+        <div className="spread"><h2>Baner</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', parts: 4, order: fields.length + 1, matchNames: [], active: true, favorite: false } })}>+ Ny bane</button></div>
+        <p className="small muted" style={{ margin: 0 }}>{fields.filter((f) => f.data.active && f.data.favorite).length} av {fields.filter((f) => f.data.active).length} baner er favoritter.</p>
         <ul className="list">
           {fields.map((f) => (
             <li key={f.id} className="spread">
+              <button type="button" className="fav-btn" aria-pressed={!!f.data.favorite}
+                aria-label={f.data.favorite ? `Fjern ${f.data.name} fra favoritter` : `Gjør ${f.data.name} til favoritt`}
+                title={f.data.favorite ? 'Favoritt' : 'Gjør til favoritt'}
+                onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId, 'fields', f.id), { favorite: !f.data.favorite }))}
+                disabled={busy}>{f.data.favorite ? '★' : '☆'}</button>
               <div className="grow stack" style={{ gap: 0 }}>
                 <strong>{f.data.name}{!f.data.active && <span className="muted"> (ikke i bruk)</span>}</strong>
                 <span className="small muted">{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} · kampnavn: {f.data.matchNames.join(', ') || 'ingen'}</span>
@@ -301,6 +321,7 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
         <label className="field">Rekkefølge<input type="number" value={f.order} onChange={(e) => setF({ ...f, order: Number(e.target.value) })} /></label>
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />I bruk</label>
       </div>
+      <label className="check"><input type="checkbox" checked={!!f.favorite} onChange={(e) => setF({ ...f, favorite: e.target.checked })} />Favoritt: vises i kalenderen og på infoskjermen som standard</label>
       <div className="row"><button className="primary" disabled={busy || !f.name.trim()} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
     </div>
   );
@@ -314,18 +335,23 @@ function Teams() {
   return (
     <div className="cal-layout">
       <div className="cal-main card">
-        <div className="spread"><h2>Lag</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: teams.length + 1 } })}>+ Nytt lag</button></div>
-        <ul className="list">
-          {teams.map((t) => (
-            <li key={t.id} className="spread">
-              <div className="grow stack" style={{ gap: 0 }}>
-                <strong>{t.data.name}{!t.data.active && <span className="muted"> (ikke aktivt)</span>}</strong>
-                <span className="small muted">{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
-              </div>
-              <button className="small" onClick={() => setEdit(t)}>Endre</button>
-            </li>
-          ))}
-        </ul>
+        <div className="spread"><h2>Lag</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', group: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: teams.length + 1 } })}>+ Nytt lag</button></div>
+        {groupTeams(teams).map((g) => (
+          <div key={g.group || '-'} className="stack" style={{ gap: 4 }}>
+            {g.group && <h3 style={{ margin: '8px 0 0', fontSize: 15 }}>{g.group} <span className="muted" style={{ fontWeight: 400 }}>({g.teams.length})</span></h3>}
+            <ul className="list">
+              {g.teams.map((t) => (
+                <li key={t.id} className="spread">
+                  <div className="grow stack" style={{ gap: 0 }}>
+                    <strong>{t.data.name}{!t.data.active && <span className="muted"> (ikke aktivt)</span>}</strong>
+                    <span className="small muted">{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
+                  </div>
+                  <button className="small" onClick={() => setEdit(t)}>Endre</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
       <aside>{edit && <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
     </div>
@@ -333,11 +359,13 @@ function Teams() {
 }
 
 function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>; onDone: () => void }) {
+  const { teams } = useClub();
+  const groups = [...new Set(['Barn', 'Ungdom', 'Voksen', ...teams.map((x) => x.data.group?.trim() ?? '').filter(Boolean)])];
   const { busy, run } = useRun();
   const [t, setT] = useState(item.data);
   const mp = (t.matchParts ?? []).join(',');
   const save = () => run(async () => {
-    const data: Team = { ...t, name: t.name.trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const data: Team = { ...t, name: t.name.trim(), group: (t.group ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
     const id = item.id || (await freeId(`clubs/${clubId}/teams`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'teams', id), data);
     onDone();
@@ -345,7 +373,13 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
   return (
     <div className="card">
       <h2>{item.id ? 'Endre lag' : 'Nytt lag'}</h2>
-      <label className="field">Navn<input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="G14" /></label>
+      <div className="grid-2">
+        <label className="field">Navn<input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="G14" /></label>
+        <label className="field">Gruppe
+          <input list="team-groups" value={t.group ?? ''} onChange={(e) => setT({ ...t, group: e.target.value })} placeholder="Barn, Ungdom, Voksen" />
+          <datalist id="team-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+        </label>
+      </div>
       <label className="field">Kalenderlenke fra fotball.no
         <input value={t.icalUrl ?? ''} onChange={(e) => setT({ ...t, icalUrl: e.target.value })} placeholder="webcal://… eller https://…" />
         <span className="muted" style={{ fontWeight: 400 }}>Finn laget på fotball.no, åpne kamper og kopier lenken til «Abonner på kalender».</span>
@@ -393,11 +427,18 @@ function People() {
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
 
   const TeamChips = ({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) => (
-    <div className="row" style={{ gap: 6 }}>
-      {teams.filter((t) => t.data.active).map((t) => (
-        <button key={t.id} type="button" className="small" aria-pressed={value.includes(t.id)}
-          style={value.includes(t.id) ? { background: 'var(--brand)', color: '#fff', borderColor: 'var(--brand)' } : undefined}
-          onClick={() => onChange(value.includes(t.id) ? value.filter((x) => x !== t.id) : [...value, t.id])}>{t.data.name}</button>
+    <div className="stack" style={{ gap: 8 }}>
+      {groupTeams(teams.filter((t) => t.data.active)).map((g) => (
+        <div key={g.group || '-'} className="stack" style={{ gap: 4 }}>
+          {g.group && <span className="small muted">{g.group}</span>}
+          <div className="row" style={{ gap: 6 }}>
+            {g.teams.map((t) => (
+              <button key={t.id} type="button" className="small" aria-pressed={value.includes(t.id)}
+                style={value.includes(t.id) ? { background: 'var(--brand)', color: '#fff', borderColor: 'var(--brand)' } : undefined}
+                onClick={() => onChange(value.includes(t.id) ? value.filter((x) => x !== t.id) : [...value, t.id])}>{t.data.name}</button>
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );

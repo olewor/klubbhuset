@@ -3,6 +3,7 @@ import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { useClub } from '../club';
 import { useNotifications, useTeamBookings, useTodayStart } from '../hooks';
+import { PageIntro } from '../components/PageIntro';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
 import { Spinner, useToast } from '../components/ui';
@@ -59,6 +60,10 @@ export function MinePage() {
         </div>
       </div>
 
+      <PageIntro id="mine">
+        <p>Dette er din side. Her ser du kommende bookinger og kamper for lagene dine, og varsler om endringer. Står en booking under «Må flyttes», kolliderer den med en kamp fra fotball.no. Trykk «Finn ny tid» for å flytte den.</p>
+        <p>Bruker dere ikke banen likevel, trykker du «Vi bruker ikke banen», så kan andre lag booke tiden. Her velger du også hvilke varsler du vil ha, og du kan abonnere på lagets kalender på mobilen.</p>
+      </PageIntro>
       <div className="cal-layout">
         <div className="cal-main stack" style={{ gap: 18 }}>
           {conflicts.length > 0 && (

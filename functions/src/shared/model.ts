@@ -41,6 +41,8 @@ export interface Field {
   /** Tekster som kan stå i «sted» i kampoppsettet fra fotball.no, f.eks. ["AKA Arena", "Kunstgress 1"] */
   matchNames: string[];
   active: boolean;
+  /** Favoritt: de mest brukte banene. Vises i kalenderen og på infoskjermen som standard. */
+  favorite?: boolean;
 }
 
 export interface Team {
@@ -55,6 +57,8 @@ export interface Team {
   matchParts?: number[];
   active: boolean;
   order: number;
+  /** Gruppe i lister, f.eks. «Barn», «Ungdom» eller «Voksen». Tom = ingen gruppe. */
+  group?: string;
 }
 
 export interface Member {

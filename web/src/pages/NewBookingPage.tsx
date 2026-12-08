@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
+import { PageIntro } from '../components/PageIntro';
+import { TeamOptions } from '../components/TeamOptions';
 import { useClub } from '../club';
 import { useDayBookings, useDayClosures } from '../hooks';
 import { ClubLayout } from '../components/Layout';
@@ -25,6 +27,10 @@ export function NewBookingPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const activeFields = fields.filter((f) => f.data.active);
+  // Favorittene vises som knapper, resten i en liste. Uten favoritter: knapper hvis det er få baner.
+  const favFields = activeFields.filter((f) => f.data.favorite);
+  const quickFields = favFields.length ? favFields : activeFields.length <= 6 ? activeFields : [];
+  const otherFields = activeFields.filter((f) => !quickFields.includes(f));
 
   const defaultTeam = member?.teamIds.find((id) => myTeams.some((t) => t.id === id)) ?? myTeams[0]?.id ?? '';
   const [teamId, setTeamId] = useState<string>(params.get('team') || defaultTeam);
@@ -32,7 +38,7 @@ export function NewBookingPage() {
   const [day, setDay] = useState(params.get('day') || osloDay(Date.now()));
   const [from, setFrom] = useState(params.get('from') || '17:00');
   const [to, setTo] = useState(params.get('to') || '18:30');
-  const [fieldId, setFieldId] = useState(params.get('field') || activeFields[0]?.id || '');
+  const [fieldId, setFieldId] = useState(params.get('field') || favFields[0]?.id || activeFields[0]?.id || '');
   const field = fieldById.get(fieldId);
   const [parts, setParts] = useState<number[]>(() => {
     const p = params.get('parts');
@@ -46,8 +52,9 @@ export function NewBookingPage() {
   const replaceId = params.get('replace');
 
   useEffect(() => {
-    if (!fieldId && activeFields[0]) setFieldId(activeFields[0].id);
-  }, [activeFields, fieldId]);
+    const first = favFields[0] ?? activeFields[0];
+    if (!fieldId && first) setFieldId(first.id);
+  }, [activeFields, favFields, fieldId]);
   useEffect(() => {
     if (!teamId && defaultTeam && !isAdmin) setTeamId(defaultTeam);
   }, [defaultTeam, teamId, isAdmin]);
@@ -176,13 +183,17 @@ export function NewBookingPage() {
         <h1 className="display" style={{ fontSize: 32 }}>{replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
         <Link to={`/c/${clubId}?dag=${day}`}>Til kalenderen</Link>
       </div>
+      <PageIntro id="ny-booking">
+        <p>Her booker du bane for laget ditt, én gang eller hver uke. Velg lag, dato, tid, bane og banedel. Mens du velger, sjekker appen om tiden er ledig, så det kan ikke bli dobbeltbooking.</p>
+        <p>{club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
+      </PageIntro>
       {replaceId && <div className="alert warn"><Icon.warn />Den gamle bookingen frigis automatisk når du har booket ny tid.</div>}
       <div className="card">
         <div className="grid-2">
           <label className="field">
             Lag
             <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-              {myTeams.map((t) => <option key={t.id} value={t.id}>{t.data.name}</option>)}
+              <TeamOptions teams={myTeams} />
               {isAdmin && <option value="">Annet (arrangement, utleie)</option>}
             </select>
           </label>
@@ -214,11 +225,19 @@ export function NewBookingPage() {
 
         <div className="stack" style={{ gap: 6 }}>
           <span className="small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>Bane</span>
-          <div className="segmented">
-            {activeFields.map((f) => (
-              <button key={f.id} type="button" aria-pressed={f.id === fieldId} onClick={() => setFieldId(f.id)}>{f.data.name}</button>
-            ))}
-          </div>
+          {quickFields.length > 0 && (
+            <div className="segmented wrap">
+              {quickFields.map((f) => (
+                <button key={f.id} type="button" aria-pressed={f.id === fieldId} onClick={() => setFieldId(f.id)}>{f.data.name}</button>
+              ))}
+            </div>
+          )}
+          {otherFields.length > 0 && (
+            <select aria-label={quickFields.length ? 'Andre baner' : 'Bane'} value={otherFields.some((f) => f.id === fieldId) ? fieldId : ''} onChange={(e) => e.target.value && setFieldId(e.target.value)}>
+              <option value="">{quickFields.length ? `Andre baner og rom (${otherFields.length})…` : 'Velg bane…'}</option>
+              {otherFields.map((f) => <option key={f.id} value={f.id}>{f.data.name}</option>)}
+            </select>
+          )}
         </div>
 
         {field && (

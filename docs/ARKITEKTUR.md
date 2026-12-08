@@ -18,8 +18,8 @@ Nettleser (React-PWA) ──les──▶ Firestore (offentlig lesing av kalender
 
 ```
 clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderober, visningstider
-  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order
-  teams/{teamId}                       Lag: navn, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
+  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order, favorite
+  teams/{teamId}                       Lag: navn, group, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
   members/{uid}                        Tilgang: role (admin|leader), teamIds
   invites/{email}                      Invitasjon som blir medlemskap ved første innlogging
   bookings/{bookingId}                 Booking (se under)
@@ -43,6 +43,16 @@ users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes a
 | `kind`, `source` | `training`, `match` eller `event`, og `manual` eller `fiks` |
 | `seriesId` | Felles id for ukentlige serier |
 | `lockerRooms`, `note` | Garderober og merknad |
+
+## Favorittbaner
+
+Baneansvarlig kan merke de mest brukte banene som favoritter (`favorite`). Klubber med mange baner, haller og rom får da en ryddig oversikt:
+
+- **Kalenderen** viser bare favorittene som standard. Med «Alle baner» ser man alt. Valget huskes i nettleseren og kan lenkes med `?baner=alle` eller `?baner=favoritter`. Har det valgte laget noe på en annen bane, vises den banen også. Under kalenderen står det hvor mange bookinger som ligger på baner som ikke vises.
+- **Infoskjermen** viser favorittene, pluss andre baner som har noe den dagen.
+- **Ny booking** viser favorittene som knapper og resten i en nedtrekksliste.
+
+Har klubben ingen favoritter, vises alle baner som før.
 
 ## Slik hindres dobbeltbooking
 

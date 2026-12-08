@@ -36,7 +36,8 @@ service cloud.firestore {
           // Delingen kan ikke endres etterpå; da ville eksisterende luker blitt feil.
           && (resource == null || request.resource.data.parts == resource.data.parts)
           && request.resource.data.matchNames is list
-          && request.resource.data.active is bool;
+          && request.resource.data.active is bool
+          && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -48,7 +49,8 @@ service cloud.firestore {
           && request.resource.data.matchBlockMinutes >= 15 && request.resource.data.matchBlockMinutes <= 360
           && request.resource.data.warmupMinutes is int
           && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
-          && request.resource.data.active is bool;
+          && request.resource.data.active is bool
+          && (!('group' in request.resource.data) || request.resource.data.group is string);
         allow delete: if false;
       }
 
