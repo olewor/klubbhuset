@@ -57,19 +57,32 @@ export function onSnapshot(ref, next) {
 }
 export const getDoc = async (ref) => snapDoc(ref.path);
 export const getDocs = async (ref) => runQuery(ref.type === 'col' ? { path: ref.path, cs: [] } : ref);
+const DEL = Symbol('deleteField');
+export const deleteField = () => DEL;
+// Som updateDoc i Firestore: «a.b» oppdaterer et felt inne i et kart.
+const merged = (old, data) => {
+  const o = structuredClone(old ?? {});
+  for (const [k, v] of Object.entries(data)) {
+    const path = k.split('.');
+    let t = o;
+    for (const seg of path.slice(0, -1)) t = t[seg] = typeof t[seg] === 'object' && t[seg] ? t[seg] : {};
+    if (v === DEL) delete t[path.at(-1)]; else t[path.at(-1)] = v;
+  }
+  return o;
+};
 export const setDoc = async (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); };
-export const updateDoc = async (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); };
+export const updateDoc = async (ref, data) => { store.set(ref.path, merged(store.get(ref.path), data)); notify(); };
 export const deleteDoc = async (ref) => { store.delete(ref.path); notify(); };
 export const runTransaction = async (_db, fn) => fn({
   get: async (ref) => snapDoc(ref.path),
   set: (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); },
-  update: (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); },
+  update: (ref, data) => { store.set(ref.path, merged(store.get(ref.path), data)); notify(); },
   delete: (ref) => { store.delete(ref.path); notify(); },
 });
 export const addDoc = async (col, data) => { const r = doc(col); store.set(r.path, structuredClone(data)); notify(); return r; };
 export function writeBatch() {
   const ops = [];
-  return { update: (r, d) => ops.push(() => store.set(r.path, { ...store.get(r.path), ...d })), set: (r, d) => ops.push(() => store.set(r.path, d)), commit: async () => { ops.forEach((o) => o()); notify(); } };
+  return { update: (r, d) => ops.push(() => store.set(r.path, merged(store.get(r.path), d))), set: (r, d) => ops.push(() => store.set(r.path, structuredClone(d))), delete: (r) => ops.push(() => store.delete(r.path)), commit: async () => { ops.forEach((o) => o()); notify(); } };
 }
 export const __store = store;
 export const __notify = notify;

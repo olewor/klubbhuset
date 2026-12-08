@@ -15,6 +15,8 @@ import { useRun } from '../useRun';
 import { DugnadAdmin } from './DugnadAdmin';
 import { RentalAdmin } from './RentalAdmin';
 import { UsageReport } from './UsageReport';
+import { PlayersAdmin } from './PlayersAdmin';
+import { RefereesAdmin } from './RefereesAdmin';
 import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
@@ -31,6 +33,8 @@ const INTROS: Record<string, string> = {
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
+  spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
+  dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. De får tilgang første gang de logger inn med den e-postadressen.',
   innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
@@ -44,6 +48,8 @@ const TABS = [
   ['dugnader', 'Dugnader'],
   ['utleie', 'Utleie'],
   ['banebruk', 'Banebruk'],
+  ['spillere', 'Spillere'],
+  ['dommere', 'Dommere'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
   ['logg', 'Logg'],
@@ -72,6 +78,8 @@ export function AdminPage() {
       {tab === 'dugnader' && <DugnadAdmin />}
       {tab === 'utleie' && <RentalAdmin />}
       {tab === 'banebruk' && <UsageReport />}
+      {tab === 'spillere' && <PlayersAdmin />}
+      {tab === 'dommere' && <RefereesAdmin />}
       {tab === 'personer' && <People />}
       {tab === 'innstillinger' && <Settings />}
       {tab === 'logg' && <Log />}

@@ -1,0 +1,81 @@
+// Dommere og spillerlister: rene hjelpefunksjoner, brukt av webappen (og testet her).
+import type { RefereePayout } from './model';
+
+/** Bare sifrene i et kontonummer. */
+export const accountDigits = (s: string) => s.replace(/[\s.]/g, '');
+
+/** Norsk kontonummer: 11 siffer med kontrollsiffer (modulus 11). */
+export function validAccountNo(s: string): boolean {
+  const d = accountDigits(s);
+  if (!/^\d{11}$/.test(d)) return false;
+  const w = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const sum = w.reduce((a, x, i) => a + x * Number(d[i]), 0);
+  const r = 11 - (sum % 11);
+  const check = r === 11 ? 0 : r;
+  return check !== 10 && check === Number(d[10]);
+}
+
+/** «12345678903» → «1234 56 78903» */
+export function formatAccountNo(s: string): string {
+  const d = accountDigits(s);
+  return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 6)} ${d.slice(6)}` : s;
+}
+
+export interface PayoutGroup {
+  key: string;
+  name: string;
+  accountNo: string;
+  items: { id: string; p: RefereePayout }[];
+  total: number;
+}
+
+/** Samler utbetalinger per dommer (registrert dommer på id, ellers navn + kontonummer). */
+export function groupPayouts(list: { id: string; p: RefereePayout }[], accountOf: (refereeId: string) => string | undefined): PayoutGroup[] {
+  const groups = new Map<string, PayoutGroup>();
+  for (const x of list) {
+    const acc = x.p.refereeId ? accountOf(x.p.refereeId) ?? '' : x.p.accountNo ?? '';
+    const key = x.p.refereeId ?? `${x.p.name.trim().toLowerCase()}|${accountDigits(acc)}`;
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { key, name: x.p.name, accountNo: acc, items: [], total: 0 }));
+    g.items.push(x);
+    g.total += x.p.amount;
+  }
+  for (const g of groups.values()) g.items.sort((a, b) => a.p.day.localeCompare(b.p.day));
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+}
+
+/**
+ * Leser en spillerliste limt inn fra Excel (tabulator) eller CSV (; eller ,).
+ * Kjenner igjen kolonnene Navn (eller Fornavn + Etternavn), Fødselsår/Fødselsdato og Lag.
+ * Uten overskrift: første kolonne er navn. Gir bare fødselsåret, aldri hele datoen.
+ */
+export function parsePlayerList(text: string): { rows: { name: string; birthYear?: number; team?: string }[]; errors: string[] } {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return { rows: [], errors: [] };
+  const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ',';
+  const split = (l: string) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, ''));
+  const norm = (h: string) => h.toLowerCase().replace(/[^a-zæøå]/g, '');
+  const head = split(lines[0]).map(norm);
+  const find = (...names: string[]) => head.findIndex((h) => names.includes(h));
+  const iName = find('navn', 'name', 'spiller', 'fulltnavn');
+  const iFirst = find('fornavn', 'firstname');
+  const iLast = find('etternavn', 'lastname');
+  const iYear = find('fødselsår', 'fodselsar', 'år', 'fødselsdato', 'fodselsdato', 'født', 'fodt');
+  const iTeam = find('lag', 'team');
+  const hasHead = iName >= 0 || iFirst >= 0;
+  const rows: { name: string; birthYear?: number; team?: string }[] = [];
+  const errors: string[] = [];
+  (hasHead ? lines.slice(1) : lines).forEach((l, i) => {
+    const c = split(l);
+    const name = (hasHead ? (iName >= 0 ? c[iName] : [c[iFirst], c[iLast]].filter(Boolean).join(' ')) : c[0])?.replace(/\s+/g, ' ').trim() ?? '';
+    if (!name) return;
+    if (name.length > 80) { errors.push(`Linje ${i + (hasHead ? 2 : 1)}: navnet er for langt.`); return; }
+    const raw = iYear >= 0 ? c[iYear] ?? '' : '';
+    const m = raw.match(/(19|20)\d{2}/);
+    const row: { name: string; birthYear?: number; team?: string } = { name };
+    if (m) row.birthYear = Number(m[0]);
+    if (iTeam >= 0 && c[iTeam]) row.team = c[iTeam];
+    rows.push(row);
+  });
+  return { rows, errors };
+}

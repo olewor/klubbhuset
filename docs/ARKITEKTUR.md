@@ -27,6 +27,10 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   bookings/{bookingId}                 Booking (se under)
   slots/{fieldId}_{part}_{slotIndex}   Lås per banedel per kvarter → bookingId
   closures/{id}                        Stengt bane/banedel i en periode
+  players/{id}                         Spiller: teamId, navn, fødselsår, avkrysninger, request (add|remove)
+  referees/{id}                        Dommer med kontonummer (bare admin)
+  internal/referees                    Bare navnene på aktive dommere, så lagledere kan velge
+  refereePayouts/{id}                  Dommer på en kamp til utbetaling: sats, beløp, status
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
 users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes av funksjon)
@@ -139,12 +143,21 @@ Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og n�
 5. **Kamp vinner over trening:** Bookinger som står i veien merkes `conflict`, mister lukene sine, og lagleder og admin varsles.
 6. **Fjernede kamper:** Kamper som har forsvunnet fra kalenderen settes til `cancelled`. Dette hoppes over hvis kalenderen var tom, så en feil hos fotball.no ikke sletter sesongen.
 
+## Spillerlister og dommerhonorar
+
+- **Spillere** (`players`): klubben limer inn spillerlisten fra FIKS (Admin → Spillere, kopiert fra Excel). `shared/referee.ts` (`parsePlayerList`) kjenner igjen kolonnene Navn eller Fornavn/Etternavn, Fødselsdato/Fødselsår og Lag, og beholder bare fødselsåret. Spillere som finnes fra før, hoppes over. Det er ingen direkte kobling mot FIKS.
+- Lagleder ser og krysser av på lagets liste (lagsiden). Hva det krysses for, velger klubben i `Club.rosterChecks` (for eksempel depositum for drakt, drakt levert, treningsavgift). Lagleder kan ikke endre navn, bare melde inn ny spiller (`request: 'add'`) eller be om fjerning (`request: 'remove'`). Baneansvarlig kvitterer når det er gjort i FIKS. Reglene håndhever overgangene.
+- **Dommere:** `referees` (navn, kontonummer, valgfri e-post) kan bare leses av admin. Når listen lagres, skrives `internal/referees` med bare id og navn, som alle innloggede i klubben kan lese.
+- **Utbetaling** (`refereePayouts`): lagleder registrerer dommer på en hjemmekamp (eller «annen kamp»), med sats fra `Club.refereeFees`. Dommer utenfor listen får navn og kontonummer på selve registreringen, og lagleder for laget kan se det. Status `new` → `approved` → `paid` (eller `rejected`). Lagleder kan endre og slette bare mens den er ny. Admin skriver ut kvitteringer per dommer, laster ned CSV (navn, kontonummer, beløp, melding) og markerer som utbetalt.
+- Uten satser vises ikke dommerkortet, så klubber som ikke vil bruke det, slipper.
+- **Personvern:** spillerlisten har bare navn og fødselsår (ikke fødselsdato, kontaktinfo eller foresatte). Kontonumre ser bare baneansvarlig, bortsett fra dommere utenfor listen. Baneansvarlig kan slette en hel spillerliste når laget legges ned. Utbetalinger beholdes som regnskapsbilag (bokføringsloven, 5 år) og slettes ikke automatisk.
+
 ## Roller og tilgang
 
 | Hvem | Kan |
 |---|---|
 | Alle | Se banekalender, infoskjerm og kalenderlenker |
-| Lagleder | Booke og frigi for sine egne lag, se egne varsler |
+| Lagleder | Booke og frigi for sine egne lag, se egne varsler, se spillerlisten og registrere dommer for egne lag |
 | Baneansvarlig (admin) | Alt over for alle lag, godkjenne, stenge baner, fordele garderober, endre oppsett og personer |
 
 Nye personer legges inn som invitasjon på e-postadresse. Første gang de logger inn med samme e-postadresse (Google eller e-postlenke, begge verifiserte), gjør funksjonen `acceptInvites` invitasjonen om til medlemskap.

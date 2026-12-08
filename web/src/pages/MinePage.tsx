@@ -11,6 +11,7 @@ import type { WithId } from '../club';
 import { PageIntro } from '../components/PageIntro';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
+import { RefereeCard } from '../components/RefereeCard';
 import { Spinner, useToast } from '../components/ui';
 import { CalendarLinks } from './CalendarPage';
 import { db, errorText } from '../firebase';
@@ -135,6 +136,7 @@ export function MinePage() {
         </div>
 
         <aside>
+          {allMine.length > 0 && <RefereeCard teamIds={allMine} />}
           <div className="card">
             <div className="spread">
               <h2>Varsler</h2>

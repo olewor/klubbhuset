@@ -9,6 +9,7 @@ import { rentalPrice, validateRental, optionPrice, withDiscount, rentalTimes, op
 import { atLocal as at2 } from './time';
 import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup, keepDays, attendanceByTeam } from './dugnad';
 import { usageByTeam, usageRange, formatHours } from './usage';
+import { validAccountNo, formatAccountNo, groupPayouts, parsePlayerList } from './referee';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -393,5 +394,30 @@ describe('banebruk', () => {
     expect(osloDay(r.start)).toBe('2026-10-19');
     expect(osloDay(r.end)).toBe('2027-04-02');
     expect(formatHours(1.25)).toBe('1,3');
+  });
+});
+
+describe('dommere og spillerlister', () => {
+  it('sjekker kontonummer', () => {
+    expect(validAccountNo('1234 56 78903')).toBe(true);
+    expect(validAccountNo('12345678904')).toBe(false);
+    expect(validAccountNo('1234')).toBe(false);
+    expect(formatAccountNo('12345678903')).toBe('1234 56 78903');
+  });
+  it('samler utbetalinger per dommer', () => {
+    const p = (o: Partial<import('./model').RefereePayout>) => ({ teamId: 't', match: 'm', day: '2027-01-02', name: 'Ola', feeLabel: 'x', amount: 200, status: 'approved', createdBy: 'u', createdAt: 0, updatedAt: 0, ...o }) as import('./model').RefereePayout;
+    const g = groupPayouts([
+      { id: '1', p: p({ refereeId: 'r1', day: '2027-01-05' }) },
+      { id: '2', p: p({ refereeId: 'r1', amount: 300 }) },
+      { id: '3', p: p({ name: 'Kari', accountNo: '12345678903' }) },
+    ], () => '11112233334');
+    expect(g.map((x) => [x.name, x.total, x.accountNo])).toEqual([['Kari', 200, '12345678903'], ['Ola', 500, '11112233334']]);
+    expect(g[1].items[0].id).toBe('2');
+  });
+  it('leser spillerliste fra Excel', () => {
+    const r = parsePlayerList('Fornavn\tEtternavn\tFødselsdato\tLag\nOla\tNordmann\t12.03.2014\tG14\nKari\tHansen\t2014\tG14\n');
+    expect(r.rows).toEqual([{ name: 'Ola Nordmann', birthYear: 2014, team: 'G14' }, { name: 'Kari Hansen', birthYear: 2014, team: 'G14' }]);
+    expect(parsePlayerList('Per Olsen\nLise Berg').rows.map((x) => x.name)).toEqual(['Per Olsen', 'Lise Berg']);
+    expect(parsePlayerList('Navn;År\nAnne;2013').rows).toEqual([{ name: 'Anne', birthYear: 2013 }]);
   });
 });

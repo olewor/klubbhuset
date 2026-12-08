@@ -165,5 +165,50 @@ export function seed() {
   s['users/demo-admin/notifications/n1'] = { title: 'Kamp kolliderer med booking', body: 'Hønefoss J16 – Hokksund er lagt på Aka Arena. G2014 HBK (halv a 15:30–17:00) må flyttes.', clubId: 'hbk', createdAt: Date.now() - 5 * 3600e3, read: false };
   s['users/demo-admin/notifications/n2'] = { title: 'Endring i kampoppsettet', body: 'Hønefoss G2014 – Ringerike: flyttet til lørdag 12:00–14:00, HBK-banen', clubId: 'hbk', createdAt: Date.now() - 26 * 3600e3, read: true };
   s['users/u2/notifications/n1'] = { title: 'Venter på godkjenning', body: 'J15 HBK på HBK-banen, halv a fredag 18:30–20:00. Du får beskjed når baneansvarlig har svart.', clubId: 'hbk', createdAt: Date.now() - 2 * 3600e3, read: false };
+
+  // Spillerlister og dommerhonorar. Alle navn og kontonumre er oppdiktet.
+  s[c].rosterChecks = [
+    { id: 'dep', label: 'Depositum drakt betalt' },
+    { id: 'drakt', label: 'Drakt levert' },
+    { id: 'avg', label: 'Treningsavgift betalt' },
+  ];
+  s[c].refereeFees = [
+    { id: 'f5', label: '5er-kamp', amount: 200 },
+    { id: 'f7', label: '7er-kamp', amount: 300 },
+    { id: 'f9', label: '9er-kamp', amount: 400 },
+    { id: 'f11', label: '11er-kamp', amount: 600 },
+  ];
+  const first = ['Emma', 'Noah', 'Nora', 'Jakob', 'Sofie', 'Filip', 'Ella', 'Lucas', 'Olivia', 'Emil', 'Maja', 'Oskar', 'Ingrid', 'Aksel', 'Frida', 'William'];
+  const last = ['Hansen', 'Johansen', 'Olsen', 'Larsen', 'Andersen', 'Pedersen', 'Nilsen', 'Kristiansen', 'Jensen', 'Karlsen', 'Berg', 'Haugen'];
+  let pn = 0;
+  const roster = (teamId, count, birthYear, special = {}) => {
+    for (let i = 0; i < count; i++) {
+      const k = pn++;
+      const checks = { dep: k % 5 !== 0, drakt: k % 4 !== 0, avg: k % 3 !== 0 };
+      s[`${c}/players/p${k}`] = { teamId, name: `${first[(k * 7) % first.length]} ${last[(k * 5) % last.length]}`, birthYear, checks, updatedAt: 0, ...(special[i] ?? {}) };
+    }
+  };
+  roster('g2014', 14, 2014, { 3: { request: 'remove', requestNote: 'Har sluttet' } });
+  roster('u16', 18, 2010);
+  roster('j15', 16, 2011, { 0: { request: 'add', requestNote: 'Ny fra januar', checks: {} } });
+  const refs = [
+    ['r1', 'Thomas Lie', '12345678008'], ['r2', 'Sara Moen', '98765432006'], ['r3', 'Jonas Dahl', '15032220018'], ['r4', 'Hanna Bakke', '22801150008'],
+  ];
+  for (const [id, name, accountNo] of refs) s[`${c}/referees/${id}`] = { name, accountNo, active: true };
+  s[`${c}/internal/referees`] = { list: refs.map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'nb')) };
+  // Hjemmekamper som har vært, så lagleder kan registrere dommer.
+  const pastMatches = [
+    [addDays(today, -3), 'hbk-banen', [0, 1, 2, 3], 'u16', 'Hønefoss G16 – Jevnaker', '18:00', '19:45'],
+    [addDays(today, -6), 'hbk-banen', [0, 1], 'j15', 'Hønefoss J15 – Hole/Tyrifjord', '12:00', '13:30'],
+    [addDays(today, -10), 'hbk-banen', [2, 3], 'g2014', 'Hønefoss G2014 – Ringerike', '13:00', '14:15'],
+    [addDays(today, -13), 'hbk-banen', [0, 1, 2, 3], 'u16', 'Hønefoss G16 – Åssiden', '17:00', '18:45'],
+  ].map(([day, fieldId, parts, teamId, title, from, to]) => b(day, fieldId, parts, teamId, title, from, to, { kind: 'match', source: 'fiks' }));
+  const pm = (id, bookingIdx, extra) => {
+    const bk = s[`${c}/bookings/${pastMatches[bookingIdx]}`];
+    s[`${c}/refereePayouts/${id}`] = { teamId: bk.teamId, bookingId: pastMatches[bookingIdx], match: bk.title, day: bk.day, createdBy: 'u2', createdAt: 0, updatedAt: 0, ...extra };
+  };
+  pm('rp1', 0, { refereeId: 'r1', name: 'Thomas Lie', feeLabel: '11er-kamp', amount: 600, status: 'new' });
+  pm('rp2', 3, { refereeId: 'r1', name: 'Thomas Lie', feeLabel: '11er-kamp', amount: 600, status: 'approved' });
+  pm('rp3', 2, { name: 'Mats Engen', accountNo: '30001230006', feeLabel: '5er-kamp', amount: 200, note: 'Dommer fra Ringerike', status: 'approved', createdBy: 'demo-admin' });
   return s;
 }

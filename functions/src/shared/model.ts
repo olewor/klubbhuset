@@ -38,6 +38,10 @@ export interface Club {
   rental?: ClubRental;
   /** Oppsett for rapporten over banebruk per lag (Admin → Banebruk) */
   usageReport?: UsageReportSettings;
+  /** Det lagleder krysser av for per spiller, f.eks. «Depositum drakt betalt» og «Drakt levert». */
+  rosterChecks?: RosterCheck[];
+  /** Satser for dommerhonorar, f.eks. «5er-kamp» 200 kr. */
+  refereeFees?: RefereeFee[];
   createdAt?: EpochMs;
 }
 
@@ -410,4 +414,78 @@ export const DUGNAD_MAX_TEMPLATES = 20;
 export interface UsageReportSettings {
   fieldIds: string[];
   periods: { label: string; from: string; to: string }[];
+}
+
+/** Noe lagleder krysser av for per spiller (Club.rosterChecks). */
+export interface RosterCheck {
+  id: string;
+  label: string;
+}
+
+/**
+ * En spiller på et lag: clubs/{clubId}/players/{id}. Bare navn og fødselsår (ikke kontaktinfo),
+ * og bare baneansvarlig og laglederne for laget kan lese dem.
+ */
+export interface Player {
+  teamId: string;
+  name: string;
+  birthYear?: number;
+  /** RosterCheck.id → avkrysset */
+  checks?: Record<string, boolean>;
+  /**
+   * Endring lagleder ber om: «add» = ny spiller som skal legges inn i FIKS,
+   * «remove» = skal fjernes. Baneansvarlig bekrefter (fjerner merket eller sletter spilleren).
+   */
+  request?: 'add' | 'remove';
+  requestNote?: string;
+  updatedAt: EpochMs;
+  updatedBy?: string;
+}
+
+export interface RefereeFee {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+/** En dommer: clubs/{clubId}/referees/{id}. Bare baneansvarlig kan lese (kontonummer). */
+export interface Referee {
+  name: string;
+  accountNo: string;
+  email?: string;
+  active: boolean;
+}
+
+/**
+ * Navnene på dommerne, så lagledere kan velge: clubs/{clubId}/internal/referees.
+ * Skrives av baneansvarlig sammen med dommerlisten, og kan leses av alle i klubben.
+ */
+export interface RefereeNameList {
+  list: { id: string; name: string }[];
+}
+
+export type PayoutStatus = 'new' | 'approved' | 'paid' | 'rejected';
+
+/**
+ * Dommer på en kamp, til utbetaling: clubs/{clubId}/refereePayouts/{id}. Lagleder registrerer,
+ * baneansvarlig godkjenner og betaler. Kontonummer lagres bare for dommere utenfor listen.
+ */
+export interface RefereePayout {
+  teamId: string;
+  bookingId?: string;
+  /** Kampen, f.eks. «Hønefoss G12 – Jevnaker G12» */
+  match: string;
+  day: string;
+  refereeId?: string;
+  name: string;
+  /** Bare for dommere som ikke står i listen (registrert av lagleder) */
+  accountNo?: string;
+  feeLabel: string;
+  amount: number;
+  note?: string;
+  status: PayoutStatus;
+  createdBy: string;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+  paidAt?: EpochMs;
 }

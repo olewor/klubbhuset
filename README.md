@@ -13,6 +13,8 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Utleie:** hvem som helst kan be om å leie klubbhus og møterom, med prispakker (for eksempel hel helg eller per time), medlemsrabatt, ledige tider og leievilkår. Baneansvarlig godkjenner, og tiden bookes i kalenderen.
 - **Eksterne lag:** lag fra andre klubber får egen innlogging. De søker om tid på baner klubben har åpnet for dem, og melder fra om tider de ikke brukte. Søknadene må godkjennes.
 - **Banebruk:** tabell over treninger per lag på utvalgte baner og perioder (for eksempel høst og vinter), med CSV-nedlasting, som grunnlag for å fakturere eksterne lag.
+- **Spillerlister:** spillerne fra FIKS per lag (limes inn fra Excel). Lagleder melder fra om nye spillere og spillere som slutter, og krysser av for det klubben velger, som depositum for drakt, drakt levert og treningsavgift.
+- **Dommerhonorar:** klubben har en dommerliste med kontonummer og satser. Lagleder velger hvem som dømte hjemmekampen, eller legger inn en dommer utenfor listen. Baneansvarlig godkjenner, skriver ut utbetalingskvitteringer, laster ned fil til nettbanken og markerer som utbetalt.
 - **Min side for lagledere:** lagledere kommer rett hit når de logger inn. Har man flere lag, vises alt samlet, med knapper for å se ett lag av gangen.
 - **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
 - **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.

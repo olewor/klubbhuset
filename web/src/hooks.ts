@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where, orderBy, limit, type Query } from 'firebase/firestore';
 import { db } from './firebase';
-import type { AppNotification, Booking, Closure, Dugnad, DugnadSignup, TeamPage } from '@shared/model';
+import type { AppNotification, Booking, Closure, Dugnad, DugnadSignup, TeamPage, Player, RefereePayout, Referee } from '@shared/model';
 import { dayStart, addDays, osloDay } from '@shared/time';
 import type { WithId } from './club';
 
@@ -228,4 +228,61 @@ export function useDugnads(clubId: string, fromDay: string, teamId?: string | st
     return () => { live = false; off(); };
   }, [clubId, fromDay, teamKey, enabled, toDay]);
   return items;
+}
+
+/** Kjører flere spørringer og slår sammen svarene (f.eks. én per lag, så reglene kan sjekke laget). */
+function useMerged<T>(build: () => Query[] | null, key: string): WithId<T>[] | null {
+  const [items, setItems] = useState<WithId<T>[] | null>(null);
+  useEffect(() => {
+    const qs = build();
+    if (!qs) { setItems([]); return; }
+    setItems(null);
+    const results = new Map<number, WithId<T>[]>();
+    let live = true;
+    const done = () => { if (live && results.size === qs.length) setItems([...results.values()].flat()); };
+    const offs = qs.map((q, i) => onSnapshot(q,
+      (s) => { results.set(i, s.docs.map((d) => ({ id: d.id, data: d.data() as T }))); done(); },
+      () => { results.set(i, []); done(); }));
+    return () => { live = false; offs.forEach((o) => o()); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return items;
+}
+
+/** Spillerne på lagene (lagleder), eller alle i klubben (teamIds = null, bare baneansvarlig). */
+export function usePlayers(clubId: string, teamIds: string[] | null, enabled = true) {
+  const col = collection(db, 'clubs', clubId, 'players');
+  const list = useMerged<Player>(() => {
+    if (!enabled) return null;
+    if (teamIds === null) return [query(col, limit(5000))];
+    return teamIds.length ? teamIds.map((t) => query(col, where('teamId', '==', t), limit(200))) : null;
+  }, `${clubId}|${enabled}|${teamIds === null ? '*' : teamIds.join(',')}`);
+  return list?.sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb')) ?? null;
+}
+
+/** Dommerutbetalinger for lagene (lagleder), eller alle med en status (baneansvarlig). */
+export function useRefereePayouts(clubId: string, opts: { teamIds?: string[]; status?: string[] }, enabled = true) {
+  const col = collection(db, 'clubs', clubId, 'refereePayouts');
+  const list = useMerged<RefereePayout>(() => {
+    if (!enabled) return null;
+    if (opts.teamIds) return opts.teamIds.length ? opts.teamIds.map((t) => query(col, where('teamId', '==', t), orderBy('day', 'desc'), limit(200))) : null;
+    return [query(col, where('status', 'in', opts.status ?? ['new', 'approved']), orderBy('day', 'desc'), limit(1000))];
+  }, `${clubId}|${enabled}|${(opts.teamIds ?? []).join(',')}|${(opts.status ?? []).join(',')}`);
+  return list?.sort((a, b) => b.data.day.localeCompare(a.data.day) || b.data.createdAt - a.data.createdAt) ?? null;
+}
+
+/** Navnene på dommerne, for lagledere som skal velge dommer. */
+export function useRefereeNames(clubId: string, enabled = true) {
+  const [list, setList] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    return onSnapshot(doc(db, 'clubs', clubId, 'internal', 'referees'), (s) => setList((s.data()?.list as { id: string; name: string }[]) ?? []), () => setList([]));
+  }, [clubId, enabled]);
+  return list;
+}
+
+/** Dommerne med kontonummer (bare baneansvarlig). */
+export function useReferees(clubId: string, enabled = true) {
+  return useMerged<Referee>(() => (enabled ? [query(collection(db, 'clubs', clubId, 'referees'), limit(500))] : null), `${clubId}|${enabled}`)
+    ?.sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb')) ?? null;
 }

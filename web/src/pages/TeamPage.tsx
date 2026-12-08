@@ -7,6 +7,8 @@ import { useDugnadSignups, useDugnads, useTeamBookings, useTeamPage, useTodaySta
 import { DugnadView, dugnadTime } from '../components/DugnadView';
 import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
+import { Roster } from '../components/Roster';
+import { RefereeCard } from '../components/RefereeCard';
 import { groupTeams } from '../components/TeamOptions';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { db, errorText } from '../firebase';
@@ -206,9 +208,11 @@ export function TeamPage() {
                 <div><button className="primary" onClick={() => setEditing(true)}>Legg til informasjon</button></div>
               </div>
             )}
+            {canEdit && <Roster teamId={teamId} />}
           </div>
 
           <aside>
+            {canEdit && <RefereeCard teamIds={[teamId]} />}
             <div className="card">
               <h2>Hjemmekamper</h2>
               {matches.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Ingen kommende hjemmekamper.</p> : (
