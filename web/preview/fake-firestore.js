@@ -51,8 +51,8 @@ function runQuery(q) {
 export function onSnapshot(ref, next) {
   const fire = () => next(ref.type === 'doc' ? snapDoc(ref.path) : runQuery(ref.type === 'col' ? { path: ref.path, cs: [] } : ref));
   listeners.add(fire);
-  setTimeout(fire, 30);
-  return () => listeners.delete(fire);
+  const t = setTimeout(fire, 30);
+  return () => { clearTimeout(t); listeners.delete(fire); };
 }
 export const getDoc = async (ref) => snapDoc(ref.path);
 export const setDoc = async (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); };

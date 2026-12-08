@@ -121,7 +121,10 @@ export function useRangeBookings(clubId: string, from: string, to: string, filte
       : ids && ids.length > 0 && ids.length <= 30
         ? query(col, where('fieldId', 'in', ids), where('start', '>=', start), where('start', '<', end))
         : query(col, where('day', '>=', from), where('day', '<=', to));
-    return onSnapshot(q, (s) => setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Booking }))), () => setItems([]));
+    // Et sent svar fra en tidligere periode skal aldri overskrive den som vises nå.
+    let live = true;
+    const off = onSnapshot(q, (s) => { if (live) setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Booking }))); }, () => { if (live) setItems([]); });
+    return () => { live = false; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubId, from, to, filter.teamId, fieldKey, enabled]);
   return items;
