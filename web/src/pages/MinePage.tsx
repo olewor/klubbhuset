@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { useClub } from '../club';
@@ -49,14 +50,14 @@ export function MinePage() {
     await batch.commit();
   }
 
-  const myTeamNames = teams.filter((t) => teamIds.includes(t.id)).map((t) => t.data.name);
+  const myTeamList = teams.filter((t) => teamIds.includes(t.id));
 
   return (
     <ClubLayout>
       <div className="spread">
         <div>
           <h1 className="display" style={{ fontSize: 32 }}>Hei, {(member?.name || user?.displayName || '').split(' ')[0]}</h1>
-          <span className="muted">{myTeamNames.length ? `Lagleder for ${myTeamNames.join(', ')}` : member?.role === 'admin' ? 'Baneansvarlig' : ''}</span>
+          <span className="muted">{myTeamList.length ? <>Lagleder for {myTeamList.map((t, i) => <span key={t.id}>{i > 0 && ', '}<Link to={`/c/${clubId}/lag/${t.id}`}>{t.data.name}</Link></span>)}</> : member?.role === 'admin' ? 'Baneansvarlig' : ''}</span>
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from './firebase';
-import type { AppNotification, Booking, Closure } from '@shared/model';
+import type { AppNotification, Booking, Closure, TeamPage } from '@shared/model';
 import { dayStart, addDays, osloDay } from '@shared/time';
 import type { WithId } from './club';
 
@@ -79,4 +79,25 @@ export function useNotifications(uid: string | undefined) {
 export function useTodayStart() {
   const [t] = useState(() => dayStart(osloDay(Date.now())));
   return t;
+}
+
+/**
+ * Lagsiden: offentlig del, og intern del for innloggede i klubben.
+ * undefined = laster, null = ingen side ennå.
+ */
+export function useTeamPage(clubId: string, teamId: string, withInternal: boolean) {
+  const [pub, setPub] = useState<TeamPage | null | undefined>(undefined);
+  const [internal, setInternal] = useState<TeamPage | null | undefined>(undefined);
+  useEffect(() => {
+    setPub(undefined);
+    return onSnapshot(doc(db, 'clubs', clubId, 'teamPages', teamId),
+      (s) => setPub(s.exists() ? (s.data() as TeamPage) : null), () => setPub(null));
+  }, [clubId, teamId]);
+  useEffect(() => {
+    if (!withInternal) { setInternal(null); return; }
+    setInternal(undefined);
+    return onSnapshot(doc(db, 'clubs', clubId, 'teamPagesInternal', teamId),
+      (s) => setInternal(s.exists() ? (s.data() as TeamPage) : null), () => setInternal(null));
+  }, [clubId, teamId, withInternal]);
+  return { pub, internal, loading: pub === undefined || internal === undefined };
 }

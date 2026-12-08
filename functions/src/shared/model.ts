@@ -144,3 +144,46 @@ export const BLOCKING_STATUSES: BookingStatus[] = ['confirmed', 'pending'];
 
 export const SLOT_MINUTES = 15;
 export const MAX_SERIES_OCCURRENCES = 40;
+
+/**
+ * Lagsiden: informasjon laget selv eller klubben legger inn, satt sammen av seksjoner.
+ * Offentlige seksjoner ligger i clubs/{clubId}/teamPages/{teamId} (alle kan lese).
+ * Interne seksjoner ligger i clubs/{clubId}/teamPagesInternal/{teamId} (bare innloggede i klubben).
+ * Nye seksjonstyper kan legges til uten å endre lagringen; appen hopper over typer den ikke kjenner.
+ */
+export type TeamSectionKind = 'text' | 'links' | 'dates';
+export type TeamSectionVisibility = 'public' | 'internal';
+
+export interface TeamDate {
+  /** Lokal dato «YYYY-MM-DD» */
+  day: string;
+  /** «HH:MM», valgfritt */
+  from?: string;
+  to?: string;
+  title: string;
+  place?: string;
+  note?: string;
+}
+
+export interface TeamSection {
+  id: string;
+  kind: TeamSectionKind;
+  title: string;
+  visibility: TeamSectionVisibility;
+  /** Plass på siden. Offentlige og interne seksjoner lagres hver for seg, så rekkefølgen lagres her. */
+  pos?: number;
+  /** kind = text: ren tekst. Tomme linjer gir nye avsnitt, og nettadresser blir lenker. */
+  body?: string;
+  /** kind = links */
+  links?: { label: string; url: string }[];
+  /** kind = dates: dugnader, foreldremøter, cuper o.l. */
+  dates?: TeamDate[];
+}
+
+export interface TeamPage {
+  sections: TeamSection[];
+  updatedAt: EpochMs;
+  updatedBy: string;
+}
+
+export const TEAM_PAGE_MAX_SECTIONS = 30;

@@ -170,3 +170,28 @@ describe('kamper til bookinger', () => {
     expect(a).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 });
+
+import { weeklySchedule } from './schedule';
+import type { Booking } from './model';
+
+describe('faste treningstider', () => {
+  const mk = (day: string, from: string, to: string, extra: Partial<Booking> = {}): Booking => ({
+    fieldId: 'kg1', parts: [0, 2], teamId: 'g14', title: 'G14', kind: 'training', source: 'manual', status: 'confirmed',
+    start: atLocal(day, from), end: atLocal(day, to), day, lockerRooms: [], createdBy: null, createdAt: 0, updatedAt: 0, seriesId: 's1', ...extra,
+  });
+  it('slår sammen en serie til én rad per ukedag, også over sommertid', () => {
+    // 2026-03-24 og 2026-03-31 er tirsdager, på hver sin side av skiftet til sommertid.
+    const rows = weeklySchedule([
+      mk('2026-03-31', '17:30', '19:00'),
+      mk('2026-03-24', '17:30', '19:00'),
+      mk('2026-03-26', '18:00', '19:30', { seriesId: 's2', status: 'pending' }),
+      mk('2026-03-27', '18:00', '19:30', { seriesId: null }),
+      mk('2026-03-28', '18:00', '19:30', { seriesId: 's3', status: 'cancelled' }),
+      mk('2026-03-29', '12:00', '14:00', { seriesId: 's4', kind: 'match' }),
+    ]);
+    expect(rows.map((r) => [r.seriesId, r.weekday, r.from, r.to, r.firstDay, r.lastDay, r.count, r.pending])).toEqual([
+      ['s1', 1, '17:30', '19:00', '2026-03-24', '2026-03-31', 2, false],
+      ['s2', 3, '18:00', '19:30', '2026-03-26', '2026-03-26', 1, true],
+    ]);
+  });
+});

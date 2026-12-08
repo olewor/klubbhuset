@@ -20,6 +20,8 @@ Nettleser (React-PWA) ──les──▶ Firestore (offentlig lesing av kalender
 clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderober, visningstider
   fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order, favorite
   teams/{teamId}                       Lag: navn, group, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
+  teamPages/{teamId}                   Lagsiden, offentlig del: sections (tekst, lenker, datoer)
+  teamPagesInternal/{teamId}           Lagsiden, intern del: bare for innloggede i klubben
   members/{uid}                        Tilgang: role (admin|leader), teamIds
   invites/{email}                      Invitasjon som blir medlemskap ved første innlogging
   bookings/{bookingId}                 Booking (se under)
@@ -43,6 +45,17 @@ users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes a
 | `kind`, `source` | `training`, `match` eller `event`, og `manual` eller `fiks` |
 | `seriesId` | Felles id for ukentlige serier |
 | `lockerRooms`, `note` | Garderober og merknad |
+
+## Lagsiden
+
+Hvert lag har en side på `/c/{klubb}/lag/{lagId}`, og alle lag er listet på `/c/{klubb}/lag`. Siden er åpen for alle, så lenken kan deles med spillere og foreldre.
+
+- **Faste treningstider** regnes ut fra ukentlige serier (`shared/schedule.ts`).
+- **De neste to ukene** viser treninger, kamper og datoer fra lagsiden (f.eks. dugnader) i én liste.
+- **Hjemmekamper** og **kalenderlenke** for laget.
+- **Seksjoner** som lagleder (for eget lag) eller baneansvarlig legger inn: `text`, `links` og `dates` (dugnader, foreldremøter, cuper). Nye typer kan legges til senere. Appen hopper over typer den ikke kjenner.
+
+Hver seksjon er enten offentlig eller intern. De lagres i hvert sitt dokument (`teamPages` og `teamPagesInternal`), fordi Firestore-regler gjelder hele dokumenter. `pos` holder rekkefølgen på tvers av de to. Redigeringen advarer mot å legge personopplysninger om barn i offentlige seksjoner.
 
 ## Favorittbaner
 

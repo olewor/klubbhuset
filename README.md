@@ -8,6 +8,7 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Banekalender:** dagsvisning per bane og banedel (hel, halv og kvart). Den er åpen for alle, uten innlogging.
 - **Favorittbaner:** de mest brukte banene vises som standard i kalenderen og på infoskjermen. Resten ligger under «Alle baner».
 - **Forklaring på hver side:** en kort tekst øverst forteller hva siden er til. Den kan skjules.
+- **Lagsider:** egen side per lag med faste treningstider, de neste to ukene, hjemmekamper og kalenderlenke. Lagleder legger selv inn tekst, lenker og datoer som dugnader og foreldremøter, offentlig eller bare for innloggede.
 - **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
 - **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.
 - **Kamper fra fotball.no:** lagenes kalenderlenker hentes hver natt kl. 03. Hjemmekamper reserverer banen, og bookinger som kolliderer merkes «må flyttes».

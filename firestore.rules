@@ -18,6 +18,17 @@ service cloud.firestore {
     function isAdmin(clubId) {
       return isMember(clubId) && member(clubId).role == 'admin';
     }
+    // Baneansvarlig, eller lagleder for dette laget.
+    function canEditTeam(clubId, teamId) {
+      return isMember(clubId) && (member(clubId).role == 'admin' || teamId in member(clubId).teamIds);
+    }
+    function validTeamPage() {
+      return request.resource.data.keys().hasOnly(['sections', 'updatedAt', 'updatedBy'])
+        && request.resource.data.sections is list
+        && request.resource.data.sections.size() <= 30
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -52,6 +63,18 @@ service cloud.firestore {
           && request.resource.data.active is bool
           && (!('group' in request.resource.data) || request.resource.data.group is string);
         allow delete: if false;
+      }
+
+      // Lagsiden: offentlig del og intern del (bare for innloggede i klubben).
+      match /teamPages/{teamId} {
+        allow read: if true;
+        allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
+        allow delete: if canEditTeam(clubId, teamId);
+      }
+      match /teamPagesInternal/{teamId} {
+        allow read: if isMember(clubId);
+        allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
+        allow delete: if canEditTeam(clubId, teamId);
       }
 
       match /members/{uid} {

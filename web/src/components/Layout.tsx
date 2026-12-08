@@ -12,7 +12,7 @@ export function ClubLayout({ children, narrow }: { children: ReactNode; narrow?:
   const unread = notes.filter((n) => !n.data.read && n.data.clubId === clubId).length;
   const base = `/c/${clubId}`;
   const short = club?.shortName ?? club?.name ?? '';
-  const tabs = 1 + (member ? 2 : 0) + (isAdmin ? 1 : 0) + (user ? 0 : 1);
+  const tabs = 2 + (member ? 2 : 0) + (isAdmin ? 1 : 0) + (user ? 0 : 1);
 
   return (
     <>
@@ -24,6 +24,7 @@ export function ClubLayout({ children, narrow }: { children: ReactNode; narrow?:
           </Link>
           <nav className="nav" aria-label="Hovedmeny">
             <NavLink to={base} end>Kalender</NavLink>
+            <NavLink to={`${base}/lag`}>Lag</NavLink>
             {member && <NavLink to={`${base}/book`}>Ny booking</NavLink>}
             {member && (
               <NavLink to={`${base}/mine`}>
@@ -47,6 +48,7 @@ export function ClubLayout({ children, narrow }: { children: ReactNode; narrow?:
       <main className={`page${narrow ? ' narrow' : ''}`}>{children}</main>
       <nav className="tabbar" aria-label="Meny" style={{ ['--tabs' as string]: tabs }}>
         <NavLink to={base} end><Icon.calendar />Kalender</NavLink>
+        <NavLink to={`${base}/lag`}><Icon.team />Lag</NavLink>
         {member && <NavLink to={`${base}/book`}><Icon.plus />Book</NavLink>}
         {member && (
           <NavLink to={`${base}/mine`}>
