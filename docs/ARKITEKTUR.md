@@ -92,6 +92,8 @@ Hvem som helst kan be om å leie lokaler klubben leier ut (klubbhus, møterom o.
 
 `moveBooking` endrer tid, bane og banedel for én booking. Den beholder id og `seriesId`, så resten av serien er urørt, og «Frigi resten av serien» virker som før. Lukene byttes i én transaksjon: nye luker må være ledige eller allerede tilhøre bookingen, og gamle som ikke trengs lenger, slettes. Endres datoen, lagres opprinnelig dato i `seriesDay`. Status blir `pending` når klubben krever godkjenning (eller laget er eksternt), ellers som før. Garderober nullstilles når tiden eller banen endres. Konflikter («må flyttes») bruker samme funksjon. Kamper fra fotball.no flyttes ikke her.
 
+I kalenderen kan bookinger dras med mus (`web/src/components/useBookingDrag.ts`, brukt i `DayCalendar` og ukevisningen med tidsakse i `RangeViews`). Midt på flytter, kantene (7 px) endrer start eller slutt, i hele kvarter. I ukevisningen finnes dagen under musa via `data-day` på cellen i samme rad (`data-row`), så økta bare flyttes mellom dager, ikke til en annen bane. Etter bekreftelse lagres endringen med `moveBooking`. Berøring brukes ikke til dra (det ville stjålet rullingen). Der brukes «Endre tid».
+
 Importen av treningstider (`import-setup.mjs --trainings`) regner alle ganger som finnes i en serie som ferdige, også frigitte og flyttede (via `seriesDay`), så en fil som kjøres igjen ikke lager dem på nytt.
 
 ## Eksterne lag og banebruk

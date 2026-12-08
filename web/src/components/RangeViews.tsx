@@ -4,6 +4,7 @@ import type { Booking, Closure, Dugnad } from '@shared/model';
 import { formatRange, formatDayShort, parseDay, osloDay, weekdayOf, WEEKDAY_SHORT, dayStart, addDays } from '@shared/time';
 import { colorVars, useClub, type WithId } from '../club';
 import type { GroupColor } from '@shared/colors';
+import { useBookingDrag } from './useBookingDrag';
 
 export interface Row {
   id: string;
@@ -26,10 +27,14 @@ const chipClass = (b: Booking) =>
 
 const visible = (b: Booking) => b.status === 'confirmed' || b.status === 'pending';
 
-function ChipButton({ b, chip, selected, onSelect, compact, timed }: { b: WithId<Booking>; chip: Chip; selected: boolean; onSelect?: (id: string) => void; compact?: boolean; timed?: React.CSSProperties }) {
+type Dnd = ReturnType<typeof useBookingDrag>;
+
+function ChipButton({ b, chip, selected, onSelect, compact, timed, dnd, row, orig }: { b: WithId<Booking>; chip: Chip; selected: boolean; onSelect?: (id: string) => void; compact?: boolean; timed?: React.CSSProperties; dnd?: Dnd; row?: string; orig?: WithId<Booking> }) {
   const tc = useClub().teamColor(b.data.teamId);
   return (
-    <button type="button" className={`chip ${chipClass(b.data)}${tc ? ' grp' : ''}${selected ? ' selected' : ''}${timed ? ' timed' : ''}`} style={{ ...colorVars(tc), ...timed }} onClick={() => onSelect?.(b.id)}
+    <button type="button" className={`chip ${chipClass(b.data)}${tc ? ' grp' : ''}${selected ? ' selected' : ''}${timed ? ' timed' : ''}${dnd?.draggingId === b.id ? ' dragging' : ''}`} style={{ ...colorVars(tc), ...timed }}
+      {...(dnd && orig ? dnd.bind(orig, row) : {})}
+      onClick={() => { if (!dnd?.consumeClick()) onSelect?.(b.id); }}
       aria-label={`${chip.main}${chip.sub ? `, ${chip.sub}` : ''}, ${formatRange(b.data.start, b.data.end)}${b.data.status === 'pending' ? ', venter på godkjenning' : ''}`}>
       <span className="chip-time">{compact ? formatRange(b.data.start, b.data.end).split('–')[0] : formatRange(b.data.start, b.data.end)}</span>
       <span className="chip-text"><strong>{chip.main}</strong>{chip.sub && !compact && <span>{chip.sub}</span>}</span>
@@ -81,7 +86,7 @@ export function lanes<T extends { start: number; end: number }>(items: T[]): Map
 
 /** Rader (baner eller lag) mot dager. Brukes for uke, og for dag sett etter lag.
  * Med «hours» plasseres bookingene etter klokkeslett i hver rute, som i dagsvisningen. */
-export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText, hours, dugnads, onDugnad }: {
+export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText, hours, dugnads, onDugnad, draggable = false }: {
   days: string[];
   rows: Row[];
   bookings: WithId<Booking>[];
@@ -97,11 +102,15 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   /** Dugnader i perioden: vises i en egen rad øverst */
   dugnads?: WithId<Dugnad>[];
   onDugnad?: (id: string) => void;
+  /** Bookinger kan dras til ny tid eller dag (bare med mus, og bare med tidsakse) */
+  draggable?: boolean;
 }) {
+  const dnd = useBookingDrag({ pxPerHour: HOUR_PX, enabled: draggable && !!hours });
+  const originals = new Map(bookings.map((b) => [b.id, b]));
   const dugByDay = dugnadsByDay(dugnads);
   const today = osloDay(Date.now());
   const cells = new Map<string, WithId<Booking>[]>();
-  for (const b of bookings) {
+  for (const b of bookings.map((x) => dnd.view(x))) {
     if (!visible(b.data)) continue;
     const k = `${rowOf(b.data)}|${b.data.day}`;
     const list = cells.get(k) ?? [];
@@ -115,7 +124,8 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   let range: [number, number] | null = null;
   if (hours) {
     let lo = 24, hi = 0;
-    for (const l of cells.values()) for (const b of l) {
+    for (const b of bookings) {
+      if (!visible(b.data)) continue;
       const ds = dayStart(b.data.day);
       lo = Math.min(lo, Math.floor((b.data.start - ds) / 3600e3));
       hi = Math.max(hi, Math.ceil((b.data.end - ds) / 3600e3));
@@ -155,7 +165,7 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
                 const closed = closures.find((c) => c.data.fieldId === r.id && c.data.start < de && c.data.end > ds && !c.data.parts?.length);
                 if (range) return (
                   <td key={d} className={d === today ? 'today' : ''}>
-                    <TimedCell day={d} range={range} list={list} closed={closed?.data} chipOf={chipOf} selectedId={selectedId} onSelect={onSelect} />
+                    <TimedCell day={d} row={r.id} range={range} list={list} closed={closed?.data} chipOf={chipOf} selectedId={selectedId} onSelect={onSelect} dnd={dnd} originals={originals} />
                   </td>
                 );
                 return (
@@ -173,16 +183,17 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   );
 }
 
-function TimedCell({ day, range, list, closed, chipOf, selectedId, onSelect }: {
-  day: string; range: [number, number]; list: WithId<Booking>[]; closed?: Closure;
+function TimedCell({ day, row, range, list, closed, chipOf, selectedId, onSelect, dnd, originals }: {
+  day: string; row: string; range: [number, number]; list: WithId<Booking>[]; closed?: Closure;
   chipOf: (b: Booking) => Chip; selectedId?: string | null; onSelect?: (id: string) => void;
+  dnd: Dnd; originals: Map<string, WithId<Booking>>;
 }) {
   const base = dayStart(day) + range[0] * 3600e3;
   const height = (range[1] - range[0]) * HOUR_PX;
   const y = (ms: number) => Math.max(0, Math.min(height, ((ms - base) / 3600e3) * HOUR_PX));
   const lane = lanes(list.map((b) => b.data));
   return (
-    <div className="timed-cell" style={{ height, backgroundSize: `100% ${HOUR_PX}px` }}>
+    <div className="timed-cell" data-day={day} data-row={row} style={{ height, backgroundSize: `100% ${HOUR_PX}px` }}>
       {closed && (
         <div className="chip closed timed" style={{ top: y(closed.start), height: Math.max(18, y(closed.end) - y(closed.start)), left: 0, right: 0 }}>
           <span className="chip-text"><strong>Stengt</strong><span>{closed.reason}</span></span>
@@ -193,7 +204,7 @@ function TimedCell({ day, range, list, closed, chipOf, selectedId, onSelect }: {
         const top = y(b.data.start);
         const h = Math.max(16, y(b.data.end) - top - 2);
         return (
-          <ChipButton key={b.id} b={b} chip={chipOf(b.data)} selected={selectedId === b.id} onSelect={onSelect}
+          <ChipButton key={b.id} b={b} chip={chipOf(b.data)} selected={selectedId === b.id} onSelect={onSelect} dnd={dnd} row={row} orig={originals.get(b.id)}
             timed={{ top, height: h, left: `${(l.lane / l.of) * 100}%`, width: `calc(${100 / l.of}% - 2px)` }} compact={h < 30 || l.of > 1} />
         );
       })}

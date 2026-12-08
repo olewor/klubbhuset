@@ -3,6 +3,7 @@ import type { Booking, Closure, Field } from '@shared/model';
 import { displayOrder, partColumnLabel, partsLabel, partsLabelLower, normalizeParts } from '@shared/slots';
 import { dayStart, osloDay, formatRange } from '@shared/time';
 import { colorVars, useClub, type WithId } from '../club';
+import { useBookingDrag } from './useBookingDrag';
 
 interface Props {
   day: string;
@@ -15,6 +16,8 @@ interface Props {
   myTeamIds?: string[];
   onSelect?: (id: string) => void;
   onEmpty?: (fieldId: string, parts: number[], start: number) => void;
+  /** Bookinger kan dras for å endre tid (bare med mus) */
+  draggable?: boolean;
 }
 
 const HOUR_PX = 64;
@@ -36,7 +39,7 @@ function halfFor(field: Field, part: number): number[] {
   return [part];
 }
 
-export function DayCalendar({ day, fields, bookings, closures, startHour, endHour, selectedId, myTeamIds = [], onSelect, onEmpty }: Props) {
+export function DayCalendar({ day, fields, bookings, closures, startHour, endHour, selectedId, myTeamIds = [], onSelect, onEmpty, draggable = false }: Props) {
   const base = dayStart(day) + startHour * 3600000;
   const hours = Math.max(1, endHour - startHour);
   const height = hours * HOUR_PX;
@@ -48,6 +51,7 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
   }, []);
   const isToday = osloDay(now) === day;
   const { teamColor, fieldColor } = useClub();
+  const dnd = useBookingDrag({ pxPerHour: HOUR_PX, enabled: draggable });
 
   const visible = bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending');
   // Hver bane får en minstebredde, så mange baner gir sidelengs rulling i stedet for smale kolonner.
@@ -118,7 +122,8 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
                 ));
               })}
 
-              {fb.map((b) => {
+              {fb.map((orig) => {
+                const b = dnd.view(orig);
                 const d = b.data;
                 const cls = d.status === 'pending' ? 'pending' : d.kind === 'match' ? 'match' : d.kind === 'event' ? 'event' : 'training';
                 const mine = d.teamId && myTeamIds.includes(d.teamId) && cls === 'training';
@@ -128,9 +133,10 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
                 return runs(order, d.parts).map((r, ri) => (
                   <button
                     key={`${b.id}-${ri}`}
-                    className={`blk ${cls}${tc ? ' grp' : ''}${mine ? ' mine' : ''}${selectedId === b.id ? ' selected' : ''}`}
+                    className={`blk ${cls}${tc ? ' grp' : ''}${mine ? ' mine' : ''}${selectedId === b.id ? ' selected' : ''}${dnd.draggingId === b.id ? ' dragging' : ''}`}
                     style={{ ...colorVars(tc), top, height: h, left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
-                    onClick={() => onSelect?.(b.id)}
+                    {...dnd.bind(orig)}
+                    onClick={() => { if (!dnd.consumeClick()) onSelect?.(b.id); }}
                     aria-label={`${d.title}, ${formatRange(d.start, d.end)}, ${partsLabel(f.data.parts, d.parts)}`}
                   >
                     {d.kind === 'match' && h > 50 && <span className="kicker">Kamp</span>}

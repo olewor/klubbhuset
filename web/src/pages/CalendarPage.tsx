@@ -231,6 +231,7 @@ export function CalendarPage() {
       selectedId={selected}
       myTeamIds={member?.teamIds ?? []}
       onSelect={setSelected}
+      draggable={!!member}
       onEmpty={member ? (fieldId, parts, start) => {
         if (start + SLOT_MS <= Date.now()) { toast('Den tiden har allerede vært.'); return; }
         navigate(`/c/${clubId}/book?day=${day}&field=${fieldId}&parts=${parts.join(',')}&from=${osloTime(start)}&to=${osloTime(start + 90 * 60000)}`);
@@ -239,11 +240,11 @@ export function CalendarPage() {
   );
   else if (by === 'bane') body = (
     <WeekMatrix days={days} rows={fieldRows} bookings={inView} closures={closures} rowOf={(b) => b.fieldId} chipOf={fieldChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." hours={[startHour, endHour]} dugnads={dugnads ?? []} onDugnad={setSelected} />
+      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." hours={[startHour, endHour]} dugnads={dugnads ?? []} onDugnad={setSelected} draggable={!!member} />
   );
   else body = (
     <WeekMatrix days={days} rows={teamRows} bookings={shown} rowOf={(b) => b.teamId || NO_TEAM} chipOf={teamChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay} hours={teamFilter ? [startHour, endHour] : undefined} dugnads={dugnads ?? []} onDugnad={setSelected}
+      selectedId={selected} onSelect={setSelected} onDay={openDay} hours={teamFilter ? [startHour, endHour] : undefined} dugnads={dugnads ?? []} onDugnad={setSelected} draggable={!!member}
       emptyText={mode === 'dag' ? 'Ingen lag har trening eller kamp denne dagen.' : 'Ingen lag har trening eller kamp denne uken.'} />
   );
 
@@ -255,7 +256,7 @@ export function CalendarPage() {
     <ClubLayout>
       <PageIntro id="kalender">
         <p>Banekalenderen viser bookinger og kamper. Velg om du vil se én <strong>dag</strong>, en <strong>uke</strong> eller en <strong>måned</strong>, og om oversikten skal fordeles på <strong>baner</strong> eller på <strong>lag</strong>. Bytt periode med pilene eller datoen, og trykk på en dag i uke- eller månedsvisningen for å se den dagen i detalj.</p>
-        <p>Fargene viser lagets fargegruppe (for eksempel aldersgruppe eller A-lag), og banene har en stripe i fargen til banegruppen. I uke etter bane, og etter lag når du har valgt ett lag, står øktene på riktig klokkeslett. Under «Baner» velger du favorittene, alle baner eller én bane av gangen. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
+        <p>Fargene viser lagets fargegruppe (for eksempel aldersgruppe eller A-lag), og banene har en stripe i fargen til banegruppen. I uke etter bane, og etter lag når du har valgt ett lag, står øktene på riktig klokkeslett. Under «Baner» velger du favorittene, alle baner eller én bane av gangen. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid. Er du innlogget, kan du dra dine egne økter med musa: midt på flytter økta, toppen eller bunnen endrer start eller slutt, og i ukevisningen kan du dra den til en annen dag. Bare denne gangen endres, også i en serie.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
       </PageIntro>
       <div className="cal-controls">
         <div className="segmented" role="group" aria-label="Periode">
