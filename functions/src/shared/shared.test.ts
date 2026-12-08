@@ -5,6 +5,7 @@ import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
 import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
+import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad } from './dugnad';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -239,5 +240,40 @@ describe('gruppefarger', () => {
   it('går rundt når paletten er brukt opp', () => {
     const groups = Array.from({ length: GROUP_PALETTE.length + 2 }, (_, i) => `G${i}`);
     expect(assignGroupColors(groups).size).toBe(groups.length);
+  });
+});
+
+describe('dugnader', () => {
+  it('fordeler personer jevnt på lag', () => {
+    expect(splitCount(10, ['a', 'b', 'c'])).toEqual({ a: 4, b: 3, c: 3 });
+    expect(splitCount(0, ['a'])).toEqual({});
+    expect(splitCount(5, [])).toEqual({});
+  });
+  it('summerer oppgaver', () => {
+    expect(totalNeeded([{ label: 'Kiosk', count: 3 }, { label: 'Billett', count: 2 }])).toBe(5);
+    expect(totalNeeded(undefined)).toBe(0);
+  });
+  it('velger mal for laget, ellers felles mal', () => {
+    const t = [{ id: 'felles', name: 'Felles', arriveMinutes: 60, doneMinutes: 120, roles: [] },
+      { id: 'herrer', name: 'Herrer', teamId: 'menn-a', arriveMinutes: 90, doneMinutes: 120, roles: [] }];
+    expect(templateFor(t, 'menn-a')!.id).toBe('herrer');
+    expect(templateFor(t, 'g12')!.id).toBe('felles');
+    expect(templateFor([], 'g12')).toBeUndefined();
+  });
+  it('lager kampdugnad fra kamp og mal, regnet fra avspark', () => {
+    const start = atLocal('2027-05-01', '17:30'); // banen holdes av 30 min før avspark 18:00
+    const match = { fieldId: 'aka', parts: [0, 1, 2, 3], teamId: 'menn-a', title: 'HBK – Lyn', kind: 'match', source: 'fiks', status: 'confirmed', start, end: start + 3 * 3600e3, day: '2027-05-01', createdBy: 'x', createdAt: 0, updatedAt: 0 } as unknown as Parameters<typeof dugnadFromMatch>[0];
+    const team = { warmupMinutes: 30 } as Team;
+    const d = dugnadFromMatch(match, team, { id: 'herrer', name: 'Herrer', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Kiosk', count: 4 }] });
+    expect(d).toMatchObject({ kind: 'match', title: 'Kampdugnad: HBK – Lyn', day: '2027-05-01', from: '16:30', to: '20:00', templateId: 'herrer' });
+    expect(d.roles).toEqual([{ label: 'Kiosk', count: 4 }]);
+  });
+  it('sjekker dugnad før lagring', () => {
+    const ok = { title: 'Dopapir', day: '2027-01-10', teamIds: ['a'] };
+    expect(validateDugnad(ok)).toEqual([]);
+    expect(validateDugnad({ ...ok, title: ' ', teamIds: [] })).toHaveLength(2);
+    expect(validateDugnad({ ...ok, from: '18:00', to: '17:00' })).toEqual(['Til-tiden må være etter fra-tiden.']);
+    expect(validateDugnad({ ...ok, roles: [{ label: 'Kiosk', count: 0 }] })[0]).toMatch(/Kiosk/);
+    expect(validateDugnad({ ...ok, perTeam: { b: 2 } })[0]).toMatch(/ikke er valgt/);
   });
 });

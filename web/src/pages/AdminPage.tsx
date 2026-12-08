@@ -9,11 +9,13 @@ import { GROUP_PALETTE, type GroupColor } from '@shared/colors';
 import { useBookingsByStatus, useTodayStart } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
-import { Icon, useToast } from '../components/ui';
+import { Icon } from '../components/ui';
 import { PageIntro } from '../components/PageIntro';
+import { useRun } from '../useRun';
+import { DugnadAdmin } from './DugnadAdmin';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
-import { db, errorText } from '../firebase';
+import { db } from '../firebase';
 import type { BookingMode, Closure, Field, Invite, Member, PartCount, SyncStatus, Team } from '@shared/model';
 import { atLocal, formatDayShort, osloDay, osloTime, addDays } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
@@ -23,6 +25,7 @@ const INTROS: Record<string, string> = {
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
   baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker.',
   lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker.',
+  dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene, og lagene fordeler selv hvem som stiller.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. De får tilgang første gang de logger inn med den e-postadressen.',
   innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
@@ -33,6 +36,7 @@ const TABS = [
   ['sperringer', 'Stengte baner'],
   ['baner', 'Baner'],
   ['lag', 'Lag'],
+  ['dugnader', 'Dugnader'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
   ['logg', 'Logg'],
@@ -58,6 +62,7 @@ export function AdminPage() {
       {tab === 'sperringer' && <Closures />}
       {tab === 'baner' && <Fields />}
       {tab === 'lag' && <Teams />}
+      {tab === 'dugnader' && <DugnadAdmin />}
       {tab === 'personer' && <People />}
       {tab === 'innstillinger' && <Settings />}
       {tab === 'logg' && <Log />}
@@ -65,24 +70,6 @@ export function AdminPage() {
   );
 }
 
-function useRun() {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<unknown>, ok?: string) => {
-    setBusy(true);
-    try {
-      await fn();
-      if (ok) toast(ok);
-      return true;
-    } catch (e) {
-      toast(errorText(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, run };
-}
 
 // ---------------- Oversikt ----------------
 

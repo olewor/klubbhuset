@@ -57,6 +57,18 @@ Hvert lag har en side på `/c/{klubb}/lag/{lagId}`, og alle lag er listet på `/
 
 Hver seksjon er enten offentlig eller intern. De lagres i hvert sitt dokument (`teamPages` og `teamPagesInternal`), fordi Firestore-regler gjelder hele dokumenter. `pos` holder rekkefølgen på tvers av de to. Redigeringen advarer mot å legge personopplysninger om barn i offentlige seksjoner.
 
+## Dugnader
+
+Klubben gir dugnader til lagene (`clubs/{clubId}/dugnads`). Logikken ligger i `shared/dugnad.ts`.
+
+- **Typer:** salgsdugnad, kampdugnad og annen dugnad (`kind: sale | match | other`).
+- **Lag:** `teamIds` er lagene som har fått dugnaden. `perTeam` sier valgfritt hvor mange hvert lag skal stille med, og kan fordeles jevnt ut fra totalt antall (`splitCount`).
+- **Oppgaver:** `roles` er oppgaver med antall, f.eks. Kiosk 3 og Billettsalg 2.
+- **Kampdugnad:** lages fra en hjemmekamp i kalenderen. Malen for laget (`Club.dugnadTemplates`, f.eks. én for herrenes og én for damenes A-lag) gir oppmøtetid regnet fra avspark og oppgavene. Dugnaden peker på kampen med `matchBookingId`.
+- **Visning:** lagsiden henter dugnadene med `teamIds array-contains` + `day` (egen indeks).
+- **Personvern:** dugnaden inneholder ingen navn. Lagene fordeler selv hvem som stiller, og skjemaet ber admin om ikke å skrive personopplysninger i beskjeden, fordi lagsidene er offentlige.
+- **Tilgang:** alle kan lese, bare admin kan opprette, endre og slette.
+
 ## Favorittbaner
 
 Baneansvarlig kan merke de mest brukte banene som favoritter (`favorite`). Klubber med mange baner, haller og rom får da en ryddig oversikt:

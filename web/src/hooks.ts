@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from './firebase';
-import type { AppNotification, Booking, Closure, TeamPage } from '@shared/model';
+import type { AppNotification, Booking, Closure, Dugnad, TeamPage } from '@shared/model';
 import { dayStart, addDays, osloDay } from '@shared/time';
 import type { WithId } from './club';
 
@@ -141,5 +141,25 @@ export function useRangeClosures(clubId: string, from: string, to: string) {
       setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Closure })).filter((c) => c.data.start < end)),
     () => setItems([]));
   }, [clubId, from, to]);
+  return items;
+}
+
+/**
+ * Dugnader fra og med en dag. Med teamId: bare dugnader laget har fått (bruker indeksen teamIds + day).
+ * Uten teamId: alle klubbens dugnader i perioden (for admin).
+ */
+export function useDugnads(clubId: string, fromDay: string, teamId?: string, enabled = true) {
+  const [items, setItems] = useState<WithId<Dugnad>[] | null>(null);
+  useEffect(() => {
+    if (!enabled) { setItems([]); return; }
+    setItems(null);
+    const col = collection(db, 'clubs', clubId, 'dugnads');
+    const q = teamId
+      ? query(col, where('teamIds', 'array-contains', teamId), where('day', '>=', fromDay), orderBy('day'), limit(50))
+      : query(col, where('day', '>=', fromDay), orderBy('day'), limit(300));
+    let live = true;
+    const off = onSnapshot(q, (s) => { if (live) setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Dugnad }))); }, () => { if (live) setItems([]); });
+    return () => { live = false; off(); };
+  }, [clubId, fromDay, teamId, enabled]);
   return items;
 }

@@ -9,7 +9,11 @@ export function seed() {
   const c = 'clubs/hbk';
   const today = osloDay(Date.now());
   const s = {};
-  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: import.meta.env.BASE_URL + 'demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 8, dayEndHour: 23, reminders: true };
+  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: import.meta.env.BASE_URL + 'demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 8, dayEndHour: 23, reminders: true,
+    dugnadTemplates: [
+      { id: 'herrer', name: 'Kamp herrer A-lag', teamId: 'menn-senior-a', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 4 }, { label: 'Kiosk', count: 4 }, { label: 'Vakt', count: 6 }, { label: 'Parkering', count: 2 }] },
+      { id: 'damer', name: 'Kamp damer A-lag', teamId: 'kvinner-senior-a', arriveMinutes: 75, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 2 }, { label: 'Kiosk', count: 3 }, { label: 'Vakt', count: 3 }] },
+    ] };
   for (const f of hbkFields) s[`${c}/fields/${f.id}`] = f.data;
   for (const t of hbkTeams) s[`${c}/teams/${t.id}`] = { ...t.data, icalUrl: t.data.group === 'Barn' ? '' : 'webcal://www.fotball.no/…' };
   s[`${c}/members/demo-admin`] = { role: 'admin', teamIds: ['g12-1'], name: 'Kari Nordmann', email: 'baneansvarlig@example.no', createdAt: 0 };
@@ -19,10 +23,12 @@ export function seed() {
 
   let n = 0;
   const b = (day, fieldId, parts, teamId, title, from, to, extra = {}) => {
-    s[`${c}/bookings/b${++n}`] = {
+    const id = `b${++n}`;
+    s[`${c}/bookings/${id}`] = {
       fieldId, parts, teamId, title, kind: 'training', source: 'manual', status: 'confirmed',
       start: atLocal(day, from), end: atLocal(day, to), day, lockerRooms: [], note: '', seriesId: null, createdAt: 0, updatedAt: 0, ...extra,
     };
+    return id;
   };
   // Faste treningstider: HBKs vinterplan, lagt inn med samme logikk som importskriptet.
   const lib = { atLocal, addDays, weekdayOf, slotIds, overlaps, partsOverlap };
@@ -36,20 +42,33 @@ export function seed() {
     [saturday, 'hbk-banen', [0, 1, 2, 3], 'g12-1', 'Hønefoss G12 – Ringerike', '12:00', '14:00', { kind: 'match', source: 'fiks', lockerRooms: ['3', '4'] }],
     [friday, 'hbk-banen', [0, 2], 'j17-1', 'J17-1', '18:30', '20:00', { status: 'pending', note: 'Ekstraøkt før cup' }],
     [today, 'moterom', [0], null, 'Styremøte', '19:00', '21:00', { kind: 'event' }],
+    // A-lagskamper (banen holdes av 30 min før avspark)
+    [addDays(today, 10), 'aka-arena', [0, 1, 2, 3], 'menn-senior-a', 'Hønefoss – Strømmen (treningskamp)', '17:30', '19:30', { kind: 'match', source: 'fiks', lockerRooms: ['1', '2'] }],
+    [addDays(today, 17), 'aka-arena', [0, 1, 2, 3], 'kvinner-senior-a', 'Hønefoss – Kolbotn (treningskamp)', '13:30', '15:30', { kind: 'match', source: 'fiks', lockerRooms: ['1', '2'] }],
+    [addDays(today, 24), 'aka-arena', [0, 1, 2, 3], 'menn-senior-a', 'Hønefoss – Lyn (treningskamp)', '17:30', '19:30', { kind: 'match', source: 'fiks', lockerRooms: ['1', '2'] }],
   ];
   const slotOwner = new Map();
   for (const [day, fieldId, parts, , title, from, to] of extras) for (const id of slotIds(fieldId, parts, atLocal(day, from), atLocal(day, to))) slotOwner.set(id, title);
   for (const p of planTrainings(rows, { slotOwner, seriesDays: new Map(), closures }, today, lib)) {
     for (const x of p.create) s[`${c}/bookings/b${++n}`] = { ...x.booking, createdAt: 0, updatedAt: 0 };
   }
-  for (const [day, ...rest] of extras) b(day, ...rest);
+  const extraIds = extras.map(([day, ...rest]) => b(day, ...rest));
+  // Dugnader fra klubben
+  const barn = hbkTeams.filter((t) => t.data.group === 'Barn').map((t) => t.id);
+  const dg = (id, d) => { s[`${c}/dugnads/${id}`] = { createdBy: 'demo-admin', createdAt: 0, updatedAt: 0, ...d }; };
+  dg('d1', { kind: 'sale', title: 'Salg av dopapir og kaffe', day: addDays(today, 21), teamIds: barn,
+    note: 'Hver spiller selger 10 pakker. Bestillingsskjema og betalingsinfo kommer fra lagleder. Varene hentes i klubbhuset.' });
+  dg('d2', { kind: 'match', title: 'Kampdugnad: Hønefoss – Strømmen (treningskamp)', day: addDays(today, 10), from: '16:30', to: '20:00', place: 'Aka Arena',
+    teamIds: ['g12-1', 'j13-1', 'g2016-g10'], perTeam: { 'g12-1': 6, 'j13-1': 5, 'g2016-g10': 5 }, roles: [{ label: 'Billettsalg', count: 4 }, { label: 'Kiosk', count: 4 }, { label: 'Vakt', count: 6 }, { label: 'Parkering', count: 2 }],
+    matchBookingId: extraIds[3], templateId: 'herrer', note: 'Oppmøte ved hovedinngangen. Vester og kassaapparat ligger i kiosken.' });
+  dg('d3', { kind: 'other', title: 'Rydding av garderober og klubbhus', day: addDays(today, 5), from: '09:00', to: '12:00', place: 'Klubbhuset',
+    teamIds: ['g12-1', 'u15', 'u16'], perTeam: { 'g12-1': 4, u15: 4, u16: 4 }, note: 'Vaskemidler og søppelsekker står i boden.' });
   b(addDays(today, 2), 'aka-arena', [0, 2], 'g12-1', 'G12-1', '15:30', '17:00', { status: 'conflict', conflictReason: 'Kamp fra fotball.no: Hønefoss J16 – Hokksund 15:30–17:30' });
   const pub = [
     { id: 'om', kind: 'text', title: 'Om laget', visibility: 'public', pos: 0,
       body: 'G12-1 er for gutter født 2014. Vi trener tre ganger i uka gjennom vinteren, og spiller seriekamper og to cuper i sesongen.\n\nHusk drikkeflaske og leggskinn på alle treninger. Spørsmål går til lagleder i lagets gruppe i appen.' },
-    { id: 'dugnad', kind: 'dates', title: 'Dugnader', visibility: 'public', pos: 1, dates: [
+    { id: 'dugnad', kind: 'dates', title: 'Lagets egne dugnader', visibility: 'public', pos: 1, dates: [
       { day: addDays(today, -20), from: '10:00', to: '14:00', title: 'Loppemarked', place: 'Klubbhuset' },
-      { day: addDays(today, 4), from: '16:00', to: '21:00', title: 'Kioskvakt på seniorkamp', place: 'Kiosken, Aka Arena', note: '4 foreldre' },
       { day: addDays(today, 11), from: '09:00', to: '12:00', title: 'Rydding og snømåking rundt banen', place: 'Aka Arena' },
       { day: addDays(today, 40), from: '08:00', to: '18:00', title: 'Vaktliste vintercup', place: 'Schionghallen', note: '2 vakter per familie' },
     ] },

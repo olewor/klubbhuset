@@ -28,6 +28,8 @@ export interface Club {
    * Grupper uten valg får farge automatisk.
    */
   groupColors?: { teams?: Record<string, string>; fields?: Record<string, string> };
+  /** Maler for kampdugnader, f.eks. én for herrenes og én for damenes A-lag */
+  dugnadTemplates?: DugnadTemplate[];
   createdAt?: EpochMs;
 }
 
@@ -194,3 +196,58 @@ export interface TeamPage {
 }
 
 export const TEAM_PAGE_MAX_SECTIONS = 30;
+
+/* ---------- Dugnader ---------- */
+
+/** sale = salgsdugnad, match = kampdugnad, other = annet (rydding, cup, loppemarked …) */
+export type DugnadKind = 'sale' | 'match' | 'other';
+
+/** En oppgave og hvor mange som trengs, f.eks. { label: 'Kiosk', count: 3 } */
+export interface DugnadRole {
+  label: string;
+  count: number;
+}
+
+/**
+ * En dugnad tildelt ett eller flere lag. Inneholder ingen personopplysninger:
+ * lagene fordeler selv hvem som stiller.
+ */
+export interface Dugnad {
+  kind: DugnadKind;
+  title: string;
+  /** YYYY-MM-DD (Oslo). For salgsdugnader: frist eller oppstart. */
+  day: string;
+  /** HH:MM, valgfritt */
+  from?: string;
+  to?: string;
+  place?: string;
+  note?: string;
+  /** Lagene som har fått dugnaden */
+  teamIds: string[];
+  /** Antall personer hvert lag skal stille med (valgfritt per lag) */
+  perTeam?: Record<string, number>;
+  /** Oppgaver og antall totalt (valgfritt) */
+  roles?: DugnadRole[];
+  /** Kampen dugnaden gjelder, når den er laget fra en kamp i kalenderen */
+  matchBookingId?: string;
+  templateId?: string;
+  createdBy: string;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
+}
+
+/** Mal for kampdugnad. Knyttes gjerne til et lag (A-laget), så foreslås den for lagets kamper. */
+export interface DugnadTemplate {
+  id: string;
+  name: string;
+  /** Laget malen gjelder for, f.eks. herrenes A-lag. Tom = alle kamper. */
+  teamId?: string;
+  /** Oppmøte så mange minutter før avspark */
+  arriveMinutes: number;
+  /** Ferdig så mange minutter etter avspark */
+  doneMinutes: number;
+  roles: DugnadRole[];
+}
+
+export const DUGNAD_MAX_TEAMS = 100;
+export const DUGNAD_MAX_TEMPLATES = 20;

@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
-import { useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
+import { useDugnads, useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
+import { DugnadView, dugnadTime } from '../components/DugnadView';
 import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
 import { groupTeams } from '../components/TeamOptions';
@@ -71,6 +72,7 @@ export function TeamPage() {
   const today = osloDay(todayStart);
   const bookings = useTeamBookings(clubId, team ? [teamId] : [], todayStart);
   const page = useTeamPage(clubId, teamId, !!member);
+  const dugnads = useDugnads(clubId, today, teamId, !!team);
   const [editing, setEditing] = useState(false);
 
   const sections = useMemo(() => mergeSections(page.pub, page.internal), [page.pub, page.internal]);
@@ -92,6 +94,11 @@ export function TeamPage() {
         where: f ? `${f.name}${f.parts > 1 ? `, ${partsLabelLower(f.parts, b.data.parts)}` : ''}` : '',
       });
     }
+    for (const d of dugnads ?? []) {
+      if (d.data.day > last) continue;
+      const n = d.data.perTeam?.[teamId];
+      items.push({ key: `dugnad-${d.id}`, day: d.data.day, time: dugnadTime(d.data), title: d.data.title, tag: 'Dugnad', tagClass: 'date', where: d.data.place ?? '', note: n ? `${n} fra laget` : undefined });
+    }
     for (const s of sections) {
       if (s.kind !== 'dates') continue;
       for (const [i, d] of (s.dates ?? []).entries()) {
@@ -100,7 +107,7 @@ export function TeamPage() {
       }
     }
     return items.sort((a, b) => a.day.localeCompare(b.day) || a.time.localeCompare(b.time));
-  }, [active, sections, today, fieldById]);
+  }, [active, sections, today, fieldById, dugnads, teamId]);
 
   if (loading) return <ClubLayout><div className="card" style={{ alignItems: 'center' }}><Spinner /></div></ClubLayout>;
   if (!team) return <ClubLayout narrow><div className="card">Fant ikke laget. <Link to={`/c/${clubId}/lag`}>Se alle lag</Link></div></ClubLayout>;
@@ -174,6 +181,15 @@ export function TeamPage() {
                 </ul>
               )}
             </div>
+
+            {dugnads && dugnads.length > 0 && (
+              <div className="card">
+                <h2>Dugnader fra klubben</h2>
+                <ul className="list">
+                  {dugnads.map((d) => <li key={d.id}><DugnadView d={d.data} teamId={teamId} /></li>)}
+                </ul>
+              </div>
+            )}
 
             {sections.map((s) => <SectionView key={s.id} section={s} today={today} />)}
             {page.loading ? null : sections.length === 0 && canEdit && (
