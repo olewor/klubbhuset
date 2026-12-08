@@ -4,7 +4,9 @@ Filene her brukes med `scripts/import-setup.mjs` for å legge inn baner og lag f
 i stedet for å taste dem inn under **Admin**.
 
 - `hbk.json` – Hønefoss BK sine baner og lag. Brukes også som testdata i demoen og emulatoren.
-- `mal-baner.csv` og `mal-lag.csv` – maler for nye klubber. Åpne dem i Excel, Numbers eller
+- `hbk-treningstider-vinter.csv` – HBKs faste treningstider vinteren 2026/27 (19. okt – ca. påske), gjort om
+  fra klubbens regneark. Ingen personopplysninger.
+- `mal-baner.csv`, `mal-lag.csv` og `mal-treningstider.csv` – maler for nye klubber. Åpne dem i Excel, Numbers eller
   Google Sheets, fyll inn, og lagre som CSV.
 
 ## Kolonner
@@ -32,6 +34,25 @@ i stedet for å taste dem inn under **Admin**.
 | Kampdeler | `hel`, `halv a`, `halv b` eller `kvart`. Standard hel. |
 | Aktiv | ja/nei. Standard ja. |
 | Id | Valgfri. Lages ellers av navnet. |
+
+**Treningstider** (`--trainings`). Hver rad blir en ukentlig serie med bookinger.
+
+| Kolonne | Forklaring |
+|---|---|
+| Dag | Mandag–søndag (eller man, tir …). |
+| Bane | Navnet på banen, som i appen. |
+| Del | `hel` (eller tom), `halv a`, `halv b` (også `Bane A`/`Bane B`), eller `a øvre` osv. på 4-delte baner. |
+| Fra, Til | Klokkeslett på hele kvarter, f.eks. `17:30`. |
+| Lag | Navnet på laget. Tom = arrangement uten lag (da må Tittel fylles inn). |
+| Tittel | Valgfri. Det som vises i kalenderen. Standard er lagets navn. |
+| Fra dato, Til dato | Perioden. Tom = `--from`/`--to`. Datoer som har vært, hoppes over. |
+| Merknad | Valgfri. Vises på bookingen. |
+
+Tider som allerede er opptatt, eller der banen er stengt, hoppes over og står i rapporten. Hver rad får en fast
+serie-id, så samme fil kan kjøres igjen uten at noe blir dobbelt.
+
+Andre klubber, skoler og leietakere legges inn som lag i gruppen **Eksterne**. Da får de egen lagside og
+kalenderlenke, men lagledere i klubben kan ikke booke for dem.
 
 Tomme celler betyr «ikke oppgitt»: for nye baner og lag brukes standardverdien, og for de som
 finnes fra før, beholdes det som står der.

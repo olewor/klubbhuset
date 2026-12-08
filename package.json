@@ -5,7 +5,7 @@
   "scripts": {
     "install:all": "npm ci --prefix functions && npm ci --prefix web",
     "build": "npm run build --prefix functions && npm run build --prefix web",
-    "test": "npm test --prefix functions && node --test scripts/lib/*.test.mjs",
+    "test": "npm test --prefix functions && npm run build --prefix functions --silent && node --test scripts/lib/*.test.mjs",
     "typecheck": "npm run build --prefix functions && npm run typecheck --prefix web",
     "emulators": "npm run build --prefix functions && firebase emulators:start --project demo-klubbhuset",
     "seed": "FIRESTORE_EMULATOR_HOST=localhost:8080 node scripts/seed-emulator.mjs",

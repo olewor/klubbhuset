@@ -81,6 +81,8 @@ node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file script
 node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json --apply
 # Fra regneark
 node scripts/import-setup.mjs --project klubbhuset-prod --club nyklubb --fields baner.csv --teams lag.csv --apply
+# Faste treningstider for en sesong (ukentlige serier)
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --trainings scripts/oppsett/hbk-treningstider-vinter.csv --apply
 # Hent ut oppsettet, f.eks. for å kopiere fra test til produksjon
 node scripts/import-setup.mjs --project klubbhuset-test --club hbk --export oppsett.json
 ```

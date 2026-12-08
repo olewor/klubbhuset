@@ -10,6 +10,11 @@
 // Fra regneark (CSV fra Excel, Numbers eller Google Sheets), se malene i scripts/oppsett/:
 //   node scripts/import-setup.mjs --project … --club hbk --fields baner.csv --teams lag.csv --apply
 //
+// Faste treningstider (ukentlige serier) fra regneark, se scripts/oppsett/mal-treningstider.csv.
+// --from og --to er perioden for rader som ikke har egne datoer. Datoer som har vært, hoppes over.
+//   node scripts/import-setup.mjs --project … --club hbk --trainings treningstider.csv --from 2026-10-19 --to 2027-03-24 --apply
+// Tider som er opptatt eller stengt, hoppes over og listes opp. Kjøres skriptet igjen, lages ikke det samme to ganger.
+//
 // Hent ut det klubben har nå, til en fil (f.eks. for å kopiere fra test til produksjon):
 //   node scripts/import-setup.mjs --project … --club hbk --export oppsett.json
 //
@@ -18,6 +23,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseCsv, parseSetupJson, normalizeField, normalizeTeam, planCollection, describePlan, toSetupJson } from './lib/setup.mjs';
+import { normalizeTrainingRow, planTrainings, describeTrainings, parseDate } from './lib/trainings.mjs';
 
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 
@@ -42,8 +48,9 @@ if (args.help) {
   process.exit(0);
 }
 for (const k of ['project', 'club']) if (!args[k]) fail(`Mangler --${k}. Bruk --help for eksempler.`);
-const sources = ['file', 'fields', 'teams', 'export'].filter((k) => args[k]);
-if (!sources.length) fail('Oppgi --file, --fields og/eller --teams, eller --export.');
+const sources = ['file', 'fields', 'teams', 'trainings', 'export'].filter((k) => args[k]);
+if (!sources.length) fail('Oppgi --file, --fields, --teams og/eller --trainings, eller --export.');
+for (const k of ['from', 'to']) if (args[k] && !parseDate(args[k])) fail(`--${k} må være en dato som 2026-10-19.`);
 if (args.export && sources.length > 1) fail('--export kan ikke kombineres med import.');
 if (args.file && (args.fields || args.teams)) fail('Bruk enten --file eller --fields/--teams, ikke begge.');
 
@@ -72,6 +79,7 @@ function read(path) {
 }
 let fieldRows = [];
 let teamRows = [];
+let trainingRows = [];
 try {
   if (args.file) {
     if (!/\.json$/i.test(args.file)) fail('--file må være en .json-fil. For regneark, bruk --fields og --teams med .csv-filer.');
@@ -79,6 +87,7 @@ try {
   }
   if (args.fields) fieldRows = parseCsv(read(args.fields));
   if (args.teams) teamRows = parseCsv(read(args.teams));
+  if (args.trainings) trainingRows = parseCsv(read(args.trainings));
 } catch (e) {
   fail(`Kunne ikke lese filen: ${e.message}`);
 }
@@ -90,13 +99,61 @@ console.log(`Klubb: ${where}\n`);
 if (fieldRows.length) console.log(describePlan('Baner', fieldPlan) + '\n');
 if (teamRows.length) console.log(describePlan('Lag', teamPlan) + '\n');
 
-const errors = [...fieldPlan, ...teamPlan].filter((p) => p.op === 'error').length;
+// Treningstidene kobles til baner og lag slik de blir etter importen over.
+const after = (existing, plan) => {
+  const map = new Map(existing.map((e) => [e.id, e.data]));
+  for (const p of plan) if (p.op === 'create' || p.op === 'update') map.set(p.id, { ...map.get(p.id), ...p.data });
+  return [...map].map(([id, data]) => ({ id, data }));
+};
+let trainingPlan = [];
+if (trainingRows.length) {
+  let lib;
+  try { lib = { ...require('./lib/shared/time.js'), ...require('./lib/shared/slots.js') }; } catch {
+    fail('Fant ikke functions/lib. Bygg først: npm run build --prefix functions');
+  }
+  const today = lib.osloDay(Date.now());
+  const ctx = { fields: after(existingFields, fieldPlan), teams: after(existingTeams, teamPlan), defaultFrom: parseDate(args.from ?? ''), defaultTo: parseDate(args.to ?? '') };
+  const rows = trainingRows.map((r) => normalizeTrainingRow(r, ctx));
+  // Først uten å se på databasen, for å vite hvilke luker og serier vi må slå opp.
+  const draft = planTrainings(rows, { slotOwner: new Map(), seriesDays: new Map(), closures: [] }, today, lib);
+  const slotIdsNeeded = [...new Set(draft.flatMap((p) => p.create.flatMap((c) => c.slotIds)))];
+  const seriesIds = [...new Set(draft.filter((p) => p.seriesId).map((p) => p.seriesId))];
+  const slotOwner = new Map();
+  const ownerIds = new Map();
+  for (let i = 0; i < slotIdsNeeded.length; i += 300) {
+    const snaps = await db.getAll(...slotIdsNeeded.slice(i, i + 300).map((id) => club.collection('slots').doc(id)));
+    for (const sn of snaps) if (sn.exists) ownerIds.set(sn.id, sn.get('bookingId'));
+  }
+  const titles = new Map();
+  const bookingIds = [...new Set(ownerIds.values())];
+  for (let i = 0; i < bookingIds.length; i += 300) {
+    const snaps = await db.getAll(...bookingIds.slice(i, i + 300).map((id) => club.collection('bookings').doc(id)));
+    for (const sn of snaps) if (sn.exists) titles.set(sn.id, `${sn.get('title')} ${lib.formatRange(sn.get('start'), sn.get('end'))}`);
+  }
+  for (const [slot, b] of ownerIds) slotOwner.set(slot, titles.get(b) ?? 'en annen booking');
+  const seriesDays = new Map();
+  for (let i = 0; i < seriesIds.length; i += 30) {
+    const snap = await club.collection('bookings').where('seriesId', 'in', seriesIds.slice(i, i + 30)).get();
+    for (const d of snap.docs) {
+      if (!['confirmed', 'pending'].includes(d.get('status'))) continue;
+      const set = seriesDays.get(d.get('seriesId')) ?? new Set();
+      set.add(d.get('day'));
+      seriesDays.set(d.get('seriesId'), set);
+    }
+  }
+  const closures = (await club.collection('closures').where('end', '>', Date.now()).get()).docs.map((d) => d.data());
+  trainingPlan = planTrainings(rows, { slotOwner, seriesDays, closures }, today, lib);
+  console.log(describeTrainings(trainingPlan) + '\n');
+}
+
+const errors = [...fieldPlan, ...teamPlan].filter((p) => p.op === 'error').length + trainingPlan.filter((p) => p.errors.length).length;
 const writes = [...fieldPlan.map((p) => ['fields', p]), ...teamPlan.map((p) => ['teams', p])].filter(([, p]) => p.op === 'create' || p.op === 'update');
 
 if (errors) fail(`${errors} rad(er) har feil. Ingenting er lagret. Rett filen og prøv igjen.`);
-if (!writes.length) { console.log('Alt er allerede som i filen. Ingenting å gjøre.'); process.exit(0); }
+const newBookings = trainingPlan.flatMap((p) => p.create);
+if (!writes.length && !newBookings.length) { console.log('Alt er allerede som i filen. Ingenting å gjøre.'); process.exit(0); }
 if (!args.apply) {
-  console.log(`Dette var en prøvekjøring. Ingenting er lagret. Kjør igjen med --apply for å lagre ${writes.length} endring(er).`);
+  console.log(`Dette var en prøvekjøring. Ingenting er lagret. Kjør igjen med --apply for å lagre ${writes.length} endring(er) i oppsettet og ${newBookings.length} bookinger.`);
   process.exit(0);
 }
 
@@ -109,7 +166,30 @@ for (let i = 0; i < writes.length; i += 400) {
   }
   await batch.commit();
 }
+// Bookinger og luker opprettes sammen. create() feiler hvis en luke er tatt i mellomtiden,
+// og da lagres ingenting av den bunken. Kjør skriptet igjen for å se hva som gjenstår.
+let saved = 0;
+const failed = [];
+let batch = db.batch();
+let inBatch = [];
+const flush = async () => {
+  if (!inBatch.length) return;
+  try { await batch.commit(); saved += inBatch.length; } catch (e) { failed.push(`${inBatch.length} bookinger (${inBatch[0].booking.title} m.fl.): ${e.message}`); }
+  batch = db.batch();
+  inBatch = [];
+};
+for (const c of newBookings) {
+  if (inBatch.reduce((n, x) => n + 1 + x.slotIds.length, 0) + 1 + c.slotIds.length > 450) await flush();
+  const ref = club.collection('bookings').doc();
+  const now = Date.now();
+  batch.create(ref, { ...c.booking, createdAt: now, updatedAt: now });
+  for (const id of c.slotIds) batch.create(club.collection('slots').doc(id), { bookingId: ref.id, start: c.booking.start });
+  inBatch.push(c);
+}
+await flush();
+
 const n = (plan, op) => plan.filter((p) => p.op === op).length;
-const summary = `Import fra fil: ${n(fieldPlan, 'create')} nye og ${n(fieldPlan, 'update')} endrede baner, ${n(teamPlan, 'create')} nye og ${n(teamPlan, 'update')} endrede lag.`;
+const summary = `Import fra fil: ${n(fieldPlan, 'create')} nye og ${n(fieldPlan, 'update')} endrede baner, ${n(teamPlan, 'create')} nye og ${n(teamPlan, 'update')} endrede lag${newBookings.length ? `, ${saved} bookinger fra treningstider` : ''}.`;
 await club.collection('log').add({ action: 'import', by: null, text: summary, at: Date.now() });
 console.log(`Lagret. ${summary}`);
+if (failed.length) fail(`Noen bookinger ble ikke lagret, fordi tiden ble tatt underveis:\n  ${failed.join('\n  ')}\nKjør skriptet igjen for å se hva som gjenstår.`);

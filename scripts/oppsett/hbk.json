@@ -308,6 +308,70 @@
       "matchParts": [0]
     },
     {
+      "id": "2020-mix",
+      "name": "2020 Mix",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j2019-j7",
+      "name": "J2019 (J7)",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g2018-g8",
+      "name": "G2018 (G8)",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g2017-g9",
+      "name": "G2017 (G9)",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j2016-2017",
+      "name": "J2016/2017",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g2016-g10",
+      "name": "G2016 (G10)",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g2015-g11",
+      "name": "G2015 (G11)",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "hbk-xtra-2015-2016",
+      "name": "HBK Xtra 2015/2016",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
       "id": "g13-1",
       "name": "G13-1",
       "group": "Ungdom",
@@ -388,6 +452,38 @@
       "matchParts": []
     },
     {
+      "id": "u13-14",
+      "name": "U13/14",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u15",
+      "name": "U15",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u16",
+      "name": "U16",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j15-17-hbk-ilh",
+      "name": "J15-17 (HBK/ILH)",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
       "id": "menn-senior-a",
       "name": "Menn Senior A",
       "group": "Voksen",
@@ -439,6 +535,110 @@
       "id": "trening",
       "name": "Trening",
       "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u21",
+      "name": "U21",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffu",
+      "name": "FFU",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hsk",
+      "name": "HSK",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ilh",
+      "name": "ILH",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "nuil",
+      "name": "NUIL",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hif",
+      "name": "HIF",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "tyristubben",
+      "name": "Tyristubben",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "team-ringerike",
+      "name": "Team Ringerike",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sonetrening",
+      "name": "Sonetrening",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "nff-buskerud",
+      "name": "NFF Buskerud",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "wang-toppidrett",
+      "name": "Wang Toppidrett",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ringerike-vgs",
+      "name": "Ringerike VGS",
+      "group": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffo",
+      "name": "FFO",
+      "group": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []

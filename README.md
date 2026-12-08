@@ -82,7 +82,7 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 3. Fyll inn GitHub-miljøene `test` og `prod` med variabler og hemmeligheter.
 4. Push til `main` publiserer til test. Produksjon publiseres manuelt eller med en tag `v*`.
 5. Opprett klubben: `node scripts/create-club.mjs --project <prod> --id hbk --name "Hønefoss BK" --admin <e-post>`.
-6. Legg inn baner og lag fra fil: `node scripts/import-setup.mjs --project <prod> --club hbk --file scripts/oppsett/hbk.json --apply`. Se `scripts/oppsett/LESMEG.md`.
+6. Legg inn baner og lag fra fil: `node scripts/import-setup.mjs --project <prod> --club hbk --file scripts/oppsett/hbk.json --apply`. Treningstider for sesongen legges inn med `--trainings`. Se `scripts/oppsett/LESMEG.md`.
 
 ## Lisens
 
