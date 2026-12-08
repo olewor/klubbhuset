@@ -28,7 +28,8 @@ i stedet for å taste dem inn under **Admin**.
 | Kolonne | Forklaring |
 |---|---|
 | Navn | Påkrevd. |
-| Gruppe | For eksempel Barn, Ungdom eller Voksen. Hver gruppe får sin farge i kalenderen. |
+| Gruppe | For eksempel Barn, Ungdom eller Voksen. Lagene sorteres etter gruppe. |
+| Fargegruppe | For eksempel 8–9 år eller A-lag. Gir laget farge i kalenderen. Tom: fargen til gruppen. |
 | Kalenderlenke | Lenken til «Abonner på kalender» for laget på fotball.no. |
 | Hold av (min) | Hvor lenge en hjemmekamp holder av banen. 15–360, standard 120. |
 | Før avspark (min) | Hvor lenge før avspark banen holdes av. 0–120, standard 30. |
@@ -64,3 +65,9 @@ finnes fra før, beholdes det som står der.
 - Ingenting slettes. Sett «I bruk»/«Aktiv» til nei for å ta noe ut av bruk.
 - Uten `--apply` vises bare hva som ville skjedd. Har én rad feil, lagres ingenting.
 - Importen skrives i klubbens endringslogg.
+
+**Farger i oppsettfilen (JSON)**
+
+`groupColors` setter klubbens farge per fargegruppe eller gruppe, for eksempel
+`{ "teams": { "A-lag": "morkgronn" }, "fields": { "Gress": "bla" } }`. Gyldige farger: gronn, bla, oransje,
+lilla, turkis, rosa, gul, gra, brun, marine, rod, lysbla, lysgronn, morkgronn, morkgra.

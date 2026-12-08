@@ -3,7 +3,7 @@
 //   npm run build --prefix functions
 //   FIRESTORE_EMULATOR_HOST=localhost:8080 node scripts/seed-emulator.mjs deg@eksempel.no
 import { createRequire } from 'node:module';
-import { hbkFields, hbkTeams } from '../web/preview/hbk-data.js';
+import { hbkFields, hbkTeams, hbkGroupColors } from '../web/preview/hbk-data.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -21,7 +21,7 @@ const c = 'hbk';
 
 await db.doc(`clubs/${c}`).set({
   name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: '', bookingMode: 'direct',
-  lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true, createdAt: Date.now(),
+  lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true, groupColors: hbkGroupColors, createdAt: Date.now(),
 });
 for (const f of hbkFields) await db.doc(`clubs/${c}/fields/${f.id}`).set(f.data);
 for (const t of hbkTeams) await db.doc(`clubs/${c}/teams/${t.id}`).set(t.data);

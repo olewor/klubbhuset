@@ -68,6 +68,11 @@ export interface Team {
   order: number;
   /** Gruppe i lister, f.eks. «Barn», «Ungdom» eller «Voksen». Tom = ingen gruppe. */
   group?: string;
+  /**
+   * Fargegruppe, f.eks. «8–9 år» eller «A-lag». Gir laget farge i kalenderen uten å endre sorteringen.
+   * Tom = laget får fargen til gruppen.
+   */
+  colorGroup?: string;
 }
 
 export interface Member {

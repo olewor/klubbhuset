@@ -8,6 +8,7 @@ import { BookingPanel } from '../components/BookingPanel';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { PageIntro } from '../components/PageIntro';
 import { TeamOptions, groupTeams } from '../components/TeamOptions';
+import { colorKey } from '@shared/colors';
 import { WeekMatrix, MonthGrid, type Row, type Chip } from '../components/RangeViews';
 import type { Booking } from '@shared/model';
 import { addDays, addMonths, atLocal, formatDayLong, formatDayShort, formatMonth, isoWeek, monthRange, osloDay, osloTime, weekStart } from '@shared/time';
@@ -19,7 +20,7 @@ const MODES: { id: Mode; label: string }[] = [{ id: 'dag', label: 'Dag' }, { id:
 const STEP_LABEL: Record<Mode, string> = { dag: 'dag', uke: 'uke', maned: 'måned' };
 
 export function CalendarPage() {
-  const { clubId, club, fields, member, teams, teamGroupColors, fieldGroupColors } = useClub();
+  const { clubId, club, fields, member, teams, teamGroupColors, fieldGroupColors, teamColor } = useClub();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -27,25 +28,33 @@ export function CalendarPage() {
   const day = params.get('dag') ?? today;
   const teamFilter = params.get('lag') ?? '';
   const prefKey = `klubbhuset.calendar.${clubId}`;
-  const pref = readPref(prefKey);
+  // Lagret valg leses bare én gang. Etterpå styrer adressen (visning, etter) alene.
+  const [pref] = useState(() => readPref(prefKey));
   const mode: Mode = asMode(params.get('visning')) ?? pref.mode ?? 'dag';
   const by: By = params.get('etter') === 'lag' ? 'lag' : params.get('etter') === 'bane' ? 'bane' : pref.by ?? 'bane';
   const [selected, setSelected] = useState<string | null>(null);
   const activeFields = fields.filter((f) => f.data.active);
   const activeTeams = teams.filter((t) => t.data.active);
   const favCount = activeFields.filter((f) => f.data.favorite).length;
-  const canFilter = favCount > 0 && favCount < activeFields.length;
+  const hasFav = favCount > 0 && favCount < activeFields.length;
   const viewKey = `klubbhuset.fieldView.${clubId}`;
-  const view: 'fav' | 'all' = !canFilter ? 'all'
-    : params.get('baner') === 'alle' ? 'all' : params.get('baner') === 'favoritter' ? 'fav'
-    : readView(viewKey);
+  const [storedView] = useState(() => readView(viewKey));
+  // Hvilke baner som vises: 'fav' (favorittene), 'all' (alle) eller id-en til én bane.
+  const view = useMemo<string>(() => {
+    const ok = (v: string | null) => v === 'all' || (v === 'fav' && hasFav) || (!!v && activeFields.some((f) => f.id === v));
+    const p = params.get('baner');
+    const fromUrl = p === 'alle' ? 'all' : p === 'favoritter' ? 'fav' : p;
+    if (ok(fromUrl)) return fromUrl!;
+    return ok(storedView) ? storedView! : hasFav ? 'fav' : 'all';
+  }, [params, activeFields, hasFav, storedView]);
+  const single = view !== 'all' && view !== 'fav' ? view : null;
   const update = (fn: (p: URLSearchParams) => void) => {
     const p = new URLSearchParams(params);
     fn(p);
     setParams(p, { replace: true });
   };
-  const setView = (v: 'fav' | 'all') => {
-    update((p) => p.set('baner', v === 'all' ? 'alle' : 'favoritter'));
+  const setView = (v: string) => {
+    update((p) => p.set('baner', v === 'all' ? 'alle' : v === 'fav' ? 'favoritter' : v));
     try { localStorage.setItem(viewKey, v); } catch { /* bare en bekvemmelighet */ }
   };
   const setPref = (m: Mode, b: By) => {
@@ -70,8 +79,9 @@ export function CalendarPage() {
   const favIds = useMemo(() => activeFields.filter((f) => f.data.favorite).map((f) => f.id), [activeFields]);
   const rangeFilter = useMemo(() => mode === 'dag' ? {}
     : teamFilter ? { teamId: teamFilter }
+    : by === 'bane' && single ? { fieldIds: [single] }
     : by === 'bane' && view === 'fav' ? { fieldIds: favIds } : {},
-  [mode, teamFilter, by, view, favIds]);
+  [mode, teamFilter, by, view, favIds, single]);
   const bookings = useRangeBookings(clubId, from, to, rangeFilter);
   const closures = useRangeClosures(clubId, from, to);
 
@@ -80,8 +90,19 @@ export function CalendarPage() {
     [bookings, teamFilter],
   );
   // Favorittvisning: favorittbanene, pluss andre baner der det valgte laget har noe.
-  const shownFields = useMemo(() => view === 'all' ? activeFields : activeFields.filter((f) =>
-    f.data.favorite || (teamFilter && shown.some((b) => b.data.fieldId === f.id))), [view, activeFields, teamFilter, shown]);
+  // Én bane: bare den.
+  const shownFields = useMemo(() => view === 'all' ? activeFields : single ? activeFields.filter((f) => f.id === single) : activeFields.filter((f) =>
+    f.data.favorite || (teamFilter && shown.some((b) => b.data.fieldId === f.id))), [view, single, activeFields, teamFilter, shown]);
+  // Banene gruppert som i oppsettet, til velgeren.
+  const fieldGroups = useMemo(() => {
+    const out: { group: string; fields: typeof activeFields }[] = [];
+    for (const f of activeFields) {
+      const g = f.data.group?.trim() ?? '';
+      const hit = out.find((x) => x.group === g);
+      if (hit) hit.fields.push(f); else out.push({ group: g, fields: [f] });
+    }
+    return out;
+  }, [activeFields]);
   const shownFieldIds = useMemo(() => new Set(shownFields.map((f) => f.id)), [shownFields]);
   const hiddenCount = useMemo(() => by === 'lag' ? 0
     : shown.filter((b) => !shownFieldIds.has(b.data.fieldId) && b.data.status !== 'cancelled' && b.data.status !== 'rejected').length,
@@ -110,11 +131,11 @@ export function CalendarPage() {
     const used = new Set(shown.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending').map((b) => b.data.teamId || NO_TEAM));
     const rows: Row[] = [];
     for (const g of groupTeams(activeTeams)) {
-      for (const t of g.teams) if (used.has(t.id) || t.id === teamFilter) rows.push({ id: t.id, label: t.data.name, group: g.group || 'Lag', color: teamGroupColors.get(g.group) });
+      for (const t of g.teams) if (used.has(t.id) || t.id === teamFilter) rows.push({ id: t.id, label: t.data.name, group: g.group || 'Lag', color: teamColor(t.id) });
     }
     if (used.has(NO_TEAM)) rows.push({ id: NO_TEAM, label: 'Uten lag', group: 'Annet' });
     return rows;
-  }, [shown, activeTeams, teamFilter, teamGroupColors]);
+  }, [shown, activeTeams, teamFilter, teamColor]);
   // Baner gruppert etter banegruppe (Kunstgress, Gress …), ellers i vanlig rekkefølge.
   const fieldRows = useMemo<Row[]>(() => {
     const order = [...fieldGroupColors.keys()];
@@ -123,12 +144,13 @@ export function CalendarPage() {
       .sort((a, b) => rank(a.data.group) - rank(b.data.group))
       .map((f) => {
         const g = f.data.group?.trim();
-        return { id: f.id, label: f.data.name, group: order.length ? g || 'Andre' : undefined, color: g ? fieldGroupColors.get(g) : undefined };
+        const c = g ? fieldGroupColors.get(g) : undefined;
+        return { id: f.id, label: f.data.name, group: order.length ? g || 'Andre' : undefined, color: c, groupColor: c };
       });
   }, [shownFields, fieldGroupColors]);
   // Fargeforklaring: gruppene som faktisk vises.
   const legendTeams = useMemo(() => {
-    const used = new Set(shown.map((b) => b.data.teamId && teams.find((t) => t.id === b.data.teamId)?.data.group?.trim()).filter(Boolean));
+    const used = new Set(shown.map((b) => { const t = b.data.teamId && teams.find((x) => x.id === b.data.teamId); return t ? colorKey(t.data) : ''; }).filter(Boolean));
     return [...teamGroupColors].filter(([g]) => used.has(g));
   }, [shown, teams, teamGroupColors]);
   const legendFields = useMemo(() => [...fieldGroupColors].filter(([g]) => shownFields.some((f) => f.data.group?.trim() === g)), [shownFields, fieldGroupColors]);
@@ -210,11 +232,11 @@ export function CalendarPage() {
   );
   else if (by === 'bane') body = (
     <WeekMatrix days={days} rows={fieldRows} bookings={inView} closures={closures} rowOf={(b) => b.fieldId} chipOf={fieldChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." />
+      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." hours={[startHour, endHour]} />
   );
   else body = (
     <WeekMatrix days={days} rows={teamRows} bookings={shown} rowOf={(b) => b.teamId || NO_TEAM} chipOf={teamChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay}
+      selectedId={selected} onSelect={setSelected} onDay={openDay} hours={teamFilter ? [startHour, endHour] : undefined}
       emptyText={mode === 'dag' ? 'Ingen lag har trening eller kamp denne dagen.' : 'Ingen lag har trening eller kamp denne uken.'} />
   );
 
@@ -224,7 +246,7 @@ export function CalendarPage() {
     <ClubLayout>
       <PageIntro id="kalender">
         <p>Banekalenderen viser bookinger og kamper. Velg om du vil se én <strong>dag</strong>, en <strong>uke</strong> eller en <strong>måned</strong>, og om oversikten skal fordeles på <strong>baner</strong> eller på <strong>lag</strong>. Bytt periode med pilene eller datoen, og trykk på en dag i uke- eller månedsvisningen for å se den dagen i detalj.</p>
-        <p>Fargene viser gruppen: bookingene har fargen til lagets gruppe (for eksempel Barn, Ungdom, Voksen), og banene har en stripe i fargen til banegruppen. Med «Favoritter» ser du bare de mest brukte banene. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
+        <p>Fargene viser lagets fargegruppe (for eksempel aldersgruppe eller A-lag), og banene har en stripe i fargen til banegruppen. I uke etter bane, og etter lag når du har valgt ett lag, står øktene på riktig klokkeslett. Under «Baner» velger du favorittene, alle baner eller én bane av gangen. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
       </PageIntro>
       <div className="cal-controls">
         <div className="segmented" role="group" aria-label="Periode">
@@ -252,11 +274,19 @@ export function CalendarPage() {
               <TeamOptions teams={activeTeams} />
             </select>
           </label>
-          {canFilter && by === 'bane' && (
-            <div className="segmented" role="group" aria-label="Hvilke baner som vises" style={{ width: 'auto' }}>
-              <button type="button" aria-pressed={view === 'fav'} onClick={() => setView('fav')}>★ Favoritter</button>
-              <button type="button" aria-pressed={view === 'all'} onClick={() => setView('all')}>Alle baner ({activeFields.length})</button>
-            </div>
+          {by === 'bane' && (
+            <label className="row small muted" style={{ gap: 8 }}>
+              Baner
+              <select aria-label="Hvilke baner som vises" value={view} onChange={(e) => setView(e.target.value)} style={{ width: "auto" }}>
+                {hasFav && <option value="fav">★ Favoritter ({favCount})</option>}
+                <option value="all">Alle baner ({activeFields.length})</option>
+                {fieldGroups.map((g) => (
+                  <optgroup key={g.group || '-'} label={g.group ? `Én bane – ${g.group}` : 'Én bane'}>
+                    {g.fields.map((f) => <option key={f.id} value={f.id}>{f.data.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
           )}
           {member && (
             <Link className="btn primary" to={`/c/${clubId}/book?day=${day}`}><Icon.plus />Ny booking</Link>
@@ -283,7 +313,7 @@ export function CalendarPage() {
       <div className={`cal-layout${showAside ? '' : ' wide'}`}>
         <div className="cal-main">
           {body}
-          {view === 'fav' && hiddenCount > 0 && (
+          {view !== 'all' && hiddenCount > 0 && (
             <p className="hidden-hint">
               {hiddenCount === 1 ? '1 booking' : `${hiddenCount} bookinger`} på andre baner {mode === 'dag' ? 'denne dagen' : mode === 'uke' ? 'denne uken' : 'i perioden'}.{' '}
               <button type="button" onClick={() => setView('all')}>Vis alle baner</button>
@@ -332,8 +362,8 @@ function readPref(key: string): { mode?: Mode; by?: By } {
   } catch { return {}; }
 }
 
-function readView(key: string): 'fav' | 'all' {
-  try { return localStorage.getItem(key) === 'all' ? 'all' : 'fav'; } catch { return 'fav'; }
+function readView(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
 function atHour(day: string, hour: number) {

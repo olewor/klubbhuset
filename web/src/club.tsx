@@ -3,7 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
 import type { Club, Field, Member, Team } from '@shared/model';
-import { assignGroupColors, groupsInOrder, type GroupColor } from '@shared/colors';
+import { assignGroupColors, colorKey, groupsInOrder, type GroupColor } from '@shared/colors';
 
 export interface WithId<T> {
   id: string;
@@ -23,7 +23,7 @@ interface ClubState {
   myTeams: WithId<Team>[];
   fieldById: Map<string, Field>;
   teamById: Map<string, Team>;
-  /** Farge per lag-gruppe og per banegruppe (klubbens valg, ellers automatisk) */
+  /** Farge per fargegruppe for lag (eller gruppe når laget ikke har fargegruppe), og per banegruppe */
   teamGroupColors: Map<string, GroupColor>;
   fieldGroupColors: Map<string, GroupColor>;
   /** Fargen til lagets gruppe, eller undefined når laget ikke har gruppe */
@@ -97,7 +97,7 @@ export function ClubProvider({ clubId, children }: { clubId: string; children: R
       teamById,
       teamGroupColors,
       fieldGroupColors,
-      teamColor: (id) => { const g = id ? teamById.get(id)?.group?.trim() : undefined; return g ? teamGroupColors.get(g) : undefined; },
+      teamColor: (id) => { const t = id ? teamById.get(id) : undefined; const k = t ? colorKey(t) : ''; return k ? teamGroupColors.get(k) : undefined; },
       fieldColor: (id) => { const g = id ? fieldById.get(id)?.group?.trim() : undefined; return g ? fieldGroupColors.get(g) : undefined; },
     };
   }, [clubId, club, fields, teams, member, loaded, notFound, memberLoaded, authLoading]);

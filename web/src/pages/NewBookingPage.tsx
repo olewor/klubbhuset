@@ -11,6 +11,7 @@ import { api, OccurrenceResult } from '../api';
 import { errorText } from '../firebase';
 import { addDays, atLocal, formatDayShort, osloDay, parseDay, formatRange, dayStart } from '@shared/time';
 import { normalizeParts, overlaps, partsLabelLower, partsOverlap, SLOT_MS } from '@shared/slots';
+import type { PartCount } from '@shared/model';
 
 function timeOptions() {
   const out: string[] = [];
@@ -40,7 +41,7 @@ export function NewBookingPage() {
   const [to, setTo] = useState(params.get('to') || '18:30');
   const [fieldId, setFieldId] = useState(params.get('field') || favFields[0]?.id || activeFields[0]?.id || '');
   const field = fieldById.get(fieldId);
-  const [parts, setParts] = useState<number[]>(() => {
+  const [rawParts, setParts] = useState<number[]>(() => {
     const p = params.get('parts');
     return p ? p.split(',').map(Number).filter((n) => Number.isInteger(n)) : [];
   });
@@ -58,18 +59,9 @@ export function NewBookingPage() {
   useEffect(() => {
     if (!teamId && defaultTeam && !isAdmin) setTeamId(defaultTeam);
   }, [defaultTeam, teamId, isAdmin]);
-  // Når banen byttes, behold valget bare hvis det fortsatt er gyldig.
-  useEffect(() => {
-    if (!field) return;
-    setParts((p) => {
-      try {
-        const n = p.length ? normalizeParts(field.parts, p) : field.parts === 4 ? [0, 2] : [0];
-        return n;
-      } catch {
-        return field.parts === 4 ? [0, 2] : [0];
-      }
-    });
-  }, [fieldId, field]);
+  // Når banen byttes, behold valget bare hvis det fortsatt er gyldig. Regnes ut med en gang,
+  // så en bane med færre deler aldri får et valg den ikke har (f.eks. kvart B nedre på en todelt bane).
+  const parts = useMemo(() => validParts(field?.parts, rawParts), [field?.parts, rawParts]);
 
   const bookings = useDayBookings(clubId, day);
   const closures = useDayClosures(clubId, day);
@@ -282,4 +274,11 @@ export function NewBookingPage() {
       </div>
     </ClubLayout>
   );
+}
+
+function validParts(count: PartCount | undefined, p: number[]): number[] {
+  if (!count) return p;
+  const fallback = count === 4 ? [0, 2] : [0];
+  if (!p.length) return fallback;
+  try { return normalizeParts(count, p); } catch { return fallback; }
 }

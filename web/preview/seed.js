@@ -3,13 +3,13 @@ import { slotIds, overlaps, partsOverlap } from '@shared/slots';
 import { parseCsv } from '../../scripts/lib/setup.mjs';
 import { normalizeTrainingRow, planTrainings } from '../../scripts/lib/trainings.mjs';
 import trainingsCsv from '../../scripts/oppsett/hbk-treningstider-vinter.csv?raw';
-import { hbkFields, hbkTeams } from './hbk-data.js';
+import { hbkFields, hbkTeams, hbkGroupColors } from './hbk-data.js';
 
 export function seed() {
   const c = 'clubs/hbk';
   const today = osloDay(Date.now());
   const s = {};
-  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: import.meta.env.BASE_URL + 'demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 8, dayEndHour: 23, reminders: true,
+  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: import.meta.env.BASE_URL + 'demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 8, dayEndHour: 23, reminders: true, groupColors: hbkGroupColors,
     dugnadTemplates: [
       { id: 'herrer', name: 'Kamp herrer A-lag', teamId: 'menn-senior-a', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 4 }, { label: 'Kiosk', count: 4 }, { label: 'Vakt', count: 6 }, { label: 'Parkering', count: 2 }] },
       { id: 'damer', name: 'Kamp damer A-lag', teamId: 'kvinner-senior-a', arriveMinutes: 75, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 2 }, { label: 'Kiosk', count: 3 }, { label: 'Vakt', count: 3 }] },
@@ -71,7 +71,7 @@ export function seed() {
     { id: 'dugnad', kind: 'dates', title: 'Lagets egne dugnader', visibility: 'public', pos: 1, dates: [
       { day: addDays(today, -20), from: '10:00', to: '14:00', title: 'Loppemarked', place: 'Klubbhuset' },
       { day: addDays(today, 11), from: '09:00', to: '12:00', title: 'Rydding og snømåking rundt banen', place: 'Aka Arena' },
-      { day: addDays(today, 40), from: '08:00', to: '18:00', title: 'Vaktliste vintercup', place: 'Schionghallen', note: '2 vakter per familie' },
+      { day: addDays(today, 40), from: '08:00', to: '18:00', title: 'Vaktliste vintercup', place: 'Kunstgresshallen', note: '2 vakter per familie' },
     ] },
     { id: 'mote', kind: 'dates', title: 'Foreldremøter og arrangementer', visibility: 'public', pos: 2, dates: [
       { day: addDays(today, 9), from: '19:00', to: '20:00', title: 'Foreldremøte før vintersesongen', place: 'Klubbhus - liten sal' },
@@ -93,7 +93,7 @@ export function seed() {
   s[`${c}/log/l1`] = { at: Date.now() - 3600e3, action: 'create', text: 'Kari Nordmann importerte vinterplanen: 105 faste treningstider' };
   s[`${c}/log/l2`] = { at: Date.now() - 7200e3, action: 'sync', text: 'Kamper fra fotball.no: 0 nye, 2 endret, 0 fjernet, 1 konflikter.' };
   s['users/demo-admin/notifications/n1'] = { title: 'Kamp kolliderer med booking', body: 'Hønefoss J16 – Hokksund er lagt på Aka Arena. G12-1 (halv a 15:30–17:00) må flyttes.', clubId: 'hbk', createdAt: Date.now() - 5 * 3600e3, read: false };
-  s['users/demo-admin/notifications/n2'] = { title: 'Endring i kampoppsettet', body: 'Hønefoss G12 – Ringerike: flyttet til lørdag 12:00–14:00, Kunstgress - HBK Banen', clubId: 'hbk', createdAt: Date.now() - 26 * 3600e3, read: true };
-  s['users/u2/notifications/n1'] = { title: 'Venter på godkjenning', body: 'J17-1 på Kunstgress - HBK Banen, halv a fredag 18:30–20:00. Du får beskjed når baneansvarlig har svart.', clubId: 'hbk', createdAt: Date.now() - 2 * 3600e3, read: false };
+  s['users/demo-admin/notifications/n2'] = { title: 'Endring i kampoppsettet', body: 'Hønefoss G12 – Ringerike: flyttet til lørdag 12:00–14:00, HBK-banen', clubId: 'hbk', createdAt: Date.now() - 26 * 3600e3, read: true };
+  s['users/u2/notifications/n1'] = { title: 'Venter på godkjenning', body: 'J17-1 på HBK-banen, halv a fredag 18:30–20:00. Du får beskjed når baneansvarlig har svart.', clubId: 'hbk', createdAt: Date.now() - 2 * 3600e3, read: false };
   return s;
 }

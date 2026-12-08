@@ -325,21 +325,21 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
 // ---------------- Lag ----------------
 
 function Teams() {
-  const { clubId, teams } = useClub();
+  const { clubId, teams, teamColor } = useClub();
   const [edit, setEdit] = useState<WithId<Team> | null>(null);
   return (
     <div className="cal-layout">
       <div className="cal-main card">
-        <div className="spread"><h2>Lag</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', group: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: teams.length + 1 } })}>+ Nytt lag</button></div>
+        <div className="spread"><h2>Lag</h2><button className="small primary" onClick={() => setEdit({ id: '', data: { name: '', group: '', colorGroup: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: teams.length + 1 } })}>+ Nytt lag</button></div>
         {groupTeams(teams).map((g) => (
           <div key={g.group || '-'} className="stack" style={{ gap: 4 }}>
             {g.group && <h3 style={{ margin: '8px 0 0', fontSize: 15 }}>{g.group} <span className="muted" style={{ fontWeight: 400 }}>({g.teams.length})</span></h3>}
             <ul className="list">
               {g.teams.map((t) => (
                 <li key={t.id} className="spread">
-                  <div className="grow stack" style={{ gap: 0 }}>
+                  <div className="grow stack team-row" style={{ gap: 0, ...colorVars(teamColor(t.id)) }}>
                     <strong>{t.data.name}{!t.data.active && <span className="muted"> (ikke aktivt)</span>}</strong>
-                    <span className="small muted">{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
+                    <span className="small muted">{t.data.colorGroup ? `${t.data.colorGroup} · ` : ''}{t.data.icalUrl ? 'Kamper hentes fra fotball.no' : 'Ingen kampkalender'} · kamp holder av {t.data.matchBlockMinutes} min</span>
                   </div>
                   <button className="small" onClick={() => setEdit(t)}>Endre</button>
                 </li>
@@ -356,11 +356,12 @@ function Teams() {
 function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>; onDone: () => void }) {
   const { teams } = useClub();
   const groups = [...new Set(['Barn', 'Ungdom', 'Voksen', ...teams.map((x) => x.data.group?.trim() ?? '').filter(Boolean)])];
+  const colorGroups = [...new Set(teams.map((x) => x.data.colorGroup?.trim() ?? '').filter(Boolean))];
   const { busy, run } = useRun();
   const [t, setT] = useState(item.data);
   const mp = (t.matchParts ?? []).join(',');
   const save = () => run(async () => {
-    const data: Team = { ...t, name: t.name.trim(), group: (t.group ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const data: Team = { ...t, name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
     const id = item.id || (await freeId(`clubs/${clubId}/teams`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'teams', id), data);
     onDone();
@@ -375,6 +376,11 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
           <datalist id="team-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist>
         </label>
       </div>
+      <label className="field">Fargegruppe
+        <input list="team-color-groups" value={t.colorGroup ?? ''} onChange={(e) => setT({ ...t, colorGroup: e.target.value })} placeholder="For eksempel 8–9 år eller A-lag" />
+        <datalist id="team-color-groups">{colorGroups.map((g) => <option key={g} value={g} />)}</datalist>
+        <span className="small muted">Gir laget farge i kalenderen. Tom: laget får fargen til gruppen. Fargen velges under Innstillinger.</span>
+      </label>
       <label className="field">Kalenderlenke fra fotball.no
         <input value={t.icalUrl ?? ''} onChange={(e) => setT({ ...t, icalUrl: e.target.value })} placeholder="webcal://… eller https://…" />
         <span className="muted" style={{ fontWeight: 400 }}>Finn laget på fotball.no, åpne kamper og kopier lenken til «Abonner på kalender».</span>
@@ -607,6 +613,7 @@ function GroupColors() {
       <h2>Farger på grupper</h2>
       <p className="small muted" style={{ margin: 0 }}>Hver gruppe av lag og baner får en farge i kalenderen og på lagsidene. Grupper uten valg får en farge automatisk. Trykk på valgt farge igjen for å gå tilbake til automatisk.</p>
       {section('teams', 'Lag', teamGroupColors, 'Ingen lag har gruppe ennå. Sett gruppe under Lag.')}
+      <p className="small muted" style={{ margin: 0 }}>Lag får fargen til fargegruppen sin (for eksempel «8–9 år»), eller til gruppen når de ikke har fargegruppe. Fargegruppe settes på hvert lag under Lag.</p>
       {section('fields', 'Baner', fieldGroupColors, 'Ingen baner har gruppe ennå. Sett gruppe under Baner.')}
     </div>
   );

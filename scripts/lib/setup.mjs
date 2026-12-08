@@ -17,6 +17,7 @@ const TEAM_KEYS = {
   id: 'id',
   navn: 'name', name: 'name', lag: 'name',
   gruppe: 'group', group: 'group',
+  fargegruppe: 'colorGroup', colorgroup: 'colorGroup', farge: 'colorGroup',
   kalenderlenke: 'icalUrl', icalurl: 'icalUrl', ical: 'icalUrl',
   holdav: 'matchBlockMinutes', holdavmin: 'matchBlockMinutes', holdavminutter: 'matchBlockMinutes', matchblockminutes: 'matchBlockMinutes', kamplengde: 'matchBlockMinutes',
   foravspark: 'warmupMinutes', foravsparkmin: 'warmupMinutes', foravsparkminutter: 'warmupMinutes', warmupminutes: 'warmupMinutes', oppvarming: 'warmupMinutes',
@@ -143,6 +144,7 @@ export function normalizeTeam(row) {
   if (out.name !== undefined) v.name = String(out.name).trim();
   if (!v.name) errors.push('mangler navn');
   if (out.group !== undefined) v.group = String(out.group).trim();
+  if (out.colorGroup !== undefined) v.colorGroup = String(out.colorGroup).trim();
   if (out.icalUrl !== undefined) {
     v.icalUrl = String(out.icalUrl).trim();
     if (v.icalUrl && !/^(https?|webcal):\/\//i.test(v.icalUrl)) errors.push(`kalenderlenken må starte med https:// eller webcal://, ikke «${v.icalUrl}»`);
@@ -156,7 +158,7 @@ export function normalizeTeam(row) {
 }
 
 const FIELD_DEFAULTS = { group: '', matchNames: [], active: true, favorite: false };
-const TEAM_DEFAULTS = { group: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true };
+const TEAM_DEFAULTS = { group: '', colorGroup: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true };
 
 const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -221,16 +223,49 @@ export function parseSetupJson(text) {
     if (!Array.isArray(a)) throw new Error(`«${what}» må være en liste`);
     return a.map((x, i) => ({ ...x, _line: `${what}[${i}]` }));
   };
-  return { fields: rows(j.fields, 'fields'), teams: rows(j.teams, 'teams') };
+  return { fields: rows(j.fields, 'fields'), teams: rows(j.teams, 'teams'), groupColors: groupColorsOf(j.groupColors) };
+}
+
+/** «groupColors» i oppsettfilen: { teams: { 'A-lag': 'morkgronn' }, fields: { … } }. Gir null når den mangler. */
+function groupColorsOf(g) {
+  if (g === undefined) return null;
+  if (!g || typeof g !== 'object' || Array.isArray(g)) throw new Error('«groupColors» må være et objekt med «teams» og/eller «fields»');
+  const out = {};
+  for (const [k, v] of Object.entries(g)) {
+    if (k !== 'teams' && k !== 'fields') throw new Error(`ukjent nøkkel «${k}» i «groupColors» (bruk «teams» og «fields»)`);
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`«groupColors.${k}» må være et objekt`);
+    for (const [name, color] of Object.entries(v)) if (typeof color !== 'string') throw new Error(`fargen for «${name}» må være tekst`);
+    out[k] = { ...v };
+  }
+  return out;
+}
+
+/**
+ * Hva som endres i klubbens gruppefarger. Valg i filen legges oppå det klubben har fra før.
+ * paletteKeys: gyldige fargenøkler. Gir { next, changes, errors }.
+ */
+export function planGroupColors(current, wanted, paletteKeys) {
+  const next = { teams: { ...(current?.teams ?? {}) }, fields: { ...(current?.fields ?? {}) } };
+  const changes = [];
+  const errors = [];
+  for (const kind of ['teams', 'fields']) {
+    for (const [name, color] of Object.entries(wanted?.[kind] ?? {})) {
+      if (!paletteKeys.includes(color)) { errors.push(`ukjent farge «${color}» for «${name}». Gyldige: ${paletteKeys.join(', ')}`); continue; }
+      if (next[kind][name] !== color) changes.push(`${kind === 'teams' ? 'Lag' : 'Baner'}: ${name} → ${color}`);
+      next[kind][name] = color;
+    }
+  }
+  return { next, changes, errors };
 }
 
 /** Gjør om det som finnes i klubben til samme format som en oppsettfil (til --export). */
-export function toSetupJson(fields, teams) {
+export function toSetupJson(fields, teams, groupColors) {
   const sorted = (a) => [...a].sort((x, y) => (x.data.order ?? 0) - (y.data.order ?? 0) || x.data.name.localeCompare(y.data.name, 'nb'));
   return {
+    ...(groupColors ? { groupColors } : {}),
     fields: sorted(fields).map(({ id, data: d }) => ({ id, name: d.name, group: d.group ?? '', parts: d.parts, matchNames: d.matchNames ?? [], favorite: !!d.favorite, active: d.active !== false })),
     teams: sorted(teams).map(({ id, data: d }) => ({
-      id, name: d.name, group: d.group ?? '', icalUrl: d.icalUrl ?? '', matchBlockMinutes: d.matchBlockMinutes, warmupMinutes: d.warmupMinutes, matchParts: d.matchParts ?? [], active: d.active !== false,
+      id, name: d.name, group: d.group ?? '', colorGroup: d.colorGroup ?? '', icalUrl: d.icalUrl ?? '', matchBlockMinutes: d.matchBlockMinutes, warmupMinutes: d.warmupMinutes, matchParts: d.matchParts ?? [], active: d.active !== false,
     })),
   };
 }

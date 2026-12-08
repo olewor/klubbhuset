@@ -81,7 +81,8 @@ service cloud.firestore {
           && request.resource.data.warmupMinutes is int
           && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
           && request.resource.data.active is bool
-          && (!('group' in request.resource.data) || request.resource.data.group is string);
+          && (!('group' in request.resource.data) || request.resource.data.group is string)
+          && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string);
         allow delete: if false;
       }
 

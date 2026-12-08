@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, parseSetupJson, normalizeField, normalizeTeam, planCollection, toSetupJson, slug } from './setup.mjs';
+import { parseCsv, parseSetupJson, normalizeField, normalizeTeam, planCollection, toSetupJson, slug, planGroupColors } from './setup.mjs';
 
 const file = (p) => readFileSync(new URL(`../oppsett/${p}`, import.meta.url), 'utf8');
 
@@ -35,15 +35,15 @@ test('malene kan leses uten feil', () => {
   assert.deepEqual(t[2].value.matchParts, []);
 });
 
-test('HBK-oppsettet er gyldig og gir 23 baner og 60 lag', () => {
+test('HBK-oppsettet er gyldig og gir 26 baner og 60 lag', () => {
   const s = parseSetupJson(file('hbk.json'));
   const fp = planCollection('field', [], s.fields.map(normalizeField));
   const tp = planCollection('team', [], s.teams.map(normalizeTeam));
-  assert.equal(fp.filter((p) => p.op === 'create').length, 23);
+  assert.equal(fp.filter((p) => p.op === 'create').length, 26);
   assert.equal(tp.filter((p) => p.op === 'create').length, 60);
   assert.equal(fp[0].id, 'aka-arena');
   assert.equal(fp[0].data.order, 1);
-  assert.equal(fp[22].data.order, 23);
+  assert.equal(fp[25].data.order, 26);
   assert.equal(fp.filter((p) => p.data.favorite).length, 4);
 });
 
@@ -108,7 +108,7 @@ test('lag: standardverdier og oppdatering av kalenderlenke', () => {
     normalizeTeam({ _line: 3, navn: 'G8', gruppe: 'Barn' }),
   ]);
   assert.deepEqual(p[0].data, { icalUrl: 'webcal://www.fotball.no/abc' });
-  assert.deepEqual(p[1].data, { group: 'Barn', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, name: 'G8', order: 2 });
+  assert.deepEqual(p[1].data, { group: 'Barn', colorGroup: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, name: 'G8', order: 2 });
 });
 
 test('eksport kan importeres igjen uten endringer', () => {
@@ -117,4 +117,22 @@ test('eksport kan importeres igjen uten endringer', () => {
   const back = parseSetupJson(JSON.stringify(out));
   assert.ok(planCollection('field', existing, back.fields.map(normalizeField)).every((p) => p.op === 'same'));
   assert.ok(planCollection('team', teams, back.teams.map(normalizeTeam)).every((p) => p.op === 'same'));
+});
+
+test('gruppefarger i oppsettfilen leses og legges oppå klubbens', () => {
+  const s = parseSetupJson(JSON.stringify({ groupColors: { teams: { 'A-lag': 'morkgronn', Barn: 'rod' } } }));
+  const plan = planGroupColors({ teams: { Barn: 'rod', Voksen: 'bla' } }, s.groupColors, ['rod', 'bla', 'morkgronn']);
+  assert.deepEqual(plan.next, { teams: { Barn: 'rod', Voksen: 'bla', 'A-lag': 'morkgronn' }, fields: {} });
+  assert.deepEqual(plan.changes, ['Lag: A-lag → morkgronn']);
+  assert.match(planGroupColors({}, { fields: { Gress: 'lilla' } }, ['rod']).errors[0], /ukjent farge «lilla»/);
+  assert.equal(parseSetupJson('{"fields": []}').groupColors, null);
+  assert.throws(() => parseSetupJson('{"groupColors": {"lag": {}}}'), /ukjent nøkkel «lag»/);
+});
+
+test('HBK-lagene har fargegruppe og farge', () => {
+  const s = parseSetupJson(file('hbk.json'));
+  const teams = s.teams.map(normalizeTeam).map((r) => r.value);
+  assert.ok(teams.every((t) => t.colorGroup));
+  const used = new Set(teams.map((t) => t.colorGroup));
+  assert.deepEqual([...used].filter((g) => !s.groupColors.teams[g]), []);
 });

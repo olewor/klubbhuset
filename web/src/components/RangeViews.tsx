@@ -10,8 +10,10 @@ export interface Row {
   label: string;
   /** Overskrift for en gruppe rader, vises over første rad i gruppen */
   group?: string;
-  /** Gruppens farge, vises som stripe ved raden og overskriften */
+  /** Radens farge, vises som stripe ved raden */
   color?: GroupColor;
+  /** Fargen på gruppeoverskriften (f.eks. banegruppen) */
+  groupColor?: GroupColor;
 }
 
 export interface Chip {
@@ -24,10 +26,10 @@ const chipClass = (b: Booking) =>
 
 const visible = (b: Booking) => b.status === 'confirmed' || b.status === 'pending';
 
-function ChipButton({ b, chip, selected, onSelect, compact }: { b: WithId<Booking>; chip: Chip; selected: boolean; onSelect?: (id: string) => void; compact?: boolean }) {
+function ChipButton({ b, chip, selected, onSelect, compact, timed }: { b: WithId<Booking>; chip: Chip; selected: boolean; onSelect?: (id: string) => void; compact?: boolean; timed?: React.CSSProperties }) {
   const tc = useClub().teamColor(b.data.teamId);
   return (
-    <button type="button" className={`chip ${chipClass(b.data)}${tc ? ' grp' : ''}${selected ? ' selected' : ''}`} style={colorVars(tc)} onClick={() => onSelect?.(b.id)}
+    <button type="button" className={`chip ${chipClass(b.data)}${tc ? ' grp' : ''}${selected ? ' selected' : ''}${timed ? ' timed' : ''}`} style={{ ...colorVars(tc), ...timed }} onClick={() => onSelect?.(b.id)}
       aria-label={`${chip.main}${chip.sub ? `, ${chip.sub}` : ''}, ${formatRange(b.data.start, b.data.end)}${b.data.status === 'pending' ? ', venter på godkjenning' : ''}`}>
       <span className="chip-time">{compact ? formatRange(b.data.start, b.data.end).split('–')[0] : formatRange(b.data.start, b.data.end)}</span>
       <span className="chip-text"><strong>{chip.main}</strong>{chip.sub && !compact && <span>{chip.sub}</span>}</span>
@@ -35,8 +37,31 @@ function ChipButton({ b, chip, selected, onSelect, compact }: { b: WithId<Bookin
   );
 }
 
-/** Rader (baner eller lag) mot dager. Brukes for uke, og for dag sett etter lag. */
-export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText }: {
+const HOUR_PX = 30;
+
+/** Plasserer bookinger som overlapper i tid, side om side: gir kolonne og antall kolonner per booking. */
+export function lanes<T extends { start: number; end: number }>(items: T[]): Map<T, { lane: number; of: number }> {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out = new Map<T, { lane: number; of: number }>();
+  let cluster: T[] = [];
+  let laneEnds: number[] = [];
+  let clusterEnd = -Infinity;
+  const flush = () => { for (const x of cluster) out.get(x)!.of = laneEnds.length; cluster = []; laneEnds = []; };
+  for (const x of sorted) {
+    if (x.start >= clusterEnd) { flush(); clusterEnd = -Infinity; }
+    let lane = laneEnds.findIndex((e) => e <= x.start);
+    if (lane < 0) { lane = laneEnds.length; laneEnds.push(x.end); } else laneEnds[lane] = x.end;
+    out.set(x, { lane, of: 1 });
+    cluster.push(x);
+    clusterEnd = Math.max(clusterEnd, x.end);
+  }
+  flush();
+  return out;
+}
+
+/** Rader (baner eller lag) mot dager. Brukes for uke, og for dag sett etter lag.
+ * Med «hours» plasseres bookingene etter klokkeslett i hver rute, som i dagsvisningen. */
+export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText, hours }: {
   days: string[];
   rows: Row[];
   bookings: WithId<Booking>[];
@@ -47,6 +72,8 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   onSelect?: (id: string) => void;
   onDay?: (day: string) => void;
   emptyText: string;
+  /** Tidsrommet som vises (hele timer), f.eks. [8, 23]. Uten: bookingene listes etter hverandre. */
+  hours?: [number, number];
 }) {
   const today = osloDay(Date.now());
   const cells = new Map<string, WithId<Booking>[]>();
@@ -60,9 +87,20 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   for (const l of cells.values()) l.sort((a, b) => a.data.start - b.data.start);
   if (!rows.length) return <div className="card"><p className="muted" style={{ margin: 0 }}>{emptyText}</p></div>;
   const single = days.length === 1;
+  // Vis bare timene som er i bruk i perioden (minst tre timer). Uten bookinger: klubbens tidsrom.
+  let range: [number, number] | null = null;
+  if (hours) {
+    let lo = 24, hi = 0;
+    for (const l of cells.values()) for (const b of l) {
+      const ds = dayStart(b.data.day);
+      lo = Math.min(lo, Math.floor((b.data.start - ds) / 3600e3));
+      hi = Math.max(hi, Math.ceil((b.data.end - ds) / 3600e3));
+    }
+    range = lo < hi ? [Math.max(0, lo), Math.min(24, Math.max(hi, lo + 3))] : hours;
+  }
   return (
     <div className="matrix-wrap">
-      <table className={`matrix${single ? ' single' : ''}`}>
+      <table className={`matrix${single ? ' single' : ''}${range ? ' timed' : ''}`}>
         <thead>
           <tr>
             <th scope="col" className="matrix-row-head" />
@@ -75,12 +113,17 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <MatrixRow key={r.id} r={r} showGroup={!!r.group && r.group !== rows[i - 1]?.group} cols={days.length}>
+            <MatrixRow key={r.id} r={r} showGroup={!!r.group && r.group !== rows[i - 1]?.group} cols={days.length} range={range}>
               {days.map((d) => {
                 const list = cells.get(`${r.id}|${d}`) ?? [];
                 const ds = dayStart(d);
                 const de = dayStart(addDays(d, 1));
                 const closed = closures.find((c) => c.data.fieldId === r.id && c.data.start < de && c.data.end > ds && !c.data.parts?.length);
+                if (range) return (
+                  <td key={d} className={d === today ? 'today' : ''}>
+                    <TimedCell day={d} range={range} list={list} closed={closed?.data} chipOf={chipOf} selectedId={selectedId} onSelect={onSelect} />
+                  </td>
+                );
                 return (
                   <td key={d} className={d === today ? 'today' : ''}>
                     {closed && <div className="chip closed"><span className="chip-text"><strong>Stengt</strong><span>{closed.data.reason}</span></span></div>}
@@ -96,12 +139,48 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   );
 }
 
-function MatrixRow({ r, showGroup, cols, children }: { r: Row; showGroup: boolean; cols: number; children: React.ReactNode }) {
+function TimedCell({ day, range, list, closed, chipOf, selectedId, onSelect }: {
+  day: string; range: [number, number]; list: WithId<Booking>[]; closed?: Closure;
+  chipOf: (b: Booking) => Chip; selectedId?: string | null; onSelect?: (id: string) => void;
+}) {
+  const base = dayStart(day) + range[0] * 3600e3;
+  const height = (range[1] - range[0]) * HOUR_PX;
+  const y = (ms: number) => Math.max(0, Math.min(height, ((ms - base) / 3600e3) * HOUR_PX));
+  const lane = lanes(list.map((b) => b.data));
+  return (
+    <div className="timed-cell" style={{ height, backgroundSize: `100% ${HOUR_PX}px` }}>
+      {closed && (
+        <div className="chip closed timed" style={{ top: y(closed.start), height: Math.max(18, y(closed.end) - y(closed.start)), left: 0, right: 0 }}>
+          <span className="chip-text"><strong>Stengt</strong><span>{closed.reason}</span></span>
+        </div>
+      )}
+      {list.map((b) => {
+        const l = lane.get(b.data)!;
+        const top = y(b.data.start);
+        const h = Math.max(16, y(b.data.end) - top - 2);
+        return (
+          <ChipButton key={b.id} b={b} chip={chipOf(b.data)} selected={selectedId === b.id} onSelect={onSelect}
+            timed={{ top, height: h, left: `${(l.lane / l.of) * 100}%`, width: `calc(${100 / l.of}% - 2px)` }} compact={h < 30 || l.of > 1} />
+        );
+      })}
+    </div>
+  );
+}
+
+function MatrixRow({ r, showGroup, cols, children, range }: { r: Row; showGroup: boolean; cols: number; children: React.ReactNode; range?: [number, number] | null }) {
   return (
     <>
-      {showGroup && <tr className={`matrix-group${r.color ? ' grp' : ''}`} style={colorVars(r.color)}><th scope="rowgroup" colSpan={cols + 1}>{r.group}</th></tr>}
+      {showGroup && <tr className={`matrix-group${r.groupColor ? ' grp' : ''}`} style={colorVars(r.groupColor)}><th scope="rowgroup" colSpan={cols + 1}>{r.group}</th></tr>}
       <tr>
-        <th scope="row" className={`matrix-row-head${r.color ? ' grp' : ''}`} style={colorVars(r.color)}>{r.label}</th>
+        <th scope="row" className={`matrix-row-head${r.color ? ' grp' : ''}`} style={colorVars(r.color)}>
+          {r.label}
+          {range && (
+            <span className="ruler" aria-hidden="true" style={{ height: (range[1] - range[0]) * HOUR_PX }}>
+              {Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i).filter((h) => h % 2 === 0 && h < range[1]).map((h) => (
+                <span key={h} style={{ top: (h - range[0]) * HOUR_PX, transform: h === range[0] ? 'none' : undefined }}>{String(h).padStart(2, '0')}</span>
+              ))}
+            </span>
+          )}</th>
         {children}
       </tr>
     </>

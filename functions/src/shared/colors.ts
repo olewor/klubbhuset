@@ -24,6 +24,12 @@ export const GROUP_PALETTE: GroupColor[] = [
   { key: 'gra', label: 'Grå', bg: '#e3e5e1', ink: '#2e322d', line: '#7c8279' },
   { key: 'brun', label: 'Brun', bg: '#ecdccb', ink: '#4e3015', line: '#8f5e2c' },
   { key: 'marine', label: 'Marine', bg: '#d5d9ef', ink: '#1f2858', line: '#3d4a9e' },
+  // Lagt til senere. Står sist så automatiske farger for eksisterende grupper ikke endres.
+  { key: 'rod', label: 'Rød', bg: '#f8d0cc', ink: '#6b1510', line: '#d0342c' },
+  { key: 'lysbla', label: 'Lys blå', bg: '#d3ecfb', ink: '#0f3b5c', line: '#4fa3dc' },
+  { key: 'lysgronn', label: 'Lys grønn', bg: '#e3f4d5', ink: '#264d12', line: '#7cc04e' },
+  { key: 'morkgronn', label: 'Mørk grønn', bg: '#2f6b26', ink: '#ffffff', line: '#173d11' },
+  { key: 'morkgra', label: 'Mørk grå', bg: '#565c55', ink: '#ffffff', line: '#262a25' },
 ];
 
 const byKey = new Map(GROUP_PALETTE.map((c) => [c.key, c]));
@@ -32,11 +38,19 @@ export function paletteColor(key: string | undefined): GroupColor | undefined {
   return key ? byKey.get(key) : undefined;
 }
 
-/** Gruppene i den rekkefølgen de første gang forekommer (elementene er sortert fra før). Tom gruppe tas ikke med. */
-export function groupsInOrder(items: { group?: string }[]): string[] {
+/**
+ * Fargenøkkelen for et lag: fargegruppen hvis laget har en (f.eks. «8–9 år»), ellers gruppen (f.eks. «Barn»).
+ * Baner har bare gruppe.
+ */
+export function colorKey(item: { group?: string; colorGroup?: string }): string {
+  return item.colorGroup?.trim() || item.group?.trim() || '';
+}
+
+/** Fargenøklene i den rekkefølgen de første gang forekommer (elementene er sortert fra før). Tomme tas ikke med. */
+export function groupsInOrder(items: { group?: string; colorGroup?: string }[]): string[] {
   const out: string[] = [];
   for (const i of items) {
-    const g = i.group?.trim();
+    const g = colorKey(i);
     if (g && !out.includes(g)) out.push(g);
   }
   return out;

@@ -1,4 +1,5 @@
 {
+  "groupColors": {"teams": {"6–7 år": "rod", "8–9 år": "oransje", "10–11 år": "gul", "12–13 år": "lysbla", "14 år": "lilla", "Utvikling": "lysgronn", "A-lag": "morkgronn", "Bredde 15+": "rosa", "Eksterne": "gra", "Ekstratiltak": "morkgra"}},
   "fields": [
     {
       "id": "aka-arena",
@@ -10,7 +11,7 @@
     },
     {
       "id": "hbk-banen",
-      "name": "Kunstgress - HBK Banen",
+      "name": "HBK-banen",
       "group": "Kunstgress",
       "parts": 4,
       "matchNames": ["HBK Banen", "HBK-banen"],
@@ -18,18 +19,18 @@
     },
     {
       "id": "sb1-7er",
-      "name": "Kunstgress - Sparebank 1 7er",
+      "name": "Sparebank1-banen",
       "group": "Kunstgress",
       "parts": 2,
-      "matchNames": ["Sparebank 1 7er"],
+      "matchNames": ["Sparebank 1 7er", "Sparebank1-banen", "Sparebank 1-banen"],
       "favorite": true
     },
     {
       "id": "schionghallen",
-      "name": "Kunstgress - Schionghallen",
+      "name": "Kunstgresshallen",
       "group": "Kunstgress",
       "parts": 1,
-      "matchNames": ["Schionghallen"],
+      "matchNames": ["Schionghallen", "Kunstgresshallen"],
       "favorite": true
     },
     {
@@ -147,7 +148,7 @@
     {
       "id": "liten-sal",
       "name": "Klubbhus - liten sal",
-      "group": "Klubbhus og garderober",
+      "group": "Møterom",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -155,7 +156,31 @@
     {
       "id": "moterom",
       "name": "Klubbhuset - møterom",
-      "group": "Klubbhus og garderober",
+      "group": "Møterom",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "aka-losjen",
+      "name": "Aka losjen",
+      "group": "Møterom",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "aka-3-etg",
+      "name": "Aka Arena 3. etg",
+      "group": "Møterom",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "aka-2-etg",
+      "name": "Aka Arena 2. etg",
+      "group": "Møterom",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -190,6 +215,7 @@
       "id": "g6-gronn",
       "name": "G6 Grønn",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -198,6 +224,7 @@
       "id": "g6-hvit",
       "name": "G6 Hvit",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -206,6 +233,7 @@
       "id": "g6-sort",
       "name": "G6 Sort",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -214,6 +242,7 @@
       "id": "g7-hvit",
       "name": "G7 Hvit",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -222,6 +251,7 @@
       "id": "j7-hvit",
       "name": "J7 Hvit",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -230,6 +260,7 @@
       "id": "j7-sort",
       "name": "J7 Sort",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -238,6 +269,7 @@
       "id": "g8-hvit",
       "name": "G8 Hvit",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -246,6 +278,7 @@
       "id": "g8-sort",
       "name": "G8 Sort",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -254,6 +287,7 @@
       "id": "g9-hvit",
       "name": "G9 Hvit",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -262,6 +296,7 @@
       "id": "g9-sort",
       "name": "G9 Sort",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -270,6 +305,7 @@
       "id": "g10-hvit",
       "name": "G10 Hvit",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -278,6 +314,7 @@
       "id": "g10-sort",
       "name": "G10 Sort",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -286,6 +323,7 @@
       "id": "j10-1",
       "name": "J10-1",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -294,6 +332,7 @@
       "id": "j10-sort",
       "name": "J10 Sort",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -302,6 +341,7 @@
       "id": "g11-gronn",
       "name": "G11 Grønn",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -310,6 +350,7 @@
       "id": "g11-hvit",
       "name": "G11 Hvit",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -318,6 +359,7 @@
       "id": "g11-sort",
       "name": "G11 Sort",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -326,6 +368,7 @@
       "id": "g12-1",
       "name": "G12-1",
       "group": "Barn",
+      "colorGroup": "12–13 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -334,6 +377,7 @@
       "id": "2020-mix",
       "name": "2020 Mix",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -342,6 +386,7 @@
       "id": "j2019-j7",
       "name": "J2019 (J7)",
       "group": "Barn",
+      "colorGroup": "6–7 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -350,6 +395,7 @@
       "id": "g2018-g8",
       "name": "G2018 (G8)",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -358,6 +404,7 @@
       "id": "g2017-g9",
       "name": "G2017 (G9)",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -366,6 +413,7 @@
       "id": "j2016-2017",
       "name": "J2016/2017",
       "group": "Barn",
+      "colorGroup": "8–9 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -374,6 +422,7 @@
       "id": "g2016-g10",
       "name": "G2016 (G10)",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -382,6 +431,7 @@
       "id": "g2015-g11",
       "name": "G2015 (G11)",
       "group": "Barn",
+      "colorGroup": "10–11 år",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -390,6 +440,7 @@
       "id": "hbk-xtra-2015-2016",
       "name": "HBK Xtra 2015/2016",
       "group": "Barn",
+      "colorGroup": "Ekstratiltak",
       "matchBlockMinutes": 75,
       "warmupMinutes": 15,
       "matchParts": [0]
@@ -398,6 +449,7 @@
       "id": "g13-1",
       "name": "G13-1",
       "group": "Ungdom",
+      "colorGroup": "12–13 år",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -406,6 +458,7 @@
       "id": "j13-1",
       "name": "J13-1",
       "group": "Ungdom",
+      "colorGroup": "12–13 år",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -414,6 +467,7 @@
       "id": "g14-1",
       "name": "G14-1",
       "group": "Ungdom",
+      "colorGroup": "14 år",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -422,6 +476,7 @@
       "id": "g14-2",
       "name": "G14-2",
       "group": "Ungdom",
+      "colorGroup": "14 år",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -430,6 +485,7 @@
       "id": "j15-1",
       "name": "J15-1",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -438,6 +494,7 @@
       "id": "g16-1",
       "name": "G16-1",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -446,6 +503,7 @@
       "id": "j16-1",
       "name": "J16-1",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -454,6 +512,7 @@
       "id": "j17-1",
       "name": "J17-1",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -462,6 +521,7 @@
       "id": "j17-2",
       "name": "J17-2",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -470,6 +530,7 @@
       "id": "g19-1",
       "name": "G19-1",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -478,6 +539,7 @@
       "id": "u13-14",
       "name": "U13/14",
       "group": "Ungdom",
+      "colorGroup": "Utvikling",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -486,6 +548,7 @@
       "id": "u15",
       "name": "U15",
       "group": "Ungdom",
+      "colorGroup": "Utvikling",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -494,6 +557,7 @@
       "id": "u16",
       "name": "U16",
       "group": "Ungdom",
+      "colorGroup": "Utvikling",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -502,6 +566,7 @@
       "id": "j15-17-hbk-ilh",
       "name": "J15-17 (HBK/ILH)",
       "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -510,6 +575,7 @@
       "id": "menn-senior-a",
       "name": "Menn Senior A",
       "group": "Voksen",
+      "colorGroup": "A-lag",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -518,6 +584,7 @@
       "id": "menn-2",
       "name": "Menn 2",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -526,6 +593,7 @@
       "id": "kvinner-senior-a",
       "name": "Kvinner senior A",
       "group": "Voksen",
+      "colorGroup": "A-lag",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -534,6 +602,7 @@
       "id": "kvinner-2",
       "name": "Kvinner 2",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -542,6 +611,7 @@
       "id": "ffu-bulldogs",
       "name": "FFU Bulldogs",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -550,6 +620,7 @@
       "id": "ffu-tigers",
       "name": "FFU Tigers",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -558,6 +629,7 @@
       "id": "trening",
       "name": "Trening",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -566,6 +638,7 @@
       "id": "u21",
       "name": "U21",
       "group": "Voksen",
+      "colorGroup": "Utvikling",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -574,6 +647,7 @@
       "id": "ffu",
       "name": "FFU",
       "group": "Voksen",
+      "colorGroup": "Bredde 15+",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -582,6 +656,7 @@
       "id": "hsk",
       "name": "HSK",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -590,6 +665,7 @@
       "id": "ilh",
       "name": "ILH",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -598,6 +674,7 @@
       "id": "nuil",
       "name": "NUIL",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -606,6 +683,7 @@
       "id": "hif",
       "name": "HIF",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -614,6 +692,7 @@
       "id": "tyristubben",
       "name": "Tyristubben",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -622,6 +701,7 @@
       "id": "team-ringerike",
       "name": "Team Ringerike",
       "group": "Eksterne",
+      "colorGroup": "Ekstratiltak",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -630,6 +710,7 @@
       "id": "sonetrening",
       "name": "Sonetrening",
       "group": "Eksterne",
+      "colorGroup": "Ekstratiltak",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -638,6 +719,7 @@
       "id": "nff-buskerud",
       "name": "NFF Buskerud",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -646,6 +728,7 @@
       "id": "wang-toppidrett",
       "name": "Wang Toppidrett",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -654,6 +737,7 @@
       "id": "ringerike-vgs",
       "name": "Ringerike VGS",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []
@@ -662,6 +746,7 @@
       "id": "ffo",
       "name": "FFO",
       "group": "Eksterne",
+      "colorGroup": "Eksterne",
       "matchBlockMinutes": 120,
       "warmupMinutes": 30,
       "matchParts": []

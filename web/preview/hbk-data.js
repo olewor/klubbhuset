@@ -12,7 +12,10 @@ export const hbkFields = setup.fields.map((f, i) => ({
 export const hbkTeams = setup.teams.map((t, i) => ({
   id: t.id,
   data: {
-    name: t.name, group: t.group ?? '', icalUrl: t.icalUrl ?? '', active: t.active ?? true, order: i + 1,
+    name: t.name, group: t.group ?? '', colorGroup: t.colorGroup ?? '', icalUrl: t.icalUrl ?? '', active: t.active ?? true, order: i + 1,
     matchBlockMinutes: t.matchBlockMinutes ?? 120, warmupMinutes: t.warmupMinutes ?? 30, matchParts: t.matchParts ?? [],
   },
 }));
+
+/** Klubbens farger per gruppe, fra samme oppsettfil. */
+export const hbkGroupColors = setup.groupColors ?? {};

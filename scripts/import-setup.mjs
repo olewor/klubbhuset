@@ -22,7 +22,7 @@
 // Mot ekte prosjekt: gcloud auth application-default login, eller GOOGLE_APPLICATION_CREDENTIALS=nøkkel.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { parseCsv, parseSetupJson, normalizeField, normalizeTeam, planCollection, describePlan, toSetupJson } from './lib/setup.mjs';
+import { parseCsv, parseSetupJson, normalizeField, normalizeTeam, planCollection, describePlan, toSetupJson, planGroupColors } from './lib/setup.mjs';
 import { normalizeTrainingRow, planTrainings, describeTrainings, parseDate } from './lib/trainings.mjs';
 
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -69,7 +69,7 @@ const existingFields = fieldsSnap.docs.map((d) => ({ id: d.id, data: d.data() })
 const existingTeams = teamsSnap.docs.map((d) => ({ id: d.id, data: d.data() }));
 
 if (args.export) {
-  writeFileSync(args.export, JSON.stringify(toSetupJson(existingFields, existingTeams), null, 2) + '\n');
+  writeFileSync(args.export, JSON.stringify(toSetupJson(existingFields, existingTeams, clubSnap.data().groupColors), null, 2) + '\n');
   console.log(`Skrev ${existingFields.length} baner og ${existingTeams.length} lag fra ${where} til ${args.export}.`);
   process.exit(0);
 }
@@ -80,10 +80,11 @@ function read(path) {
 let fieldRows = [];
 let teamRows = [];
 let trainingRows = [];
+let wantedColors = null;
 try {
   if (args.file) {
     if (!/\.json$/i.test(args.file)) fail('--file må være en .json-fil. For regneark, bruk --fields og --teams med .csv-filer.');
-    ({ fields: fieldRows, teams: teamRows } = parseSetupJson(read(args.file)));
+    ({ fields: fieldRows, teams: teamRows, groupColors: wantedColors } = parseSetupJson(read(args.file)));
   }
   if (args.fields) fieldRows = parseCsv(read(args.fields));
   if (args.teams) teamRows = parseCsv(read(args.teams));
@@ -98,6 +99,20 @@ const teamPlan = planCollection('team', existingTeams, teamRows.map(normalizeTea
 console.log(`Klubb: ${where}\n`);
 if (fieldRows.length) console.log(describePlan('Baner', fieldPlan) + '\n');
 if (teamRows.length) console.log(describePlan('Lag', teamPlan) + '\n');
+
+// Gruppefarger fra oppsettfilen (valgfritt).
+let colorPlan = { next: null, changes: [], errors: [] };
+if (wantedColors) {
+  let palette;
+  try { palette = require('./lib/shared/colors.js').GROUP_PALETTE.map((c) => c.key); } catch {
+    fail('Fant ikke functions/lib. Bygg først: npm run build --prefix functions');
+  }
+  colorPlan = planGroupColors(clubSnap.data().groupColors, wantedColors, palette);
+  console.log(`Gruppefarger: ${colorPlan.changes.length ? colorPlan.changes.length + ' endring(er)' : 'ingen endringer'}`);
+  for (const c of colorPlan.changes) console.log('  ' + c);
+  for (const e of colorPlan.errors) console.log('  FEIL ' + e);
+  console.log('');
+}
 
 // Treningstidene kobles til baner og lag slik de blir etter importen over.
 const after = (existing, plan) => {
@@ -146,17 +161,18 @@ if (trainingRows.length) {
   console.log(describeTrainings(trainingPlan) + '\n');
 }
 
-const errors = [...fieldPlan, ...teamPlan].filter((p) => p.op === 'error').length + trainingPlan.filter((p) => p.errors.length).length;
+const errors = [...fieldPlan, ...teamPlan].filter((p) => p.op === 'error').length + trainingPlan.filter((p) => p.errors.length).length + colorPlan.errors.length;
 const writes = [...fieldPlan.map((p) => ['fields', p]), ...teamPlan.map((p) => ['teams', p])].filter(([, p]) => p.op === 'create' || p.op === 'update');
 
 if (errors) fail(`${errors} rad(er) har feil. Ingenting er lagret. Rett filen og prøv igjen.`);
 const newBookings = trainingPlan.flatMap((p) => p.create);
-if (!writes.length && !newBookings.length) { console.log('Alt er allerede som i filen. Ingenting å gjøre.'); process.exit(0); }
+if (!writes.length && !newBookings.length && !colorPlan.changes.length) { console.log('Alt er allerede som i filen. Ingenting å gjøre.'); process.exit(0); }
 if (!args.apply) {
   console.log(`Dette var en prøvekjøring. Ingenting er lagret. Kjør igjen med --apply for å lagre ${writes.length} endring(er) i oppsettet og ${newBookings.length} bookinger.`);
   process.exit(0);
 }
 
+if (colorPlan.changes.length) await club.update({ groupColors: colorPlan.next });
 // Firestore tar maks 500 skrivinger per batch.
 for (let i = 0; i < writes.length; i += 400) {
   const batch = db.batch();

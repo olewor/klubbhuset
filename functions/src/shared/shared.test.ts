@@ -222,6 +222,9 @@ describe('gruppefarger', () => {
   it('har lesbar tekst på alle farger', () => {
     for (const c of GROUP_PALETTE) expect(contrast(c.bg, c.ink), c.key).toBeGreaterThanOrEqual(4.5);
   });
+  it('bruker fargegruppe foran gruppe', () => {
+    expect(groupsInOrder([{ group: 'Barn', colorGroup: '6–7 år' }, { group: 'Barn' }, { group: 'Voksen', colorGroup: ' ' }])).toEqual(['6–7 år', 'Barn', 'Voksen']);
+  });
   it('finner grupper i rekkefølge uten tomme', () => {
     expect(groupsInOrder([{ group: 'Barn' }, { group: '' }, {}, { group: 'Ungdom' }, { group: 'Barn ' }])).toEqual(['Barn', 'Ungdom']);
   });
