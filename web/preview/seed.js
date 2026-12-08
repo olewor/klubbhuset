@@ -20,6 +20,7 @@ export function seed() {
   s[`${c}/members/u2`] = { role: 'leader', teamIds: ['u16', 'j17-1'], name: 'Ola Hansen', email: 'ola@example.no', createdAt: 0 };
   s[`${c}/invites/per@example.no`] = { email: 'per@example.no', role: 'leader', teamIds: ['j13-1'], name: 'Per Olsen', createdAt: 0 };
   s['users/demo-admin'] = { email: 'baneansvarlig@example.no', name: 'Kari Nordmann', clubs: { hbk: 'admin' } };
+  s['users/u2'] = { email: 'ola@example.no', name: 'Ola Hansen', clubs: { hbk: 'leader' } };
 
   let n = 0;
   const b = (day, fieldId, parts, teamId, title, from, to, extra = {}) => {
@@ -93,5 +94,6 @@ export function seed() {
   s[`${c}/log/l2`] = { at: Date.now() - 7200e3, action: 'sync', text: 'Kamper fra fotball.no: 0 nye, 2 endret, 0 fjernet, 1 konflikter.' };
   s['users/demo-admin/notifications/n1'] = { title: 'Kamp kolliderer med booking', body: 'Hønefoss J16 – Hokksund er lagt på Aka Arena. G12-1 (halv a 15:30–17:00) må flyttes.', clubId: 'hbk', createdAt: Date.now() - 5 * 3600e3, read: false };
   s['users/demo-admin/notifications/n2'] = { title: 'Endring i kampoppsettet', body: 'Hønefoss G12 – Ringerike: flyttet til lørdag 12:00–14:00, Kunstgress - HBK Banen', clubId: 'hbk', createdAt: Date.now() - 26 * 3600e3, read: true };
+  s['users/u2/notifications/n1'] = { title: 'Venter på godkjenning', body: 'J17-1 på Kunstgress - HBK Banen, halv a fredag 18:30–20:00. Du får beskjed når baneansvarlig har svart.', clubId: 'hbk', createdAt: Date.now() - 2 * 3600e3, read: false };
   return s;
 }

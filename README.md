@@ -67,6 +67,8 @@ Statisk demo til å vise frem eller sende videre (kan legges på hvilken som hel
 cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-demo/
 ```
 
+I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder eller ikke innlogget.
+
 Tester og typesjekk:
 
 ```bash
