@@ -56,6 +56,12 @@ Vil du bare se hvordan appen ser ut, uten Firebase og emulatorer:
 npm run demo --prefix web                  # http://localhost:5174/c/hbk, testdata i minnet
 ```
 
+Statisk demo til å vise frem eller sende videre (kan legges på hvilken som helst statisk vert):
+
+```bash
+cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-demo/
+```
+
 Tester og typesjekk:
 
 ```bash

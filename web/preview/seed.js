@@ -4,7 +4,7 @@ export function seed() {
   const c = 'clubs/hbk';
   const today = osloDay(Date.now());
   const s = {};
-  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: '/demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true };
+  s[c] = { name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: import.meta.env.BASE_URL + 'demo-logo.png', bookingMode: 'direct', lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true };
   s[`${c}/fields/kg1`] = { name: 'Kunstgress 1', parts: 4, order: 1, matchNames: ['AKA Arena', 'Kunstgress 1'], active: true };
   s[`${c}/fields/kg2`] = { name: 'Kunstgress 2', parts: 4, order: 2, matchNames: ['Kunstgress 2'], active: true };
   s[`${c}/fields/gress`] = { name: 'Gressbane', parts: 2, order: 3, matchNames: ['Gressbane'], active: true };
