@@ -6,7 +6,7 @@ import setup from '../../scripts/oppsett/hbk.json' with { type: 'json' };
 
 export const hbkFields = setup.fields.map((f, i) => ({
   id: f.id,
-  data: { name: f.name, parts: f.parts, order: i + 1, matchNames: f.matchNames ?? [], active: f.active ?? true, favorite: !!f.favorite },
+  data: { name: f.name, group: f.group ?? '', parts: f.parts, order: i + 1, matchNames: f.matchNames ?? [], active: f.active ?? true, favorite: !!f.favorite },
 }));
 
 export const hbkTeams = setup.teams.map((t, i) => ({

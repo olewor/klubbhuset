@@ -29,7 +29,7 @@ test('malene kan leses uten feil', () => {
   const t = parseCsv(file('mal-lag.csv')).map(normalizeTeam);
   assert.deepEqual(f.flatMap((r) => r.errors), []);
   assert.deepEqual(t.flatMap((r) => r.errors), []);
-  assert.deepEqual(f[0].value, { name: 'Kunstgress 1', parts: 4, matchNames: ['Kunstgress 1', 'Stadion kunstgress'], favorite: true, active: true });
+  assert.deepEqual(f[0].value, { name: 'Kunstgress 1', group: 'Kunstgress', parts: 4, matchNames: ['Kunstgress 1', 'Stadion kunstgress'], favorite: true, active: true });
   assert.deepEqual(t[0].value, { name: 'G8', group: 'Barn', matchBlockMinutes: 75, warmupMinutes: 15, matchParts: [0], active: true });
   assert.deepEqual(t[1].value.matchParts, [0, 2]);
   assert.deepEqual(t[2].value.matchParts, []);
@@ -85,7 +85,7 @@ test('nye baner får standardverdier, ledig id og rekkefølge etter de som finne
   const p = plan([{ navn: 'Gressbane!', deler: '1' }, { navn: 'Ny hall', deler: '1' }]);
   assert.equal(p[0].op, 'create');
   assert.equal(p[0].id, 'gressbane'); // «gressbane» er ledig; den eksisterende har id «gress»
-  assert.deepEqual(p[1].data, { matchNames: [], active: true, favorite: false, name: 'Ny hall', parts: 1, order: 4 });
+  assert.deepEqual(p[1].data, { group: '', matchNames: [], active: true, favorite: false, name: 'Ny hall', parts: 1, order: 4 });
   const q = planCollection('field', [{ id: 'ny-hall', data: { name: 'Annet navn', parts: 1, order: 1 } }], [normalizeField({ _line: 2, navn: 'Ny hall', deler: '1' })]);
   assert.equal(q[0].id, 'ny-hall-2');
 });

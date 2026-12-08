@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Booking, Closure, Field } from '@shared/model';
 import { displayOrder, partColumnLabel, partsLabel, partsLabelLower, normalizeParts } from '@shared/slots';
 import { dayStart, osloDay, formatRange } from '@shared/time';
-import type { WithId } from '../club';
+import { colorVars, useClub, type WithId } from '../club';
 
 interface Props {
   day: string;
@@ -47,6 +47,7 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
     return () => window.clearInterval(t);
   }, []);
   const isToday = osloDay(now) === day;
+  const { teamColor, fieldColor } = useClub();
 
   const visible = bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending');
   // Hver bane får en minstebredde, så mange baner gir sidelengs rulling i stedet for smale kolonner.
@@ -59,7 +60,8 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
         {fields.map((f) => {
           const order = displayOrder(f.data.parts);
           return (
-            <div className="cal-head" key={f.id}>
+            <div className={`cal-head${fieldColor(f.id) ? ' grp' : ''}`} key={f.id} style={colorVars(fieldColor(f.id))}>
+              {f.data.group && <span className="cal-group">{f.data.group}</span>}
               <strong>{f.data.name}</strong>
               <div className="parts" style={{ gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))` }}>
                 {order.map((p) => <span key={p}>{partColumnLabel(f.data.parts, p)}</span>)}
@@ -122,11 +124,12 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
                 const mine = d.teamId && myTeamIds.includes(d.teamId) && cls === 'training';
                 const top = y(d.start) + 2;
                 const h = Math.max(20, y(d.end) - y(d.start) - 4);
+                const tc = teamColor(d.teamId);
                 return runs(order, d.parts).map((r, ri) => (
                   <button
                     key={`${b.id}-${ri}`}
-                    className={`blk ${cls}${mine ? ' mine' : ''}${selectedId === b.id ? ' selected' : ''}`}
-                    style={{ top, height: h, left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
+                    className={`blk ${cls}${tc ? ' grp' : ''}${mine ? ' mine' : ''}${selectedId === b.id ? ' selected' : ''}`}
+                    style={{ ...colorVars(tc), top, height: h, left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
                     onClick={() => onSelect?.(b.id)}
                     aria-label={`${d.title}, ${formatRange(d.start, d.end)}, ${partsLabel(f.data.parts, d.parts)}`}
                   >

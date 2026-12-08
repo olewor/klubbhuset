@@ -23,6 +23,11 @@ export interface Club {
   dayEndHour: number;
   /** Påminnelse til lagledere dagen før (standard på) */
   reminders?: boolean;
+  /**
+   * Farge per gruppe (nøkkel fra GROUP_PALETTE i colors.ts), f.eks. { teams: { Barn: 'gronn' } }.
+   * Grupper uten valg får farge automatisk.
+   */
+  groupColors?: { teams?: Record<string, string>; fields?: Record<string, string> };
   createdAt?: EpochMs;
 }
 
@@ -43,6 +48,8 @@ export interface Field {
   active: boolean;
   /** Favoritt: de mest brukte banene. Vises i kalenderen og på infoskjermen som standard. */
   favorite?: boolean;
+  /** Gruppe, f.eks. «Kunstgress», «Gress» eller «Hall». Tom = ingen gruppe. */
+  group?: string;
 }
 
 export interface Team {

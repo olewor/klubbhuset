@@ -4,6 +4,7 @@ import { normalizeParts, partsLabel, slotIds, validateRange, displayOrder, SLOT_
 import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
+import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -213,5 +214,30 @@ describe('uker og måneder', () => {
     expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
     expect(addMonths('2027-01-15', -1)).toBe('2026-12-15');
     expect(formatMonth('2026-12-08')).toBe('desember 2026');
+  });
+});
+
+describe('gruppefarger', () => {
+  it('har lesbar tekst på alle farger', () => {
+    for (const c of GROUP_PALETTE) expect(contrast(c.bg, c.ink), c.key).toBeGreaterThanOrEqual(4.5);
+  });
+  it('finner grupper i rekkefølge uten tomme', () => {
+    expect(groupsInOrder([{ group: 'Barn' }, { group: '' }, {}, { group: 'Ungdom' }, { group: 'Barn ' }])).toEqual(['Barn', 'Ungdom']);
+  });
+  it('bruker klubbens valg og deler ut resten uten å gjenta', () => {
+    const m = assignGroupColors(['Barn', 'Ungdom', 'Voksen'], { Ungdom: 'gronn', Ukjent: 'bla', Voksen: 'finnes-ikke' });
+    expect(m.get('Ungdom')!.key).toBe('gronn');
+    expect(m.get('Barn')!.key).toBe('bla');
+    expect(m.get('Voksen')!.key).toBe('oransje');
+  });
+  it('unngår farger som lagene bruker når banene får automatisk farge', () => {
+    const teams = assignGroupColors(['Barn', 'Ungdom']);
+    const fields = assignGroupColors(['Kunstgress', 'Gress'], { Gress: 'gronn' }, teams.values());
+    expect(fields.get('Gress')!.key).toBe('gronn');
+    expect(fields.get('Kunstgress')!.key).toBe('oransje');
+  });
+  it('går rundt når paletten er brukt opp', () => {
+    const groups = Array.from({ length: GROUP_PALETTE.length + 2 }, (_, i) => `G${i}`);
+    expect(assignGroupColors(groups).size).toBe(groups.length);
   });
 });

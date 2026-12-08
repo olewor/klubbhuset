@@ -63,6 +63,7 @@ Baneansvarlig kan merke de mest brukte banene som favoritter (`favorite`). Klubb
 
 - **Kalenderen** viser bare favorittene som standard. Med «Alle baner» ser man alt. Valget huskes i nettleseren og kan lenkes med `?baner=alle` eller `?baner=favoritter`. Har det valgte laget noe på en annen bane, vises den banen også. Under kalenderen står det hvor mange bookinger som ligger på baner som ikke vises.
 - **Visninger:** Kalenderen kan vise dag, uke (mandag–søndag) eller måned, fordelt på bane eller lag (`?visning=dag|uke|maned&etter=bane|lag`). Valget huskes i nettleseren. Uke og måned henter bare det som trengs: ett lag (`teamId` + `start`), favorittbanene (`fieldId in` + `start`) eller alt i perioden (`day`). Det holder lesingene nede for klubber med mange baner. Trykker man på en dag, åpnes dagsvisningen.
+- **Gruppefarger:** Lag og baner kan ha en gruppe (`Team.group`, `Field.group`). Hver gruppe får en farge fra en fast palett i `shared/colors.ts` (kontrast minst 4.5:1). Admin kan velge farge per gruppe (`Club.groupColors`). Grupper uten valg får farge automatisk, og banegrupper unngår fargene lagene bruker.
 - **Infoskjermen** viser favorittene, pluss andre baner som har noe den dagen.
 - **Ny booking** viser favorittene som knapper og resten i en nedtrekksliste.
 

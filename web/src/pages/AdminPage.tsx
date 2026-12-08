@@ -4,7 +4,8 @@ import {
   addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 import { useAuth } from '../auth';
-import { useClub, WithId } from '../club';
+import { colorVars, useClub, WithId } from '../club';
+import { GROUP_PALETTE, type GroupColor } from '@shared/colors';
 import { useBookingsByStatus, useTodayStart } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
@@ -279,7 +280,7 @@ function Fields() {
                 disabled={busy}>{f.data.favorite ? '★' : '☆'}</button>
               <div className="grow stack" style={{ gap: 0 }}>
                 <strong>{f.data.name}{!f.data.active && <span className="muted"> (ikke i bruk)</span>}</strong>
-                <span className="small muted">{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} · kampnavn: {f.data.matchNames.join(', ') || 'ingen'}</span>
+                <span className="small muted">{f.data.group ? `${f.data.group} · ` : ''}{f.data.parts === 4 ? 'Hel, halv og kvart' : f.data.parts === 2 ? 'Hel og halv' : 'Bare hel'} · kampnavn: {f.data.matchNames.join(', ') || 'ingen'}</span>
               </div>
               <button className="small" onClick={() => setEdit(f)}>Endre</button>
             </li>
@@ -293,10 +294,12 @@ function Fields() {
 
 function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Field>; onDone: () => void }) {
   const { busy, run } = useRun();
+  const { fields } = useClub();
+  const fieldGroups = [...new Set(['Kunstgress', 'Gress', 'Hall', ...fields.map((x) => x.data.group?.trim() ?? '').filter(Boolean)])];
   const [f, setF] = useState(item.data);
   const [names, setNames] = useState(item.data.matchNames.join(', '));
   const save = () => run(async () => {
-    const data: Field = { ...f, name: f.name.trim(), matchNames: names.split(',').map((s) => s.trim()).filter(Boolean), order: Math.round(Number(f.order) || 0) };
+    const data: Field = { ...f, name: f.name.trim(), group: (f.group ?? '').trim(), matchNames: names.split(',').map((s) => s.trim()).filter(Boolean), order: Math.round(Number(f.order) || 0) };
     const id = item.id || (await freeId(`clubs/${clubId}/fields`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'fields', id), data);
     onDone();
@@ -305,6 +308,11 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
     <div className="card">
       <h2>{item.id ? 'Endre bane' : 'Ny bane'}</h2>
       <label className="field">Navn<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Kunstgress 1" /></label>
+      <label className="field">Gruppe
+        <input list="field-groups" value={f.group ?? ''} onChange={(e) => setF({ ...f, group: e.target.value })} placeholder="Kunstgress, Gress, Hall" />
+        <datalist id="field-groups">{fieldGroups.map((g) => <option key={g} value={g} />)}</datalist>
+        <span className="small muted">Baner i samme gruppe får samme farge og står sammen i kalenderen.</span>
+      </label>
       <label className="field">Kan deles i
         <select value={f.parts} onChange={(e) => setF({ ...f, parts: Number(e.target.value) as PartCount })} disabled={!!item.id}>
           <option value={4}>4 – hel, halv og kvart</option>
@@ -545,6 +553,7 @@ function Settings() {
     reminders: club?.reminders !== false,
   });
   return (
+    <div className="stack" style={{ gap: 18 }}>
     <div className="card" style={{ maxWidth: 640 }}>
       <h2>Innstillinger for klubben</h2>
       <div className="grid-2">
@@ -569,6 +578,49 @@ function Settings() {
         name: s.name.trim(), shortName: s.shortName.trim(), primaryColor: s.primaryColor, logoUrl: s.logoUrl.trim(), bookingMode: s.bookingMode,
         lockerRooms: s.lockerRooms.split(',').map((x) => x.trim()).filter(Boolean), dayStartHour: Math.round(s.dayStartHour), dayEndHour: Math.round(s.dayEndHour), reminders: s.reminders,
       }), 'Innstillingene er lagret')}>Lagre</button>
+    </div>
+    <GroupColors />
+    </div>
+  );
+}
+
+/** Farge per gruppe av lag og baner. Lagres med en gang man velger. */
+function GroupColors() {
+  const { clubId, club, teamGroupColors, fieldGroupColors } = useClub();
+  const { busy, run } = useRun();
+  const set = (kind: 'teams' | 'fields', group: string, key: string | null) => {
+    const cur = { teams: { ...(club?.groupColors?.teams ?? {}) }, fields: { ...(club?.groupColors?.fields ?? {}) } };
+    if (key) cur[kind][group] = key; else delete cur[kind][group];
+    // Fjern valg for grupper som ikke finnes lenger.
+    const exists = (k: 'teams' | 'fields', g: string) => (k === 'teams' ? teamGroupColors : fieldGroupColors).has(g);
+    for (const k of ['teams', 'fields'] as const) for (const g of Object.keys(cur[k])) if (!exists(k, g)) delete cur[k][g];
+    return run(() => updateDoc(doc(db, 'clubs', clubId), { groupColors: cur }), 'Fargen er lagret');
+  };
+  const section = (kind: 'teams' | 'fields', title: string, map: Map<string, GroupColor>, hint: string) => (
+    <div className="stack" style={{ gap: 10 }}>
+      <h3 style={{ margin: 0, fontSize: 16 }}>{title}</h3>
+      {map.size === 0 ? <p className="small muted" style={{ margin: 0 }}>{hint}</p> : [...map].map(([g, c]) => {
+        const chosen = club?.groupColors?.[kind]?.[g];
+        return (
+          <div key={g} className="spread" style={{ alignItems: 'center', gap: 12 }}>
+            <span style={{ minWidth: 120 }}><strong>{g}</strong>{!chosen && <span className="small muted"> · automatisk</span>}</span>
+            <div className="swatch-pick" role="group" aria-label={`Farge for ${g}`}>
+              {GROUP_PALETTE.map((p) => (
+                <button key={p.key} type="button" title={p.label} aria-label={p.label} aria-pressed={c.key === p.key} disabled={busy}
+                  style={colorVars(p)} onClick={() => set(kind, g, p.key === chosen ? null : p.key)} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+  return (
+    <div className="card" style={{ maxWidth: 640 }}>
+      <h2>Farger på grupper</h2>
+      <p className="small muted" style={{ margin: 0 }}>Hver gruppe av lag og baner får en farge i kalenderen og på lagsidene. Grupper uten valg får en farge automatisk. Trykk på valgt farge igjen for å gå tilbake til automatisk.</p>
+      {section('teams', 'Lag', teamGroupColors, 'Ingen lag har gruppe ennå. Sett gruppe under Lag.')}
+      {section('fields', 'Baner', fieldGroupColors, 'Ingen baner har gruppe ennå. Sett gruppe under Baner.')}
     </div>
   );
 }

@@ -19,7 +19,7 @@ const MODES: { id: Mode; label: string }[] = [{ id: 'dag', label: 'Dag' }, { id:
 const STEP_LABEL: Record<Mode, string> = { dag: 'dag', uke: 'uke', maned: 'måned' };
 
 export function CalendarPage() {
-  const { clubId, club, fields, member, teams } = useClub();
+  const { clubId, club, fields, member, teams, teamGroupColors, fieldGroupColors } = useClub();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -110,12 +110,28 @@ export function CalendarPage() {
     const used = new Set(shown.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending').map((b) => b.data.teamId || NO_TEAM));
     const rows: Row[] = [];
     for (const g of groupTeams(activeTeams)) {
-      for (const t of g.teams) if (used.has(t.id) || t.id === teamFilter) rows.push({ id: t.id, label: t.data.name, group: g.group || 'Lag' });
+      for (const t of g.teams) if (used.has(t.id) || t.id === teamFilter) rows.push({ id: t.id, label: t.data.name, group: g.group || 'Lag', color: teamGroupColors.get(g.group) });
     }
     if (used.has(NO_TEAM)) rows.push({ id: NO_TEAM, label: 'Uten lag', group: 'Annet' });
     return rows;
-  }, [shown, activeTeams, teamFilter]);
-  const fieldRows = useMemo<Row[]>(() => shownFields.map((f) => ({ id: f.id, label: f.data.name })), [shownFields]);
+  }, [shown, activeTeams, teamFilter, teamGroupColors]);
+  // Baner gruppert etter banegruppe (Kunstgress, Gress …), ellers i vanlig rekkefølge.
+  const fieldRows = useMemo<Row[]>(() => {
+    const order = [...fieldGroupColors.keys()];
+    const rank = (g?: string) => { const i = order.indexOf(g?.trim() ?? ''); return i < 0 ? order.length : i; };
+    return [...shownFields]
+      .sort((a, b) => rank(a.data.group) - rank(b.data.group))
+      .map((f) => {
+        const g = f.data.group?.trim();
+        return { id: f.id, label: f.data.name, group: order.length ? g || 'Andre' : undefined, color: g ? fieldGroupColors.get(g) : undefined };
+      });
+  }, [shownFields, fieldGroupColors]);
+  // Fargeforklaring: gruppene som faktisk vises.
+  const legendTeams = useMemo(() => {
+    const used = new Set(shown.map((b) => b.data.teamId && teams.find((t) => t.id === b.data.teamId)?.data.group?.trim()).filter(Boolean));
+    return [...teamGroupColors].filter(([g]) => used.has(g));
+  }, [shown, teams, teamGroupColors]);
+  const legendFields = useMemo(() => [...fieldGroupColors].filter(([g]) => shownFields.some((f) => f.data.group?.trim() === g)), [shownFields, fieldGroupColors]);
 
   const go = (d: string, m: Mode = mode) => {
     update((p) => {
@@ -208,7 +224,7 @@ export function CalendarPage() {
     <ClubLayout>
       <PageIntro id="kalender">
         <p>Banekalenderen viser bookinger og kamper. Velg om du vil se én <strong>dag</strong>, en <strong>uke</strong> eller en <strong>måned</strong>, og om oversikten skal fordeles på <strong>baner</strong> eller på <strong>lag</strong>. Bytt periode med pilene eller datoen, og trykk på en dag i uke- eller månedsvisningen for å se den dagen i detalj.</p>
-        <p>Med «Favoritter» ser du bare de mest brukte banene. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
+        <p>Fargene viser gruppen: bookingene har fargen til lagets gruppe (for eksempel Barn, Ungdom, Voksen), og banene har en stripe i fargen til banegruppen. Med «Favoritter» ser du bare de mest brukte banene. Velg et lag for å se bare det lagets tider. {member ? 'I dagsvisning etter bane kan du trykke på en ledig plass for å booke. Trykk på en booking for å se detaljer, frigi tiden eller finne ny tid.' : 'Trykk på en booking for å se detaljer. Lagledere logger inn for å booke.'}</p>
       </PageIntro>
       <div className="cal-controls">
         <div className="segmented" role="group" aria-label="Periode">
@@ -249,12 +265,20 @@ export function CalendarPage() {
       </div>
 
       <div className="legend">
-        <span><i className="swatch" style={{ background: 'var(--training)' }} />Trening</span>
+        {legendTeams.length > 0
+          ? legendTeams.map(([g, c]) => <span key={g}><i className="swatch" style={{ background: c.bg, boxShadow: `inset 3px 0 0 ${c.line}` }} />{g}</span>)
+          : <span><i className="swatch" style={{ background: 'var(--training)' }} />Trening</span>}
         <span><i className="swatch" style={{ background: 'var(--ink)' }} />Kamp (fra fotball.no)</span>
         <span><i className="swatch" style={{ background: '#fff', boxShadow: 'inset 0 0 0 2px #b5651d' }} />Venter på godkjenning</span>
         <span><i className="swatch" style={{ background: 'repeating-linear-gradient(45deg,#e2e4df 0 4px,#cdd0c9 4px 8px)' }} />Stengt</span>
         {member && mode === 'dag' && by === 'bane' && <span className="muted">Trykk på en ledig plass for å booke.</span>}
       </div>
+      {by === 'bane' && legendFields.length > 1 && (
+        <div className="legend">
+          <span className="muted">Baner:</span>
+          {legendFields.map(([g, c]) => <span key={g}><i className="swatch" style={{ background: c.line }} />{g}</span>)}
+        </div>
+      )}
 
       <div className={`cal-layout${showAside ? '' : ' wide'}`}>
         <div className="cal-main">

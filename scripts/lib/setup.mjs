@@ -8,6 +8,7 @@ const FIELD_KEYS = {
   deler: 'parts', parts: 'parts', seksjoner: 'parts',
   kampnavn: 'matchNames', kampnavnfotballno: 'matchNames', matchnames: 'matchNames', navnifotballno: 'matchNames',
   favoritt: 'favorite', favorite: 'favorite',
+  gruppe: 'group', group: 'group', type: 'group', underlag: 'group',
   ibruk: 'active', aktiv: 'active', active: 'active',
   rekkefolge: 'order', order: 'order',
 };
@@ -127,6 +128,7 @@ export function normalizeField(row) {
     else if (p !== undefined) v.parts = p;
   }
   if (out.matchNames !== undefined) v.matchNames = list(out.matchNames);
+  if (out.group !== undefined) v.group = String(out.group).trim();
   if (out.favorite !== undefined) v.favorite = bool(out.favorite, 'favoritt', errors);
   if (out.active !== undefined) v.active = bool(out.active, 'i bruk', errors);
   if (out.order !== undefined) v.order = int(out.order, 'rekkefølge', -100000, 100000, errors);
@@ -153,7 +155,7 @@ export function normalizeTeam(row) {
   return { value: v, errors, line: row._line };
 }
 
-const FIELD_DEFAULTS = { matchNames: [], active: true, favorite: false };
+const FIELD_DEFAULTS = { group: '', matchNames: [], active: true, favorite: false };
 const TEAM_DEFAULTS = { group: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true };
 
 const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -226,7 +228,7 @@ export function parseSetupJson(text) {
 export function toSetupJson(fields, teams) {
   const sorted = (a) => [...a].sort((x, y) => (x.data.order ?? 0) - (y.data.order ?? 0) || x.data.name.localeCompare(y.data.name, 'nb'));
   return {
-    fields: sorted(fields).map(({ id, data: d }) => ({ id, name: d.name, parts: d.parts, matchNames: d.matchNames ?? [], favorite: !!d.favorite, active: d.active !== false })),
+    fields: sorted(fields).map(({ id, data: d }) => ({ id, name: d.name, group: d.group ?? '', parts: d.parts, matchNames: d.matchNames ?? [], favorite: !!d.favorite, active: d.active !== false })),
     teams: sorted(teams).map(({ id, data: d }) => ({
       id, name: d.name, group: d.group ?? '', icalUrl: d.icalUrl ?? '', matchBlockMinutes: d.matchBlockMinutes, warmupMinutes: d.warmupMinutes, matchParts: d.matchParts ?? [], active: d.active !== false,
     })),

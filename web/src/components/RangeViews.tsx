@@ -2,13 +2,16 @@
 // enten fordelt på baner eller på lag. Dagsvisning med tidsakse ligger i DayCalendar.
 import type { Booking, Closure } from '@shared/model';
 import { formatRange, formatDayShort, parseDay, osloDay, weekdayOf, WEEKDAY_SHORT, dayStart, addDays } from '@shared/time';
-import type { WithId } from '../club';
+import { colorVars, useClub, type WithId } from '../club';
+import type { GroupColor } from '@shared/colors';
 
 export interface Row {
   id: string;
   label: string;
   /** Overskrift for en gruppe rader, vises over første rad i gruppen */
   group?: string;
+  /** Gruppens farge, vises som stripe ved raden og overskriften */
+  color?: GroupColor;
 }
 
 export interface Chip {
@@ -22,8 +25,9 @@ const chipClass = (b: Booking) =>
 const visible = (b: Booking) => b.status === 'confirmed' || b.status === 'pending';
 
 function ChipButton({ b, chip, selected, onSelect, compact }: { b: WithId<Booking>; chip: Chip; selected: boolean; onSelect?: (id: string) => void; compact?: boolean }) {
+  const tc = useClub().teamColor(b.data.teamId);
   return (
-    <button type="button" className={`chip ${chipClass(b.data)}${selected ? ' selected' : ''}`} onClick={() => onSelect?.(b.id)}
+    <button type="button" className={`chip ${chipClass(b.data)}${tc ? ' grp' : ''}${selected ? ' selected' : ''}`} style={colorVars(tc)} onClick={() => onSelect?.(b.id)}
       aria-label={`${chip.main}${chip.sub ? `, ${chip.sub}` : ''}, ${formatRange(b.data.start, b.data.end)}${b.data.status === 'pending' ? ', venter på godkjenning' : ''}`}>
       <span className="chip-time">{compact ? formatRange(b.data.start, b.data.end).split('–')[0] : formatRange(b.data.start, b.data.end)}</span>
       <span className="chip-text"><strong>{chip.main}</strong>{chip.sub && !compact && <span>{chip.sub}</span>}</span>
@@ -95,9 +99,9 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
 function MatrixRow({ r, showGroup, cols, children }: { r: Row; showGroup: boolean; cols: number; children: React.ReactNode }) {
   return (
     <>
-      {showGroup && <tr className="matrix-group"><th scope="rowgroup" colSpan={cols + 1}>{r.group}</th></tr>}
+      {showGroup && <tr className={`matrix-group${r.color ? ' grp' : ''}`} style={colorVars(r.color)}><th scope="rowgroup" colSpan={cols + 1}>{r.group}</th></tr>}
       <tr>
-        <th scope="row" className="matrix-row-head">{r.label}</th>
+        <th scope="row" className={`matrix-row-head${r.color ? ' grp' : ''}`} style={colorVars(r.color)}>{r.label}</th>
         {children}
       </tr>
     </>

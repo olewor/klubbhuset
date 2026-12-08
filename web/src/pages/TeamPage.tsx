@@ -2,7 +2,7 @@ import { Fragment, ReactNode, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
-import { useClub } from '../club';
+import { colorVars, useClub } from '../club';
 import { useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
@@ -18,11 +18,11 @@ import { weeklySchedule } from '@shared/schedule';
 /* ---------- Oversikt over alle lag ---------- */
 
 export function TeamsPage() {
-  const { clubId, teams, member } = useClub();
+  const { clubId, teams, member, teamColor, teamGroupColors } = useClub();
   const active = teams.filter((t) => t.data.active);
   const mine = active.filter((t) => member?.teamIds.includes(t.id));
   const card = (t: (typeof active)[number]) => (
-    <Link key={t.id} className="team-card" to={`/c/${clubId}/lag/${t.id}`}>
+    <Link key={t.id} className={`team-card${teamColor(t.id) ? ' grp' : ''}`} style={colorVars(teamColor(t.id))} to={`/c/${clubId}/lag/${t.id}`}>
       <span>{t.data.name}</span>
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </Link>
@@ -41,7 +41,7 @@ export function TeamsPage() {
         </section>
       )}
       {groupTeams(active).map((g) => (
-        <section key={g.group || '-'} className="team-group">
+        <section key={g.group || '-'} className={`team-group${teamGroupColors.get(g.group) ? ' grp' : ''}`} style={colorVars(teamGroupColors.get(g.group))}>
           {(g.group || mine.length > 0) && <h2>{g.group || 'Andre lag'}</h2>}
           <div className="team-grid">{g.teams.map(card)}</div>
         </section>

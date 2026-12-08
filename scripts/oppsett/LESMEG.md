@@ -16,6 +16,7 @@ i stedet for å taste dem inn under **Admin**.
 | Kolonne | Forklaring |
 |---|---|
 | Navn | Påkrevd. Slik banen vises i appen. |
+| Gruppe | For eksempel Kunstgress, Gress eller Hall. Hver gruppe får sin farge i kalenderen. |
 | Deler | 1, 2 eller 4: hvor mange deler banen kan deles i. Påkrevd for nye baner. Kan ikke endres senere. |
 | Kampnavn | Navnet banen har i kampoppsettet på fotball.no. Flere skilles med `\|`. |
 | Favoritt | ja/nei. Favorittene vises i kalenderen og på infoskjermen som standard. |
@@ -27,7 +28,7 @@ i stedet for å taste dem inn under **Admin**.
 | Kolonne | Forklaring |
 |---|---|
 | Navn | Påkrevd. |
-| Gruppe | For eksempel Barn, Ungdom eller Voksen. |
+| Gruppe | For eksempel Barn, Ungdom eller Voksen. Hver gruppe får sin farge i kalenderen. |
 | Kalenderlenke | Lenken til «Abonner på kalender» for laget på fotball.no. |
 | Hold av (min) | Hvor lenge en hjemmekamp holder av banen. 15–360, standard 120. |
 | Før avspark (min) | Hvor lenge før avspark banen holdes av. 0–120, standard 30. |

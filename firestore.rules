@@ -29,6 +29,11 @@ service cloud.firestore {
         && request.resource.data.updatedAt is int
         && request.resource.data.updatedBy == request.auth.uid;
     }
+    function validGroupColors(g) {
+      return g is map && g.keys().hasOnly(['teams', 'fields'])
+        && (!('teams' in g) || (g.teams is map && g.teams.size() <= 50))
+        && (!('fields' in g) || (g.fields is map && g.fields.size() <= 50));
+    }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -37,7 +42,8 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders']);
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors'])
+        && (!('groupColors' in request.resource.data) || validGroupColors(request.resource.data.groupColors));
 
       match /fields/{fieldId} {
         allow read: if true;
@@ -48,7 +54,8 @@ service cloud.firestore {
           && (resource == null || request.resource.data.parts == resource.data.parts)
           && request.resource.data.matchNames is list
           && request.resource.data.active is bool
-          && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool);
+          && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
+          && (!('group' in request.resource.data) || request.resource.data.group is string);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 

@@ -3,6 +3,7 @@
     {
       "id": "aka-arena",
       "name": "Aka Arena",
+      "group": "Kunstgress",
       "parts": 4,
       "matchNames": ["Aka Arena", "AKA Arena"],
       "favorite": true
@@ -10,6 +11,7 @@
     {
       "id": "hbk-banen",
       "name": "Kunstgress - HBK Banen",
+      "group": "Kunstgress",
       "parts": 4,
       "matchNames": ["HBK Banen", "HBK-banen"],
       "favorite": true
@@ -17,6 +19,7 @@
     {
       "id": "sb1-7er",
       "name": "Kunstgress - Sparebank 1 7er",
+      "group": "Kunstgress",
       "parts": 2,
       "matchNames": ["Sparebank 1 7er"],
       "favorite": true
@@ -24,6 +27,7 @@
     {
       "id": "schionghallen",
       "name": "Kunstgress - Schionghallen",
+      "group": "Kunstgress",
       "parts": 1,
       "matchNames": ["Schionghallen"],
       "favorite": true
@@ -31,6 +35,7 @@
     {
       "id": "stadion",
       "name": "Hønefoss Gress 1 - stadion",
+      "group": "Gress",
       "parts": 2,
       "matchNames": ["Hønefoss Gress 1", "Hønefoss stadion"],
       "favorite": false
@@ -38,6 +43,7 @@
     {
       "id": "hov-7er",
       "name": "Kunstgress - Hov 7er (disponibel kl. 17.00-20.00 man-tor)",
+      "group": "Kunstgress",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -45,6 +51,7 @@
     {
       "id": "gress-3a",
       "name": "Gress 3A",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 3A"],
       "favorite": false
@@ -52,6 +59,7 @@
     {
       "id": "gress-3b",
       "name": "Gress 3B",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 3B"],
       "favorite": false
@@ -59,6 +67,7 @@
     {
       "id": "gress-5c",
       "name": "Gress 5C",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 5C"],
       "favorite": false
@@ -66,6 +75,7 @@
     {
       "id": "gress-5d",
       "name": "Gress 5D",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 5D"],
       "favorite": false
@@ -73,6 +83,7 @@
     {
       "id": "gress-7b",
       "name": "Gress 7B",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 7B"],
       "favorite": false
@@ -80,6 +91,7 @@
     {
       "id": "gress-7c",
       "name": "Gress 7C",
+      "group": "Gress",
       "parts": 1,
       "matchNames": ["Gress 7C"],
       "favorite": false
@@ -87,6 +99,7 @@
     {
       "id": "benterudhallen",
       "name": "Idrettshall - Benterudhallen",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -94,6 +107,7 @@
     {
       "id": "hovhallen",
       "name": "Idrettshall - Hovhallen",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -101,6 +115,7 @@
     {
       "id": "ringerikshallen",
       "name": "Idrettshall - Ringerikshallen",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -108,6 +123,7 @@
     {
       "id": "ulleralhallen",
       "name": "Idrettshall - Ullerålhallen",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -115,6 +131,7 @@
     {
       "id": "veienmarka",
       "name": "Idrettshall Veienmarka U-Skole",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -122,6 +139,7 @@
     {
       "id": "veien-skole",
       "name": "Idrettshall - Veien skole",
+      "group": "Idrettshall",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -129,6 +147,7 @@
     {
       "id": "liten-sal",
       "name": "Klubbhus - liten sal",
+      "group": "Klubbhus og garderober",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -136,6 +155,7 @@
     {
       "id": "moterom",
       "name": "Klubbhuset - møterom",
+      "group": "Klubbhus og garderober",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -143,6 +163,7 @@
     {
       "id": "kiosk",
       "name": "Kiosk",
+      "group": "Klubbhus og garderober",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -150,6 +171,7 @@
     {
       "id": "garderobe-2",
       "name": "Garderobe 2 kommunal",
+      "group": "Klubbhus og garderober",
       "parts": 1,
       "matchNames": [],
       "favorite": false
@@ -157,6 +179,7 @@
     {
       "id": "garderobe-3",
       "name": "Garderobe 3 kommunal",
+      "group": "Klubbhus og garderober",
       "parts": 1,
       "matchNames": [],
       "favorite": false
