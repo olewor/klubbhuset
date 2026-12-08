@@ -70,7 +70,24 @@ node scripts/create-club.mjs --project klubbhuset-prod --id hbk --name "Hønefos
   --admin baneansvarlig@eksempel.no --logo https://…/logo.png
 ```
 
-Baneansvarlig logger så inn på `https://<domene>/c/hbk` og legger inn baner, lag og lagledere under **Admin**.
+### 6. Legg inn baner og lag
+
+Med importskriptet slipper baneansvarlig å taste inn alle baner og lag for hånd. Fyll inn malene i `scripts/oppsett/` (CSV fra et regneark) eller lag en JSON-fil som `scripts/oppsett/hbk.json`. Se `scripts/oppsett/LESMEG.md` for kolonnene.
+
+```bash
+# Se hva som vil skje. Ingenting lagres.
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json
+# Lagre
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json --apply
+# Fra regneark
+node scripts/import-setup.mjs --project klubbhuset-prod --club nyklubb --fields baner.csv --teams lag.csv --apply
+# Hent ut oppsettet, f.eks. for å kopiere fra test til produksjon
+node scripts/import-setup.mjs --project klubbhuset-test --club hbk --export oppsett.json
+```
+
+Skriptet kan kjøres flere ganger. Det kobler på id eller navn, endrer bare det som er fylt inn, og sletter ingenting. Har én rad feil, lagres ingenting.
+
+Baneansvarlig logger så inn på `https://<domene>/c/hbk`, legger inn kalenderlenkene fra fotball.no (hvis de ikke var med i filen) og inviterer lagledere under **Admin**.
 
 ## Rutiner
 

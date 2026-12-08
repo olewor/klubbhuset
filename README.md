@@ -31,7 +31,8 @@ functions/          Cloud Functions (TypeScript)
   src/notify.ts     Varsler (app, push, e-post)
 web/                Webappen (React + Vite), installerbar som app (PWA)
   preview/          Testdata og etterligning av Firebase for `npm run demo`
-scripts/            Opprette klubb, testdata til emulatoren
+scripts/            Opprette klubb, importere baner og lag, testdata til emulatoren
+  oppsett/          Oppsettfiler (HBK) og CSV-maler for nye klubber
 firestore.rules     Sikkerhetsregler
 docs/               ARKITEKTUR.md og DRIFT.md
 ```
@@ -67,7 +68,7 @@ cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-de
 Tester og typesjekk:
 
 ```bash
-npm test          # enhetstester for tid, luker, iCal og kampsynk
+npm test          # enhetstester for tid, luker, iCal, kampsynk og import
 npm run typecheck
 ```
 
@@ -80,6 +81,7 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 3. Fyll inn GitHub-miljøene `test` og `prod` med variabler og hemmeligheter.
 4. Push til `main` publiserer til test. Produksjon publiseres manuelt eller med en tag `v*`.
 5. Opprett klubben: `node scripts/create-club.mjs --project <prod> --id hbk --name "Hønefoss BK" --admin <e-post>`.
+6. Legg inn baner og lag fra fil: `node scripts/import-setup.mjs --project <prod> --club hbk --file scripts/oppsett/hbk.json --apply`. Se `scripts/oppsett/LESMEG.md`.
 
 ## Lisens
 

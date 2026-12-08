@@ -1,0 +1,447 @@
+{
+  "fields": [
+    {
+      "id": "aka-arena",
+      "name": "Aka Arena",
+      "parts": 4,
+      "matchNames": ["Aka Arena", "AKA Arena"],
+      "favorite": true
+    },
+    {
+      "id": "hbk-banen",
+      "name": "Kunstgress - HBK Banen",
+      "parts": 4,
+      "matchNames": ["HBK Banen", "HBK-banen"],
+      "favorite": true
+    },
+    {
+      "id": "sb1-7er",
+      "name": "Kunstgress - Sparebank 1 7er",
+      "parts": 2,
+      "matchNames": ["Sparebank 1 7er"],
+      "favorite": true
+    },
+    {
+      "id": "schionghallen",
+      "name": "Kunstgress - Schionghallen",
+      "parts": 1,
+      "matchNames": ["Schionghallen"],
+      "favorite": true
+    },
+    {
+      "id": "stadion",
+      "name": "Hønefoss Gress 1 - stadion",
+      "parts": 2,
+      "matchNames": ["Hønefoss Gress 1", "Hønefoss stadion"],
+      "favorite": false
+    },
+    {
+      "id": "hov-7er",
+      "name": "Kunstgress - Hov 7er (disponibel kl. 17.00-20.00 man-tor)",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "gress-3a",
+      "name": "Gress 3A",
+      "parts": 1,
+      "matchNames": ["Gress 3A"],
+      "favorite": false
+    },
+    {
+      "id": "gress-3b",
+      "name": "Gress 3B",
+      "parts": 1,
+      "matchNames": ["Gress 3B"],
+      "favorite": false
+    },
+    {
+      "id": "gress-5c",
+      "name": "Gress 5C",
+      "parts": 1,
+      "matchNames": ["Gress 5C"],
+      "favorite": false
+    },
+    {
+      "id": "gress-5d",
+      "name": "Gress 5D",
+      "parts": 1,
+      "matchNames": ["Gress 5D"],
+      "favorite": false
+    },
+    {
+      "id": "gress-7b",
+      "name": "Gress 7B",
+      "parts": 1,
+      "matchNames": ["Gress 7B"],
+      "favorite": false
+    },
+    {
+      "id": "gress-7c",
+      "name": "Gress 7C",
+      "parts": 1,
+      "matchNames": ["Gress 7C"],
+      "favorite": false
+    },
+    {
+      "id": "benterudhallen",
+      "name": "Idrettshall - Benterudhallen",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "hovhallen",
+      "name": "Idrettshall - Hovhallen",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "ringerikshallen",
+      "name": "Idrettshall - Ringerikshallen",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "ulleralhallen",
+      "name": "Idrettshall - Ullerålhallen",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "veienmarka",
+      "name": "Idrettshall Veienmarka U-Skole",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "veien-skole",
+      "name": "Idrettshall - Veien skole",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "liten-sal",
+      "name": "Klubbhus - liten sal",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "moterom",
+      "name": "Klubbhuset - møterom",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "kiosk",
+      "name": "Kiosk",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "garderobe-2",
+      "name": "Garderobe 2 kommunal",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "garderobe-3",
+      "name": "Garderobe 3 kommunal",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    }
+  ],
+  "teams": [
+    {
+      "id": "g6-gronn",
+      "name": "G6 Grønn",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g6-hvit",
+      "name": "G6 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g6-sort",
+      "name": "G6 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g7-hvit",
+      "name": "G7 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j7-hvit",
+      "name": "J7 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j7-sort",
+      "name": "J7 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g8-hvit",
+      "name": "G8 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g8-sort",
+      "name": "G8 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g9-hvit",
+      "name": "G9 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g9-sort",
+      "name": "G9 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g10-hvit",
+      "name": "G10 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g10-sort",
+      "name": "G10 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j10-1",
+      "name": "J10-1",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "j10-sort",
+      "name": "J10 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g11-gronn",
+      "name": "G11 Grønn",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g11-hvit",
+      "name": "G11 Hvit",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g11-sort",
+      "name": "G11 Sort",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g12-1",
+      "name": "G12-1",
+      "group": "Barn",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [0]
+    },
+    {
+      "id": "g13-1",
+      "name": "G13-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j13-1",
+      "name": "J13-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g14-1",
+      "name": "G14-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g14-2",
+      "name": "G14-2",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j15-1",
+      "name": "J15-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g16-1",
+      "name": "G16-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j16-1",
+      "name": "J16-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j17-1",
+      "name": "J17-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j17-2",
+      "name": "J17-2",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g19-1",
+      "name": "G19-1",
+      "group": "Ungdom",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "menn-senior-a",
+      "name": "Menn Senior A",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "menn-2",
+      "name": "Menn 2",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "kvinner-senior-a",
+      "name": "Kvinner senior A",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "kvinner-2",
+      "name": "Kvinner 2",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffu-bulldogs",
+      "name": "FFU Bulldogs",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffu-tigers",
+      "name": "FFU Tigers",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "trening",
+      "name": "Trening",
+      "group": "Voksen",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    }
+  ]
+}
