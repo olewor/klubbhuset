@@ -65,8 +65,20 @@ Klubben gir dugnader til lagene (`clubs/{clubId}/dugnads`). Logikken ligger i `s
 - **Lag:** `teamIds` er lagene som har fått dugnaden. `perTeam` sier valgfritt hvor mange hvert lag skal stille med, og kan fordeles jevnt ut fra totalt antall (`splitCount`).
 - **Oppgaver:** `roles` er oppgaver med antall, f.eks. Kiosk 3 og Billettsalg 2.
 - **Kampdugnad:** lages fra en hjemmekamp i kalenderen. Malen for laget (`Club.dugnadTemplates`, f.eks. én for herrenes og én for damenes A-lag) gir oppmøtetid regnet fra avspark og oppgavene. Dugnaden peker på kampen med `matchBookingId`.
-- **Visning:** lagsiden henter dugnadene med `teamIds array-contains` + `day` (egen indeks).
-- **Personvern:** dugnaden inneholder ingen navn. Lagene fordeler selv hvem som stiller, og skjemaet ber admin om ikke å skrive personopplysninger i beskjeden, fordi lagsidene er offentlige.
+- **Visning:** lagsiden henter dugnadene med `teamIds array-contains` + `day` (egen indeks). Min side bruker `array-contains-any` for lagleders lag (høyst 30). Kalenderen viser dugnadene i perioden i en egen «Dugnad»-rad (uke), i dagsrutene (måned) og over banene (dag); med et lag valgt bare det lagets. Lagets iCal-lenke (`/ical/{klubb}/team/{lag}.ics`) tar også med dugnadene.
+- **Personvern:** dugnaden inneholder ingen navn, bare antall påmeldte (`taken` per oppgave, `takenByTeam` per lag). Skjemaet ber admin om ikke å skrive personopplysninger i beskjeden, fordi lagsidene er offentlige.
+
+### Påmelding for foreldre
+
+- Foreldre melder seg på en oppgave fra lagsiden eller kalenderen, **uten å logge inn**. Det går via Cloud Function `dugnadSignup` (`functions/src/dugnads.ts`), som i én transaksjon sjekker ledige plasser (`spotsLeft`: oppgavens antall og lagets antall) og oppdaterer tellerne.
+- Påmeldingen lagres i `clubs/{clubId}/dugnadSignups` med bare navn, valgfri mobil, lag og oppgave. Den kan **bare leses** av baneansvarlig og laglederne for laget (reglene sjekker `teamId`; lagleder spør derfor per lag). Ingen skriver direkte; reglene hindrer også admin i å endre tellerne.
+- Avmelding (`dugnadCancel`): den påmeldte får en tilfeldig kode som lagres i nettleseren (bare SHA-256 av koden lagres i Firestore). Lagleder for laget og baneansvarlig kan også fjerne påmeldinger.
+- **Sletting:** påmeldingene slettes når dugnaden slettes (`onDugnadDeleted`), og en ukentlig jobb (`cleanupDugnadSignups`) sletter påmeldinger 30 dager etter dugnaden (`DUGNAD_SIGNUP_KEEP_DAYS`). Jobben er én collection group-spørring over alle klubber og leser bare det som skal slettes.
+- Når admin endrer en dugnad, lagres den i en transaksjon som tar med tellerne. Et lag som har påmeldte, kan ikke tas bort før påmeldingene er fjernet.
+
+## Innlogging og Min side
+
+Etter innlogging sendes lagledere rett til Min side (`landingPath` i `LoginPage.tsx`) når de ellers ville havnet på forsiden eller klubbens kalender. Baneansvarlige havner i kalenderen som før. Min side viser bookinger, dugnader (med påmeldte) og varsler for alle lederens lag, og `?lag=` viser ett av dem.
 - **Tilgang:** alle kan lese, bare admin kan opprette, endre og slette.
 
 ## Favorittbaner

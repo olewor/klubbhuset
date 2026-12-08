@@ -215,7 +215,7 @@ export interface DugnadRole {
 
 /**
  * En dugnad tildelt ett eller flere lag. Inneholder ingen personopplysninger:
- * lagene fordeler selv hvem som stiller.
+ * påmeldingene ligger i dugnadSignups, og her står bare antallet.
  */
 export interface Dugnad {
   kind: DugnadKind;
@@ -236,10 +236,36 @@ export interface Dugnad {
   /** Kampen dugnaden gjelder, når den er laget fra en kamp i kalenderen */
   matchBookingId?: string;
   templateId?: string;
+  /** Antall påmeldte per oppgave (oppgavens navn; '' når dugnaden ikke har oppgaver). Skrives bare av Cloud Functions. */
+  taken?: Record<string, number>;
+  /** Antall påmeldte per lag. Skrives bare av Cloud Functions. */
+  takenByTeam?: Record<string, number>;
   createdBy: string;
   createdAt: EpochMs;
   updatedAt: EpochMs;
 }
+
+/**
+ * Én forelders påmelding til en dugnadsoppgave: clubs/{clubId}/dugnadSignups/{id}.
+ * Bare navn (og ev. telefon) – ikke barnets navn. Kan leses av lagleder for laget og
+ * baneansvarlig, og slettes automatisk en stund etter dugnaden.
+ */
+export interface DugnadSignup {
+  dugnadId: string;
+  /** Dugnadens dato, for opprydding og sortering */
+  day: string;
+  teamId: string;
+  /** Oppgavens navn, '' når dugnaden ikke har oppgaver */
+  role: string;
+  name: string;
+  phone?: string;
+  /** SHA-256 av avmeldingskoden som bare den påmeldte har */
+  tokenHash: string;
+  createdAt: EpochMs;
+}
+
+/** Påmeldinger slettes så mange dager etter dugnaden. */
+export const DUGNAD_SIGNUP_KEEP_DAYS = 30;
 
 /** Mal for kampdugnad. Knyttes gjerne til et lag (A-laget), så foreslås den for lagets kamper. */
 export interface DugnadTemplate {

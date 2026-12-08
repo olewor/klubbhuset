@@ -4,11 +4,23 @@ import { completeEmailLink, loginWithGoogle, sendEmailLink, useAuth } from '../a
 import { APP_NAME, errorText } from '../firebase';
 import { Spinner } from '../components/ui';
 
+/**
+ * Hvor man havner etter innlogging. Lagledere kommer rett til Min side når de ellers
+ * ville landet på forsiden eller klubbens kalender; lenker til en bestemt side følges.
+ */
+export function landingPath(next: string, clubs: Record<string, string> | undefined): string {
+  const ids = Object.keys(clubs ?? {});
+  const m = /^\/c\/([^/?#]+)\/?$/.exec(next);
+  const clubId = m ? decodeURIComponent(m[1]) : next === '/' && ids.length === 1 ? ids[0] : null;
+  if (clubId && clubs?.[clubId] === 'leader') return `/c/${clubId}/mine`;
+  return next;
+}
+
 export function LoginPage() {
   const [params] = useSearchParams();
   const next = params.get('neste') || '/';
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, userDoc, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,14 +29,14 @@ export function LoginPage() {
   useEffect(() => {
     setFinishing(true);
     completeEmailLink(() => window.prompt('Skriv inn e-postadressen du fikk lenken på:'))
-      .then((done) => { if (done) navigate(next, { replace: true }); })
+      // Når innloggingen er fullført, sender effekten under brukeren videre.
       .catch((e) => setError(errorText(e)))
       .finally(() => setFinishing(false));
   }, [navigate, next]);
 
   useEffect(() => {
-    if (!loading && user) navigate(next, { replace: true });
-  }, [loading, user, navigate, next]);
+    if (!loading && user) navigate(landingPath(next, userDoc?.clubs), { replace: true });
+  }, [loading, user, userDoc, navigate, next]);
 
   return (
     <div className="center-page">

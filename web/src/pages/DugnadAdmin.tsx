@@ -1,9 +1,9 @@
 // Admin: dugnader per lag, kampdugnader fra hjemmekamper, og maler for kampdugnad.
 import { useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub, type WithId } from '../club';
-import { useDugnads, useTeamBookings, useTodayStart } from '../hooks';
+import { useDugnadSignups, useDugnads, useTeamBookings, useTodayStart } from '../hooks';
 import { useRun } from '../useRun';
 import { db } from '../firebase';
 import { groupTeams } from '../components/TeamOptions';
@@ -11,7 +11,7 @@ import { DugnadView } from '../components/DugnadView';
 import { Spinner } from '../components/ui';
 import type { Booking, Dugnad, DugnadKind, DugnadRole, DugnadTemplate } from '@shared/model';
 import { DUGNAD_MAX_TEMPLATES } from '@shared/model';
-import { DUGNAD_KIND_LABEL, dugnadFromMatch, splitCount, templateFor, totalNeeded, validateDugnad } from '@shared/dugnad';
+import { DUGNAD_KIND_LABEL, hasSignup, dugnadFromMatch, splitCount, templateFor, totalNeeded, validateDugnad } from '@shared/dugnad';
 import { addDays, formatDayShort, formatRange, osloDay } from '@shared/time';
 
 type Draft = {
@@ -73,11 +73,13 @@ export function DugnadAdmin() {
   };
 
   const remove = (d: WithId<Dugnad>) => {
-    if (!confirm(`Slette «${d.data.title}»? Lagene ser den ikke lenger.`)) return;
+    const n = Object.values(d.data.takenByTeam ?? {}).reduce((a, b) => a + b, 0);
+    if (!confirm(`Slette «${d.data.title}»? Lagene ser den ikke lenger.${n ? ` ${n} påmeldte slettes også.` : ''}`)) return;
     run(() => deleteDoc(doc(db, 'clubs', clubId, 'dugnads', d.id)), 'Dugnaden er slettet');
   };
 
   const shown = (dugnads ?? []).filter((d) => showPast || d.data.day >= today);
+  const [openSignups, setOpenSignups] = useState<string | null>(null);
 
   return (
     <div className="cal-layout">
@@ -98,9 +100,14 @@ export function DugnadAdmin() {
           ) : (
             <ul className="list">
               {shown.map((d) => (
-                <li key={d.id} className="spread" style={{ alignItems: 'flex-start', opacity: d.data.day < today ? 0.6 : 1 }}>
-                  <DugnadView d={d.data} showTeams />
+                <li key={d.id} className="spread" style={{ alignItems: 'flex-start', flexWrap: 'wrap', opacity: d.data.day < today ? 0.6 : 1 }}>
+                  {openSignups === d.id ? <AdminSignups d={d} /> : <DugnadView d={d.data} showTeams />}
                   <div className="row" style={{ flex: 'none' }}>
+                    {hasSignup(d.data) && (
+                      <button className="small" aria-expanded={openSignups === d.id} onClick={() => setOpenSignups(openSignups === d.id ? null : d.id)}>
+                        Påmeldte ({Object.values(d.data.takenByTeam ?? {}).reduce((a, b) => a + b, 0)})
+                      </button>
+                    )}
                     <button className="small" onClick={() => setEdit({ id: d.id, draft: toDraft(d.data) })}>Endre</button>
                     <button className="small" onClick={() => setEdit({ draft: { ...toDraft(d.data), matchBookingId: undefined, createdBy: undefined, createdAt: undefined, day: addDays(d.data.day, 7) } })}>Kopier</button>
                     <button className="small danger" disabled={busy} onClick={() => remove(d)}>Slett</button>
@@ -200,7 +207,16 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
     if (d.templateId) data.templateId = d.templateId;
     const ok = await run(async () => {
       if (id) {
-        await setDoc(doc(db, 'clubs', clubId, 'dugnads', id), data);
+        // Tellerne for påmeldte holdes av Cloud Functions; ta med det som står nå.
+        const ref = doc(db, 'clubs', clubId, 'dugnads', id);
+        await runTransaction(db, async (tx) => {
+          const cur = await tx.get(ref);
+          if (!cur.exists()) throw new Error('Dugnaden er slettet i mellomtiden.');
+          const { taken, takenByTeam } = cur.data() as Dugnad;
+          const removed = Object.keys(takenByTeam ?? {}).filter((t) => !d.teamIds.includes(t));
+          if (removed.length) throw new Error('Et lag du har tatt bort, har påmeldte. Fjern påmeldingene først (under «Påmeldte»).');
+          tx.set(ref, { ...data, ...(taken ? { taken } : {}), ...(takenByTeam ? { takenByTeam } : {}) });
+        });
       } else {
         await addDoc(collection(db, 'clubs', clubId, 'dugnads'), data);
       }
@@ -369,6 +385,18 @@ function Templates() {
       {list.length < DUGNAD_MAX_TEMPLATES && (
         <div><button className="small primary" onClick={() => setEdit({ id: `mal-${Date.now().toString(36)}`, name: '', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Kiosk', count: 3 }, { label: 'Billettsalg', count: 2 }, { label: 'Vakt', count: 4 }] })}>+ Ny mal</button></div>
       )}
+    </div>
+  );
+}
+
+/** Påmeldte til én dugnad, for baneansvarlig. */
+function AdminSignups({ d }: { d: WithId<Dugnad> }) {
+  const { clubId } = useClub();
+  const list = useDugnadSignups(clubId, { dugnadId: d.id });
+  return (
+    <div className="stack grow" style={{ gap: 6, minWidth: 260 }}>
+      <DugnadView d={d.data} id={d.id} showTeams signups={list ?? []} />
+      {list === null ? <Spinner /> : list.length === 0 ? <span className="small muted">Ingen har meldt seg på ennå.</span> : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
-import { useDugnads, useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
+import { useDugnadSignups, useDugnads, useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
 import { DugnadView, dugnadTime } from '../components/DugnadView';
 import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
@@ -73,6 +73,8 @@ export function TeamPage() {
   const bookings = useTeamBookings(clubId, team ? [teamId] : [], todayStart);
   const page = useTeamPage(clubId, teamId, !!member);
   const dugnads = useDugnads(clubId, today, teamId, !!team);
+  // Lagleder og baneansvarlig ser hvem som har meldt seg på.
+  const signups = useDugnadSignups(clubId, { teamIds: [teamId], fromDay: today }, canEdit && !!dugnads?.length);
   const [editing, setEditing] = useState(false);
 
   const sections = useMemo(() => mergeSections(page.pub, page.internal), [page.pub, page.internal]);
@@ -185,8 +187,13 @@ export function TeamPage() {
             {dugnads && dugnads.length > 0 && (
               <div className="card">
                 <h2>Dugnader fra klubben</h2>
+                <p className="small muted" style={{ margin: 0 }}>Foreldre kan melde seg på oppgavene her, uten å logge inn.</p>
                 <ul className="list">
-                  {dugnads.map((d) => <li key={d.id}><DugnadView d={d.data} teamId={teamId} /></li>)}
+                  {dugnads.map((d) => (
+                    <li key={d.id}>
+                      <DugnadView d={d.data} id={d.id} teamId={teamId} signup signups={canEdit ? signups?.filter((x) => x.data.dugnadId === d.id) : undefined} />
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}

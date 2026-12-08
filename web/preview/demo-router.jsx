@@ -2,7 +2,7 @@
 // adresselinjen ikke kan brukes til ruting, så BrowserRouter byttes med en MemoryRouter
 // som starter i demoklubben. Viser også en «Demo»-stripe øverst.
 import { useEffect, useState } from 'react';
-import { MemoryRouter } from 'react-router-real';
+import { MemoryRouter, useNavigate } from 'react-router-real';
 import { setDemoUser, demoUserKey, onAuthStateChanged } from './fake-auth.js';
 export * from 'react-router-real';
 
@@ -38,6 +38,7 @@ const ROLES = [
 /** Demostripe med rollevelger, så man kan se appen som baneansvarlig, lagleder eller uten innlogging. */
 function DemoStrip() {
   const [role, setRole] = useState(demoUserKey());
+  const navigate = useNavigate();
   // Følg med når man logger inn eller ut inne i appen.
   useEffect(() => onAuthStateChanged(null, () => setRole(demoUserKey())), []);
   return (
@@ -47,7 +48,7 @@ function DemoStrip() {
         <span>Se som:</span>
         {ROLES.map(([key, label, title]) => (
           <button key={label} type="button" style={btn(role === key)} aria-pressed={role === key} title={title}
-            onClick={() => setDemoUser(key)}>{label}</button>
+            onClick={() => { setDemoUser(key); navigate(key === 'leder' ? '/c/hbk/mine' : '/c/hbk'); }}>{label}</button>
         ))}
       </span>
     </div>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { useAuth } from '../auth';
-import { useClub } from '../club';
-import { useNotifications, useTeamBookings, useTodayStart } from '../hooks';
+import { colorVars, useClub } from '../club';
+import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTodayStart } from '../hooks';
+import { DugnadView } from '../components/DugnadView';
 import { PageIntro } from '../components/PageIntro';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
@@ -11,7 +12,7 @@ import { Spinner, useToast } from '../components/ui';
 import { CalendarLinks } from './CalendarPage';
 import { db, errorText } from '../firebase';
 import { enablePush, pushAvailable, pushPermission } from '../push';
-import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange } from '@shared/time';
+import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
 
 function ago(ms: number) {
@@ -26,11 +27,19 @@ function ago(ms: number) {
 
 export function MinePage() {
   const { user, userDoc } = useAuth();
-  const { clubId, member, teams, fieldById, teamById } = useClub();
+  const { clubId, member, teams, fieldById, teamById, teamColor } = useClub();
   const toast = useToast();
   const today = useTodayStart();
-  const teamIds = member?.teamIds ?? [];
-  const bookings = useTeamBookings(clubId, teamIds, today);
+  const todayDay = osloDay(today);
+  const [params, setParams] = useSearchParams();
+  const allMine = member?.teamIds ?? [];
+  // Har man flere lag, vises alt samlet. «lag» i adressen viser bare ett av dem.
+  const only = allMine.includes(params.get('lag') ?? '') ? params.get('lag')! : '';
+  const setOnly = (t: string) => { const p = new URLSearchParams(params); if (t) p.set('lag', t); else p.delete('lag'); setParams(p, { replace: true }); };
+  const teamIds = only ? [only] : allMine;
+  const bookings = useTeamBookings(clubId, allMine, today)?.filter((b) => !only || b.data.teamId === only) ?? null;
+  const dugnads = useDugnads(clubId, todayDay, allMine, allMine.length > 0)?.filter((d) => d.data.teamIds.some((t) => teamIds.includes(t))) ?? null;
+  const signups = useDugnadSignups(clubId, { teamIds: allMine, fromDay: todayDay }, allMine.length > 0);
   const notes = useNotifications(user?.uid).filter((n) => n.data.clubId === clubId);
   const [open, setOpen] = useState<string | null>(null);
   const [canPush, setCanPush] = useState(false);
@@ -50,7 +59,7 @@ export function MinePage() {
     await batch.commit();
   }
 
-  const myTeamList = teams.filter((t) => teamIds.includes(t.id));
+  const myTeamList = teams.filter((t) => allMine.includes(t.id));
 
   return (
     <ClubLayout>
@@ -62,9 +71,17 @@ export function MinePage() {
       </div>
 
       <PageIntro id="mine">
-        <p>Dette er din side. Her ser du kommende bookinger og kamper for lagene dine, og varsler om endringer. Står en booking under «Må flyttes», kolliderer den med en kamp fra fotball.no. Trykk «Finn ny tid» for å flytte den.</p>
+        <p>Dette er din side. Her ser du kommende bookinger, kamper og dugnader for lagene dine, og varsler om endringer. Har du flere lag, ser du alt samlet, og kan velge ett lag øverst. Står en booking under «Må flyttes», kolliderer den med en kamp fra fotball.no. Trykk «Finn ny tid» for å flytte den.</p>
         <p>Bruker dere ikke banen likevel, trykker du «Vi bruker ikke banen», så kan andre lag booke tiden. Her velger du også hvilke varsler du vil ha, og du kan abonnere på lagets kalender på mobilen.</p>
       </PageIntro>
+      {myTeamList.length > 1 && (
+        <div className="team-filter" role="group" aria-label="Vis lag">
+          <button type="button" aria-pressed={!only} onClick={() => setOnly('')}>Alle lagene mine</button>
+          {myTeamList.map((t) => (
+            <button type="button" key={t.id} aria-pressed={only === t.id} className={teamColor(t.id) ? 'grp' : ''} style={colorVars(teamColor(t.id))} onClick={() => setOnly(only === t.id ? '' : t.id)}>{t.data.name}</button>
+          ))}
+        </div>
+      )}
       <div className="cal-layout">
         <div className="cal-main stack" style={{ gap: 18 }}>
           {conflicts.length > 0 && (
@@ -74,10 +91,29 @@ export function MinePage() {
             </div>
           )}
 
+          {dugnads && dugnads.length > 0 && (
+            <div className="card">
+              <h2>Dugnader</h2>
+              <p className="small muted" style={{ margin: 0 }}>Del lagsiden med foreldrene, så kan de melde seg på oppgavene uten å logge inn. Du ser hvem som har meldt seg på.</p>
+              <ul className="list">
+                {dugnads.map((d) => {
+                  const mineHere = d.data.teamIds.filter((t) => teamIds.includes(t));
+                  return (
+                    <li key={d.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+                      <DugnadView d={d.data} id={d.id} teamId={mineHere.length === 1 ? mineHere[0] : undefined} signup
+                        signups={(signups ?? []).filter((x) => x.data.dugnadId === d.id && teamIds.includes(x.data.teamId))} />
+                      {mineHere.length > 1 && <span className="small muted">Gjelder {mineHere.map((t) => teamById.get(t)?.name).join(', ')}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           <div className="card">
             <h2>Kommende bookinger</h2>
             {bookings === null ? <Spinner /> : upcoming.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>{teamIds.length ? 'Ingen kommende bookinger.' : 'Du er ikke lagleder for noe lag ennå.'}</p>
+              <p className="muted" style={{ margin: 0 }}>{allMine.length ? 'Ingen kommende bookinger.' : 'Du er ikke lagleder for noe lag ennå.'}</p>
             ) : (
               <ul className="list">
                 {upcoming.slice(0, 60).map((b) => {
@@ -85,7 +121,7 @@ export function MinePage() {
                   const f = fieldById.get(d.fieldId);
                   const isOpen = open === b.id;
                   return (
-                    <li key={b.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <li key={b.id} className={teamColor(d.teamId) ? 'team-row' : ''} style={{ flexDirection: 'column', alignItems: 'stretch', ...colorVars(teamColor(d.teamId)) }}>
                       <button className="ghost" style={{ justifyContent: 'flex-start', padding: 0, minHeight: 0, textAlign: 'left', fontWeight: 400 }} onClick={() => setOpen(isOpen ? null : b.id)} aria-expanded={isOpen}>
                         <div className="datebox"><span>{WEEKDAY_SHORT[weekdayOf(d.day)]}</span><strong>{parseDay(d.day).day}</strong></div>
                         <div className="grow" style={{ display: 'flex', flexDirection: 'column' }}>

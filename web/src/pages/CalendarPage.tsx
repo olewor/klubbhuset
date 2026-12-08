@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router';
 import { useClub } from '../club';
-import { useRangeBookings, useRangeClosures } from '../hooks';
+import { useDugnadSignups, useDugnads, useRangeBookings, useRangeClosures } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { DayCalendar } from '../components/DayCalendar';
 import { BookingPanel } from '../components/BookingPanel';
@@ -9,7 +9,8 @@ import { Icon, Spinner, useToast } from '../components/ui';
 import { PageIntro } from '../components/PageIntro';
 import { TeamOptions, groupTeams } from '../components/TeamOptions';
 import { colorKey } from '@shared/colors';
-import { WeekMatrix, MonthGrid, type Row, type Chip } from '../components/RangeViews';
+import { WeekMatrix, MonthGrid, DugnadChip, type Row, type Chip } from '../components/RangeViews';
+import { DugnadView } from '../components/DugnadView';
 import type { Booking } from '@shared/model';
 import { addDays, addMonths, atLocal, formatDayLong, formatDayShort, formatMonth, isoWeek, monthRange, osloDay, osloTime, weekStart } from '@shared/time';
 import { partsLabel, overlaps, partsOverlap, displayOrder, SLOT_MS } from '@shared/slots';
@@ -84,6 +85,12 @@ export function CalendarPage() {
   [mode, teamFilter, by, view, favIds, single]);
   const bookings = useRangeBookings(clubId, from, to, rangeFilter);
   const closures = useRangeClosures(clubId, from, to);
+  // Dugnader i perioden. Med et lag valgt: bare dugnadene det laget har fått.
+  const dugnads = useDugnads(clubId, from, teamFilter || undefined, true, to);
+  const selDugnad = dugnads?.find((d) => d.id === selected) ?? null;
+  const dugTeam = selDugnad && teamFilter && selDugnad.data.teamIds.includes(teamFilter) ? teamFilter : undefined;
+  const canSeeNames = !!member && !!selDugnad && (member.role === 'admin' || selDugnad.data.teamIds.some((t) => member.teamIds.includes(t)));
+  const dugSignups = useDugnadSignups(clubId, member?.role === 'admin' ? { dugnadId: selDugnad?.id } : { teamIds: (member?.teamIds ?? []).filter((t) => selDugnad?.data.teamIds.includes(t)), fromDay: selDugnad?.data.day }, canSeeNames);
 
   const shown = useMemo(
     () => (bookings ?? []).filter((b) => !teamFilter || b.data.teamId === teamFilter),
@@ -211,7 +218,7 @@ export function CalendarPage() {
   if (bookings === null) body = <div className="card" style={{ alignItems: 'center' }}><Spinner /></div>;
   else if (activeFields.length === 0) body = <div className="card">Ingen baner er satt opp ennå. {member?.role === 'admin' && <Link to={`/c/${clubId}/admin?fane=baner`}>Legg til baner</Link>}</div>;
   else if (mode === 'maned') body = (
-    <MonthGrid month={day} days={days} bookings={inView} chipOf={monthChip} selectedId={selected} onSelect={setSelected} onDay={openDay} />
+    <MonthGrid month={day} days={days} bookings={inView} chipOf={monthChip} selectedId={selected} onSelect={setSelected} onDay={openDay} dugnads={dugnads ?? []} onDugnad={setSelected} />
   );
   else if (mode === 'dag' && by === 'bane') body = (
     <DayCalendar
@@ -232,15 +239,17 @@ export function CalendarPage() {
   );
   else if (by === 'bane') body = (
     <WeekMatrix days={days} rows={fieldRows} bookings={inView} closures={closures} rowOf={(b) => b.fieldId} chipOf={fieldChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." hours={[startHour, endHour]} />
+      selectedId={selected} onSelect={setSelected} onDay={openDay} emptyText="Ingen baner å vise." hours={[startHour, endHour]} dugnads={dugnads ?? []} onDugnad={setSelected} />
   );
   else body = (
     <WeekMatrix days={days} rows={teamRows} bookings={shown} rowOf={(b) => b.teamId || NO_TEAM} chipOf={teamChip}
-      selectedId={selected} onSelect={setSelected} onDay={openDay} hours={teamFilter ? [startHour, endHour] : undefined}
+      selectedId={selected} onSelect={setSelected} onDay={openDay} hours={teamFilter ? [startHour, endHour] : undefined} dugnads={dugnads ?? []} onDugnad={setSelected}
       emptyText={mode === 'dag' ? 'Ingen lag har trening eller kamp denne dagen.' : 'Ingen lag har trening eller kamp denne uken.'} />
   );
 
-  const showAside = mode === 'dag' || !!sel;
+  const showAside = mode === 'dag' || !!sel || !!selDugnad;
+  // I dagsvisning etter bane står dagens dugnader over kalenderen.
+  const dayDugnads = mode === 'dag' && by === 'bane' ? (dugnads ?? []).filter((d) => d.data.day === day) : [];
 
   return (
     <ClubLayout>
@@ -312,6 +321,12 @@ export function CalendarPage() {
 
       <div className={`cal-layout${showAside ? '' : ' wide'}`}>
         <div className="cal-main">
+          {dayDugnads.length > 0 && (
+            <div className="dugnad-strip" role="group" aria-label="Dugnader denne dagen">
+              <span className="small muted">Dugnad:</span>
+              {dayDugnads.map((d) => <DugnadChip key={d.id} d={d} selected={selected === d.id} onSelect={setSelected} />)}
+            </div>
+          )}
           {body}
           {view !== 'all' && hiddenCount > 0 && (
             <p className="hidden-hint">
@@ -323,6 +338,15 @@ export function CalendarPage() {
         <aside>
           {sel ? (
             <BookingPanel key={sel.id} id={sel.id} booking={sel.data} onClose={() => setSelected(null)} />
+          ) : selDugnad ? (
+            <div className="card">
+              <div className="spread">
+                <h2>Dugnad</h2>
+                <button className="small ghost" onClick={() => setSelected(null)}>Lukk</button>
+              </div>
+              <DugnadView key={selDugnad.id} d={selDugnad.data} id={selDugnad.id} teamId={dugTeam} showTeams={!dugTeam} signup
+                signups={canSeeNames ? (dugSignups ?? []).filter((x) => x.data.dugnadId === selDugnad.id) : undefined} />
+            </div>
           ) : mode === 'dag' ? (
             <div className="card">
               <h2>Ledige tider</h2>

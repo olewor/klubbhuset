@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useAuth, logout } from '../auth';
 import { APP_NAME, db } from '../firebase';
 import { CenterSpinner } from '../components/ui';
+import { landingPath } from './LoginPage';
 
 /** Forsiden: sender brukeren til sin klubb, eller viser klubbene de har tilgang til. */
 export function HomePage() {
@@ -18,7 +19,7 @@ export function HomePage() {
   }, [clubIds.join(',')]);
 
   if (loading) return <CenterSpinner />;
-  if (clubIds.length === 1) return <Navigate to={`/c/${clubIds[0]}`} replace />;
+  if (clubIds.length === 1) return <Navigate to={landingPath(`/c/${clubIds[0]}`, userDoc?.clubs)} replace />;
   if (!user && last) return <Navigate to={`/c/${last}`} replace />;
 
   return (

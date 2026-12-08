@@ -1,5 +1,5 @@
 // Hjelpefunksjoner for dugnader. Rene funksjoner uten Firebase, brukt av webappen og testene.
-import type { Booking, DugnadRole, DugnadTemplate, Team } from './model';
+import type { Booking, Dugnad, DugnadRole, DugnadTemplate, Team } from './model';
 import { osloDay, osloTime } from './time';
 
 export const DUGNAD_KIND_LABEL = { sale: 'Salgsdugnad', match: 'Kampdugnad', other: 'Dugnad' } as const;
@@ -68,4 +68,35 @@ export function validateDugnad(d: { title: string; day: string; from?: string; t
     else if (!Number.isInteger(n) || n < 0 || n > 500) e.push('Antall per lag må være et helt tall fra 0 til 500.');
   }
   return [...new Set(e)];
+}
+
+/** Om det går an å melde seg på: dugnaden må ha oppgaver eller antall per lag. */
+export function hasSignup(d: Pick<Dugnad, 'roles' | 'perTeam'>): boolean {
+  return (d.roles?.length ?? 0) > 0 || Object.values(d.perTeam ?? {}).some((n) => n > 0);
+}
+
+/**
+ * Ledige plasser på en oppgave for et lag. Begrenses både av oppgavens antall
+ * og av hvor mange laget skal stille med. Infinity = ingen grense.
+ */
+export function spotsLeft(d: Pick<Dugnad, 'roles' | 'perTeam' | 'taken' | 'takenByTeam'>, role: string, teamId: string): number {
+  let left = Infinity;
+  const r = d.roles?.find((x) => x.label === role);
+  if (d.roles?.length) {
+    if (!r) return 0;
+    left = r.count - (d.taken?.[role] ?? 0);
+  } else if (role !== '') return 0;
+  const team = d.perTeam?.[teamId];
+  if (team && team > 0) left = Math.min(left, team - (d.takenByTeam?.[teamId] ?? 0));
+  return Math.max(0, left);
+}
+
+/** Sjekker en påmelding. Gir feilmeldinger på norsk; tom liste = ok. */
+export function validateSignup(s: { name: unknown; phone?: unknown; role: unknown; teamId: unknown }): string[] {
+  const e: string[] = [];
+  if (typeof s.name !== 'string' || s.name.trim().length < 2 || s.name.trim().length > 80) e.push('Skriv navnet ditt (2–80 tegn).');
+  if (s.phone !== undefined && s.phone !== '' && (typeof s.phone !== 'string' || !/^[+0-9 ()-]{5,20}$/.test(s.phone.trim()))) e.push('Telefonnummeret ser ikke riktig ut.');
+  if (typeof s.role !== 'string' || s.role.length > 80) e.push('Ugyldig oppgave.');
+  if (typeof s.teamId !== 'string' || !s.teamId) e.push('Velg lag.');
+  return e;
 }

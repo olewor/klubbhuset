@@ -1,6 +1,6 @@
 // Uke- og månedsvisning av kalenderen. Viser bookinger som korte brikker med klokkeslett,
 // enten fordelt på baner eller på lag. Dagsvisning med tidsakse ligger i DayCalendar.
-import type { Booking, Closure } from '@shared/model';
+import type { Booking, Closure, Dugnad } from '@shared/model';
 import { formatRange, formatDayShort, parseDay, osloDay, weekdayOf, WEEKDAY_SHORT, dayStart, addDays } from '@shared/time';
 import { colorVars, useClub, type WithId } from '../club';
 import type { GroupColor } from '@shared/colors';
@@ -37,6 +37,26 @@ function ChipButton({ b, chip, selected, onSelect, compact, timed }: { b: WithId
   );
 }
 
+/** En dugnad som brikke i kalenderen. */
+export function DugnadChip({ d, selected, onSelect, compact }: { d: WithId<Dugnad>; selected?: boolean; onSelect?: (id: string) => void; compact?: boolean }) {
+  const time = d.data.from ? (d.data.to && !compact ? `${d.data.from}–${d.data.to}` : d.data.from) : 'Dugnad';
+  const title = d.data.title.replace(/^Kampdugnad:\s*/, '');
+  return (
+    <button type="button" className={`chip dugnad-chip${selected ? ' selected' : ''}`} onClick={() => onSelect?.(d.id)}
+      aria-label={`Dugnad: ${d.data.title}${d.data.from ? `, ${time}` : ''}`}>
+      <span className="chip-time">{time}</span>
+      <span className="chip-text"><strong>{compact ? title : d.data.title}</strong>{!compact && d.data.place && <span>{d.data.place}</span>}</span>
+    </button>
+  );
+}
+
+function dugnadsByDay(list: WithId<Dugnad>[] | undefined) {
+  const m = new Map<string, WithId<Dugnad>[]>();
+  for (const d of list ?? []) m.set(d.data.day, [...(m.get(d.data.day) ?? []), d]);
+  for (const l of m.values()) l.sort((a, b) => (a.data.from ?? '').localeCompare(b.data.from ?? ''));
+  return m;
+}
+
 const HOUR_PX = 30;
 
 /** Plasserer bookinger som overlapper i tid, side om side: gir kolonne og antall kolonner per booking. */
@@ -61,7 +81,7 @@ export function lanes<T extends { start: number; end: number }>(items: T[]): Map
 
 /** Rader (baner eller lag) mot dager. Brukes for uke, og for dag sett etter lag.
  * Med «hours» plasseres bookingene etter klokkeslett i hver rute, som i dagsvisningen. */
-export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText, hours }: {
+export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf, selectedId, onSelect, onDay, emptyText, hours, dugnads, onDugnad }: {
   days: string[];
   rows: Row[];
   bookings: WithId<Booking>[];
@@ -74,7 +94,11 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
   emptyText: string;
   /** Tidsrommet som vises (hele timer), f.eks. [8, 23]. Uten: bookingene listes etter hverandre. */
   hours?: [number, number];
+  /** Dugnader i perioden: vises i en egen rad øverst */
+  dugnads?: WithId<Dugnad>[];
+  onDugnad?: (id: string) => void;
 }) {
+  const dugByDay = dugnadsByDay(dugnads);
   const today = osloDay(Date.now());
   const cells = new Map<string, WithId<Booking>[]>();
   for (const b of bookings) {
@@ -112,6 +136,16 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
           </tr>
         </thead>
         <tbody>
+          {dugByDay.size > 0 && (
+            <tr className="dugnad-row">
+              <th scope="row" className="matrix-row-head">Dugnad</th>
+              {days.map((d) => (
+                <td key={d} className={d === today ? 'today' : ''}>
+                  {(dugByDay.get(d) ?? []).map((x) => <DugnadChip key={x.id} d={x} selected={selectedId === x.id} onSelect={onDugnad} compact={!single} />)}
+                </td>
+              ))}
+            </tr>
+          )}
           {rows.map((r, i) => (
             <MatrixRow key={r.id} r={r} showGroup={!!r.group && r.group !== rows[i - 1]?.group} cols={days.length} range={range}>
               {days.map((d) => {
@@ -190,7 +224,7 @@ function MatrixRow({ r, showGroup, cols, children, range }: { r: Row; showGroup:
 const MAX_PER_DAY = 4;
 
 /** Månedsark: én rute per dag, mandag først. */
-export function MonthGrid({ month, days, bookings, chipOf, selectedId, onSelect, onDay }: {
+export function MonthGrid({ month, days, bookings, chipOf, selectedId, onSelect, onDay, dugnads, onDugnad }: {
   /** En dag i måneden som vises; dager utenfor måneden tones ned */
   month: string;
   days: string[];
@@ -199,9 +233,12 @@ export function MonthGrid({ month, days, bookings, chipOf, selectedId, onSelect,
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   onDay: (day: string) => void;
+  dugnads?: WithId<Dugnad>[];
+  onDugnad?: (id: string) => void;
 }) {
   const today = osloDay(Date.now());
   const m = parseDay(month).month;
+  const dugByDay = dugnadsByDay(dugnads);
   const byDay = new Map<string, WithId<Booking>[]>();
   for (const b of bookings) {
     if (!visible(b.data)) continue;
@@ -221,6 +258,7 @@ export function MonthGrid({ month, days, bookings, chipOf, selectedId, onSelect,
             <button type="button" className="month-date" onClick={() => onDay(d)} aria-label={`Vis ${formatDayShort(d)}`}>
               {parseDay(d).day}{list.length > 0 && <span className="month-count">{list.length}</span>}
             </button>
+            {(dugByDay.get(d) ?? []).map((x) => <DugnadChip key={x.id} d={x} selected={selectedId === x.id} onSelect={onDugnad} compact />)}
             {list.slice(0, MAX_PER_DAY).map((b) => <ChipButton key={b.id} b={b} chip={chipOf(b.data)} selected={selectedId === b.id} onSelect={onSelect} compact />)}
             {list.length > MAX_PER_DAY && <button type="button" className="month-more" onClick={() => onDay(d)}>+{list.length - MAX_PER_DAY} flere</button>}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from './firebase';
-import type { AppNotification, Booking, Closure, Dugnad, TeamPage } from '@shared/model';
+import type { AppNotification, Booking, Closure, Dugnad, DugnadSignup, TeamPage } from '@shared/model';
 import { dayStart, addDays, osloDay } from '@shared/time';
 import type { WithId } from './club';
 
@@ -148,18 +148,79 @@ export function useRangeClosures(clubId: string, from: string, to: string) {
  * Dugnader fra og med en dag. Med teamId: bare dugnader laget har fått (bruker indeksen teamIds + day).
  * Uten teamId: alle klubbens dugnader i perioden (for admin).
  */
-export function useDugnads(clubId: string, fromDay: string, teamId?: string, enabled = true) {
+/**
+ * Påmeldinger til dugnader. Med dugnadId: påmeldte til én dugnad (baneansvarlig).
+ * Ellers: kommende påmeldinger for lagene (lagleder; én spørring per lag, som reglene krever).
+ */
+export function useDugnadSignups(clubId: string, opts: { dugnadId?: string; teamIds?: string[]; fromDay?: string }, enabled = true) {
+  const [items, setItems] = useState<WithId<DugnadSignup>[] | null>(null);
+  const key = `${opts.dugnadId ?? ''}|${(opts.teamIds ?? []).join(',')}|${opts.fromDay ?? ''}`;
+  useEffect(() => {
+    if (!enabled || (!opts.dugnadId && !opts.teamIds?.length)) { setItems([]); return; }
+    setItems(null);
+    const col = collection(db, 'clubs', clubId, 'dugnadSignups');
+    const qs = opts.dugnadId
+      ? [query(col, where('dugnadId', '==', opts.dugnadId), limit(500))]
+      : opts.teamIds!.map((t) => query(col, where('teamId', '==', t), where('day', '>=', opts.fromDay ?? ''), orderBy('day'), limit(300)));
+    const results = new Map<number, WithId<DugnadSignup>[]>();
+    let live = true;
+    const offs = qs.map((q, i) => onSnapshot(q, (s) => {
+      if (!live) return;
+      results.set(i, s.docs.map((d) => ({ id: d.id, data: d.data() as DugnadSignup })));
+      if (results.size === qs.length) setItems([...results.values()].flat().sort((a, b) => a.data.createdAt - b.data.createdAt));
+    }, () => { if (live) { results.set(i, []); if (results.size === qs.length) setItems([...results.values()].flat()); } }));
+    return () => { live = false; offs.forEach((o) => o()); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clubId, key, enabled]);
+  return items;
+}
+
+/** Påmeldinger gjort i denne nettleseren, så foreldre kan se og melde av seg selv uten å logge inn. */
+export interface MySignup { signupId: string; token: string; dugnadId: string; teamId: string; role: string; name: string; day: string }
+const MY_SIGNUPS = 'klubbhuset.dugnadSignups';
+export function readMySignups(clubId: string): MySignup[] {
+  try {
+    const all = JSON.parse(localStorage.getItem(MY_SIGNUPS) ?? '{}') as Record<string, MySignup[]>;
+    return Array.isArray(all[clubId]) ? all[clubId] : [];
+  } catch { return []; }
+}
+export function writeMySignups(clubId: string, list: MySignup[]) {
+  try {
+    const all = JSON.parse(localStorage.getItem(MY_SIGNUPS) ?? '{}') as Record<string, MySignup[]>;
+    // Glem påmeldinger til dugnader som er over.
+    all[clubId] = list.filter((s) => s.day >= addDays(osloDay(Date.now()), -1));
+    localStorage.setItem(MY_SIGNUPS, JSON.stringify(all));
+  } catch { /* Uten lagring kan man bare ikke melde seg av selv */ }
+  window.dispatchEvent(new Event('klubbhuset-signups'));
+}
+export function useMySignups(clubId: string) {
+  const [list, setList] = useState(() => readMySignups(clubId));
+  useEffect(() => {
+    const on = () => setList(readMySignups(clubId));
+    on();
+    window.addEventListener('klubbhuset-signups', on);
+    window.addEventListener('storage', on);
+    return () => { window.removeEventListener('klubbhuset-signups', on); window.removeEventListener('storage', on); };
+  }, [clubId]);
+  return list;
+}
+
+/** Dugnader fra en dato. teamId: ett lag, eller en liste (høyst 30) for flere lag. */
+export function useDugnads(clubId: string, fromDay: string, teamId?: string | string[], enabled = true, toDay?: string) {
+  const teamKey = Array.isArray(teamId) ? teamId.slice(0, 30).join(',') : teamId ?? '';
   const [items, setItems] = useState<WithId<Dugnad>[] | null>(null);
   useEffect(() => {
     if (!enabled) { setItems([]); return; }
     setItems(null);
     const col = collection(db, 'clubs', clubId, 'dugnads');
-    const q = teamId
-      ? query(col, where('teamIds', 'array-contains', teamId), where('day', '>=', fromDay), orderBy('day'), limit(50))
-      : query(col, where('day', '>=', fromDay), orderBy('day'), limit(300));
+    const until = toDay ? [where('day', '<=', toDay)] : [];
+    const ids = teamKey ? teamKey.split(',') : [];
+    const q = ids.length
+      ? query(col, ids.length === 1 ? where('teamIds', 'array-contains', ids[0]) : where('teamIds', 'array-contains-any', ids), where('day', '>=', fromDay), ...until, orderBy('day'), limit(100))
+      : query(col, where('day', '>=', fromDay), ...until, orderBy('day'), limit(300));
     let live = true;
     const off = onSnapshot(q, (s) => { if (live) setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Dugnad }))); }, () => { if (live) setItems([]); });
     return () => { live = false; off(); };
-  }, [clubId, fromDay, teamId, enabled]);
+  }, [clubId, fromDay, teamKey, enabled, toDay]);
   return items;
 }

@@ -64,6 +64,23 @@ export function seed() {
     matchBookingId: extraIds[3], templateId: 'herrer', note: 'Oppmøte ved hovedinngangen. Vester og kassaapparat ligger i kiosken.' });
   dg('d3', { kind: 'other', title: 'Rydding av garderober og klubbhus', day: addDays(today, 5), from: '09:00', to: '12:00', place: 'Klubbhuset',
     teamIds: ['g12-1', 'u15', 'u16'], perTeam: { 'g12-1': 4, u15: 4, u16: 4 }, note: 'Vaskemidler og søppelsekker står i boden.' });
+  dg('d4', { kind: 'match', title: 'Kampdugnad: Hønefoss – Lyn (seriekamp)', day: addDays(today, 3), from: '17:00', to: '21:00', place: 'Aka Arena',
+    teamIds: ['u16', 'j17-1'], perTeam: { u16: 6, 'j17-1': 6 }, roles: [{ label: 'Kiosk', count: 4 }, { label: 'Billettsalg', count: 3 }, { label: 'Vakt', count: 5 }],
+    templateId: 'herrer', note: 'Oppmøte i kiosken. Ta med varme klær.' });
+  // Påmeldinger fra foreldre (oppdiktede navn). Tellerne på dugnaden regnes ut under.
+  const su = (id, dugnadId, teamId, role, name, phone) => {
+    const d = s[`${c}/dugnads/${dugnadId}`];
+    s[`${c}/dugnadSignups/${id}`] = { dugnadId, day: d.day, teamId, role, name, ...(phone ? { phone } : {}), tokenHash: 'demo', createdAt: Date.now() - 86400e3 };
+    d.taken = { ...d.taken, [role]: (d.taken?.[role] ?? 0) + 1 };
+    d.takenByTeam = { ...d.takenByTeam, [teamId]: (d.takenByTeam?.[teamId] ?? 0) + 1 };
+  };
+  su('s1', 'd4', 'u16', 'Kiosk', 'Mona Berg', '900 00 001');
+  su('s2', 'd4', 'u16', 'Kiosk', 'Trond Lie');
+  su('s3', 'd4', 'j17-1', 'Vakt', 'Siri Dahl', '900 00 002');
+  su('s4', 'd4', 'u16', 'Billettsalg', 'Jon Moen');
+  su('s5', 'd2', 'g12-1', 'Kiosk', 'Line Haug');
+  su('s6', 'd2', 'j13-1', 'Vakt', 'Per Strand');
+  su('s7', 'd3', 'u16', '', 'Eva Bakke');
   b(addDays(today, 2), 'aka-arena', [0, 2], 'g12-1', 'G12-1', '15:30', '17:00', { status: 'conflict', conflictReason: 'Kamp fra fotball.no: Hønefoss J16 – Hokksund 15:30–17:30' });
   const pub = [
     { id: 'om', kind: 'text', title: 'Om laget', visibility: 'public', pos: 0,

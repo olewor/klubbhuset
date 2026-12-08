@@ -39,6 +39,7 @@ function runQuery(q) {
         case '<=': return v <= c.value;
         case 'in': return c.value.includes(v);
         case 'array-contains': return Array.isArray(v) && v.includes(c.value);
+        case 'array-contains-any': return Array.isArray(v) && v.some((x) => c.value.includes(x));
         default: return true;
       }
     });
@@ -58,6 +59,12 @@ export const getDoc = async (ref) => snapDoc(ref.path);
 export const setDoc = async (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); };
 export const updateDoc = async (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); };
 export const deleteDoc = async (ref) => { store.delete(ref.path); notify(); };
+export const runTransaction = async (_db, fn) => fn({
+  get: async (ref) => snapDoc(ref.path),
+  set: (ref, data) => { store.set(ref.path, structuredClone(data)); notify(); },
+  update: (ref, data) => { store.set(ref.path, { ...store.get(ref.path), ...data }); notify(); },
+  delete: (ref) => { store.delete(ref.path); notify(); },
+});
 export const addDoc = async (col, data) => { const r = doc(col); store.set(r.path, structuredClone(data)); notify(); return r; };
 export function writeBatch() {
   const ops = [];

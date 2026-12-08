@@ -5,7 +5,7 @@ import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
 import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
-import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad } from './dugnad';
+import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup } from './dugnad';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -278,5 +278,27 @@ describe('dugnader', () => {
     expect(validateDugnad({ ...ok, from: '18:00', to: '17:00' })).toEqual(['Til-tiden må være etter fra-tiden.']);
     expect(validateDugnad({ ...ok, roles: [{ label: 'Kiosk', count: 0 }] })[0]).toMatch(/Kiosk/);
     expect(validateDugnad({ ...ok, perTeam: { b: 2 } })[0]).toMatch(/ikke er valgt/);
+  });
+});
+
+describe('dugnadspåmelding', () => {
+  const d = { roles: [{ label: 'Kiosk', count: 3 }, { label: 'Billett', count: 2 }], perTeam: { a: 2 }, taken: { Kiosk: 2 }, takenByTeam: { a: 1 } };
+  it('teller ledige plasser per oppgave og lag', () => {
+    expect(spotsLeft(d, 'Kiosk', 'b')).toBe(1);
+    expect(spotsLeft(d, 'Billett', 'a')).toBe(1);
+    expect(spotsLeft({ ...d, takenByTeam: { a: 2 } }, 'Billett', 'a')).toBe(0);
+    expect(spotsLeft(d, 'Ukjent', 'a')).toBe(0);
+  });
+  it('uten oppgaver styrer antall per lag', () => {
+    expect(spotsLeft({ perTeam: { a: 4 }, takenByTeam: { a: 1 } }, '', 'a')).toBe(3);
+    expect(spotsLeft({ perTeam: { a: 4 } }, 'Kiosk', 'a')).toBe(0);
+    expect(hasSignup({ perTeam: { a: 4 } })).toBe(true);
+    expect(hasSignup({})).toBe(false);
+  });
+  it('sjekker navn og telefon', () => {
+    expect(validateSignup({ name: 'Kari N', role: '', teamId: 'a' })).toEqual([]);
+    expect(validateSignup({ name: 'K', role: '', teamId: 'a' })).toHaveLength(1);
+    expect(validateSignup({ name: 'Kari', phone: 'ring meg', role: '', teamId: 'a' })).toHaveLength(1);
+    expect(validateSignup({ name: 'Kari', phone: '+47 900 00 000', role: '', teamId: 'a' })).toEqual([]);
   });
 });

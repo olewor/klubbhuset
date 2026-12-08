@@ -144,6 +144,7 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 
 ## Personvern
 
-- **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer.
+- **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer. Påmeldinger til dugnad inneholder navnet til forelderen, valgfritt mobilnummer, lag og oppgave (ikke barnets navn). De kan bare ses av lagleder for laget og baneansvarlig.
 - **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
-- **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication.
+- **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication. Dugnadspåmeldinger slettes automatisk 30 dager etter dugnaden (jobben `cleanupDugnadSignups` går mandager kl. 03:20), og med en gang når dugnaden slettes. Forelderen kan melde seg av selv fra samme nettleser; ellers kan lagleder fjerne påmeldingen.
+- **Misbruk:** Påmelding krever ikke innlogging. Antallet er begrenset av plassene på dugnaden, og lagleder kan fjerne useriøse påmeldinger. Skulle det bli et problem, kan App Check slås på for funksjonene.
