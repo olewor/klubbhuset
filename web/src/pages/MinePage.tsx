@@ -16,7 +16,7 @@ import { Spinner, useToast } from '../components/ui';
 import { CalendarLinks } from './CalendarPage';
 import { db, errorText } from '../firebase';
 import { enablePush, pushAvailable, pushPermission } from '../push';
-import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays } from '@shared/time';
+import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays, isoWeek, weekStart } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
 
 function ago(ms: number) {
@@ -71,6 +71,8 @@ export function MinePage() {
   }
 
   const myTeamList = teams.filter((t) => allMine.includes(t.id));
+  // Lenke til kalenderen for laget (eller hvert lag når flere er vist).
+  const calTeams = myTeamList.filter((t) => !only || t.id === only);
 
   return (
     <ClubLayout>
@@ -118,11 +120,22 @@ export function MinePage() {
           )}
 
           <div className="card">
-            <h2>Kommende bookinger</h2>
+            <div className="spread" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <h2>Kommende bookinger</h2>
+              {calTeams.length > 0 && (
+                <span className="row small" style={{ gap: 10, flexWrap: 'wrap' }}>
+                  {calTeams.map((t) => (
+                    <Link key={t.id} className="btn small" to={`/c/${clubId}?visning=uke&etter=lag&lag=${t.id}`}>
+                      {calTeams.length > 1 ? `Kalender ${t.data.name}` : 'Vis i kalender'}
+                    </Link>
+                  ))}
+                </span>
+              )}
+            </div>
             {bookings === null ? <Spinner /> : upcoming.length === 0 ? (
               <p className="muted" style={{ margin: 0 }}>{allMine.length ? 'Ingen kommende bookinger.' : 'Du er ikke lagleder for noe lag ennå.'}</p>
             ) : (
-              <BookingList list={upcoming.slice(0, 60)} open={open} setOpen={setOpen} />
+              <BookingList list={upcoming.slice(0, 60)} open={open} setOpen={setOpen} weeks />
             )}
           </div>
 
@@ -193,11 +206,28 @@ export function MinePage() {
   );
 }
 
-function BookingList({ list, open, setOpen }: { list: WithId<Booking>[]; open: string | null; setOpen: (id: string | null) => void }) {
+/** «Uke 50 · denne uka» for overskriftene i listen. */
+function weekLabel(day: string, today: string) {
+  const w = weekStart(day), now = weekStart(today);
+  const rel = w === now ? ' · denne uka' : w === addDays(now, 7) ? ' · neste uke' : '';
+  return `Uke ${isoWeek(day)}${rel}`;
+}
+
+function BookingList({ list, open, setOpen, weeks }: { list: WithId<Booking>[]; open: string | null; setOpen: (id: string | null) => void; weeks?: boolean }) {
   const { fieldById, teamById, teamColor } = useClub();
+  const today = osloDay(Date.now());
   return (
     <ul className="list">
-      {list.map((b) => {
+      {list.map((b, i) => {
+        const d = b.data;
+        const head = weeks && (i === 0 || weekStart(list[i - 1].data.day) !== weekStart(d.day))
+          ? <li key={`w-${d.day}`} className="week-head"><span>{weekLabel(d.day, today)}</span></li> : null;
+        return [head, renderBooking(b)];
+      })}
+    </ul>
+  );
+
+  function renderBooking(b: WithId<Booking>) {
         const d = b.data;
         const f = fieldById.get(d.fieldId);
         const isOpen = open === b.id;
@@ -215,9 +245,7 @@ function BookingList({ list, open, setOpen }: { list: WithId<Booking>[]; open: s
             {isOpen && <div style={{ marginTop: 10 }}><BookingPanel id={b.id} booking={d} onClose={() => setOpen(null)} /></div>}
           </li>
         );
-      })}
-    </ul>
-  );
+  }
 }
 
 function DugnadList({ list, teamIds, signups }: { list: WithId<Dugnad>[]; teamIds: string[]; signups: WithId<DugnadSignup>[] | null }) {
