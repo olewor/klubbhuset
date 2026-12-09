@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PageIntro } from '../components/PageIntro';
 import { TeamOptions } from '../components/TeamOptions';
 import { useClub } from '../club';
+import { isLockedDay } from '@shared/allocation';
 import { useDayBookings, useDayClosures } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { PartPicker } from '../components/PartPicker';
@@ -192,6 +193,16 @@ export function NewBookingPage() {
         <p>{external ? 'Som eksternt lag søker du om tid på banene klubben leier ut. Søknaden må godkjennes av baneansvarlig, og du får varsel når den er behandlet. Tider dere ikke bruker likevel, frigir du under Min side.' : club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
       </PageIntro>
       {moveId && <div className="alert ok"><Icon.check />Bare denne gangen endres. {params.get('day') ? `Bookingen ${formatDayShort(params.get('day')!)} kl. ${params.get('from')}–${params.get('to')} flyttes til tiden du velger. ` : ''}Resten av serien er som før.</div>}
+      {!isAdmin && club?.bookingLock?.from && (!club.bookingLock.to || club.bookingLock.to >= osloDay(Date.now())) && (
+        <div className={`alert ${isLockedDay(club.bookingLock, day) ? 'warn' : 'ok'}`} role="status">
+          <Icon.warn />
+          <span>
+            Booking for lagledere er stengt {club.bookingLock.to ? `fra ${formatDayShort(club.bookingLock.from)} til ${formatDayShort(club.bookingLock.to)}` : `fra ${formatDayShort(club.bookingLock.from)}`} mens klubben fordeler faste treningstider.
+            {' '}{club.bookingLock.note} <Link to={`/c/${clubId}/mine`}>Send ønsker fra Min side.</Link>
+            {isLockedDay(club.bookingLock, day) && <strong> Datoen du har valgt, er i denne perioden.</strong>}
+          </span>
+        </div>
+      )}
       {replaceId && <div className="alert warn"><Icon.warn />Den gamle bookingen frigis automatisk når du har booket ny tid.</div>}
       <div className="card">
         <div className="grid-2">

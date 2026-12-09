@@ -42,6 +42,11 @@ export interface Club {
   rosterChecks?: RosterCheck[];
   /** Satser for dommerhonorar, f.eks. «5er-kamp» 200 kr. */
   refereeFees?: RefereeFee[];
+  /**
+   * Sperre for lagledere mens klubben fordeler treningstider: i perioden kan bare
+   * baneansvarlig booke. `to` mangler = ingen sluttdato.
+   */
+  bookingLock?: BookingLock | null;
   createdAt?: EpochMs;
 }
 
@@ -488,4 +493,77 @@ export interface RefereePayout {
   createdAt: EpochMs;
   updatedAt: EpochMs;
   paidAt?: EpochMs;
+}
+
+export interface BookingLock {
+  /** Første dag som er sperret (YYYY-MM-DD) */
+  from: string;
+  /** Siste dag som er sperret (YYYY-MM-DD), valgfri */
+  to?: string;
+  /** Kort forklaring til lagledere, f.eks. «Sesongen fordeles. Send ønsker innen 15. januar.» */
+  note?: string;
+}
+
+/** Hvor stor del av banen et ønske gjelder: 1 = hel, 2 = halv, 4 = kvart. */
+export type WishShare = 1 | 2 | 4;
+
+/** Én økt i et ønske: fast ukedag og tid. */
+export interface WishSlot {
+  /** 0 = mandag … 6 = søndag */
+  weekday: number;
+  start: string;
+  end: string;
+  fieldId: string;
+  share: WishShare;
+}
+
+/** Én økt i klubbens fordeling, med konkrete banedeler. */
+export interface PlanSlot {
+  weekday: number;
+  start: string;
+  end: string;
+  fieldId: string;
+  parts: number[];
+  /** Hvilken prioritet hos laget økta kom fra (1, 2, 3), om noen */
+  priority?: number;
+}
+
+export type TrainingRoundStatus = 'open' | 'closed' | 'done';
+
+/** Runde der lagene sender ønsker om faste treningstider for en periode. */
+export interface TrainingRound {
+  title: string;
+  /** Perioden treningstidene gjelder (YYYY-MM-DD) */
+  from: string;
+  to: string;
+  /** Frist for lagene (YYYY-MM-DD) */
+  deadline: string;
+  intro?: string;
+  teamIds: string[];
+  fieldIds: string[];
+  /** Hvor mange prioriteringer lagene kan oppgi (1–3) */
+  priorities: number;
+  /** Største antall økter per uke et lag kan be om */
+  maxSessions: number;
+  status: TrainingRoundStatus;
+  /** Klubbens fordeling per lag */
+  plan?: Record<string, PlanSlot[]>;
+  /** Forklaring fra forslaget (automatisk eller fra Claude) */
+  planNote?: string;
+  sentAt?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Ønsket fra ett lag i en runde. Dokument-id: `${roundId}_${teamId}`. */
+export interface TrainingWish {
+  roundId: string;
+  teamId: string;
+  /** Økter per uke */
+  sessions: number;
+  /** options[0] = 1. prioritet osv. Hver har `sessions` økter. */
+  options: { slots: WishSlot[] }[];
+  note?: string;
+  updatedAt: number;
+  updatedBy?: string;
 }

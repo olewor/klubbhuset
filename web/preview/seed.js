@@ -210,5 +210,42 @@ export function seed() {
   pm('rp1', 0, { refereeId: 'r1', name: 'Thomas Lie', feeLabel: '11er-kamp', amount: 600, status: 'new' });
   pm('rp2', 3, { refereeId: 'r1', name: 'Thomas Lie', feeLabel: '11er-kamp', amount: 600, status: 'approved' });
   pm('rp3', 2, { name: 'Mats Engen', accountNo: '30001230006', feeLabel: '5er-kamp', amount: 200, note: 'Dommer fra Ringerike', status: 'approved', createdBy: 'demo-admin' });
+  // Treningsønsker: en åpen runde for neste periode, der noen lag har svart.
+  const rf = addDays(today, 30);
+  s[`${c}/trainingRounds/vinter`] = {
+    title: 'Treningstider vintersesongen', from: rf, to: addDays(rf, 120), deadline: addDays(today, 10),
+    intro: 'Kunstgresset er åpent hele vinteren. Hallen er forbeholdt de yngste lagene på hverdager før kl. 18. Send ønsker innen fristen, så fordeler vi og legger tidene inn i kalenderen.',
+    teamIds: ['g2014', 'g2013', 'g2012', 'j13', 'u13-14', 'u15', 'u16', 'j15'], fieldIds: ['aka-arena', 'hbk-banen', 'sb1-7er', 'schionghallen'],
+    priorities: 3, maxSessions: 3, status: 'open', sentAt: Date.now() - 3 * 86400000, createdAt: Date.now() - 4 * 86400000, updatedAt: Date.now() - 3 * 86400000,
+  };
+  const ws = (weekday, start, end, fieldId, share) => ({ weekday, start, end, fieldId, share });
+  const wish = (teamId, sessions, options, note = '') => {
+    s[`${c}/trainingWishes/vinter_${teamId}`] = { roundId: 'vinter', teamId, sessions, options: options.map((slots) => ({ slots })), note, updatedAt: Date.now() - 86400000, updatedBy: 'demo' };
+  };
+  wish('u16', 3, [
+    [ws(0, '18:00', '19:30', 'aka-arena', 2), ws(2, '18:00', '19:30', 'aka-arena', 2), ws(3, '18:00', '19:30', 'aka-arena', 2)],
+    [ws(0, '19:30', '21:00', 'aka-arena', 2), ws(2, '19:30', '21:00', 'aka-arena', 2), ws(3, '19:30', '21:00', 'hbk-banen', 2)],
+  ], 'Spillere går på skole i Oslo onsdag, så onsdag kan byttes med tirsdag ved behov.');
+  wish('u15', 3, [
+    [ws(0, '18:00', '19:30', 'aka-arena', 2), ws(2, '18:00', '19:30', 'aka-arena', 2), ws(3, '18:00', '19:30', 'aka-arena', 2)],
+    [ws(1, '18:00', '19:30', 'aka-arena', 2), ws(2, '18:00', '19:30', 'hbk-banen', 2), ws(3, '18:00', '19:30', 'hbk-banen', 2)],
+  ]);
+  wish('g2012', 2, [
+    [ws(0, '18:00', '19:30', 'aka-arena', 2), ws(3, '18:00', '19:30', 'aka-arena', 2)],
+    [ws(1, '17:00', '18:30', 'hbk-banen', 2), ws(3, '17:00', '18:30', 'hbk-banen', 2)],
+    [ws(1, '17:00', '18:30', 'sb1-7er', 1), ws(4, '17:00', '18:30', 'sb1-7er', 1)],
+  ]);
+  wish('g2013', 2, [
+    [ws(1, '17:00', '18:15', 'hbk-banen', 4), ws(3, '17:00', '18:15', 'hbk-banen', 4)],
+    [ws(1, '17:00', '18:15', 'sb1-7er', 2), ws(3, '17:00', '18:15', 'sb1-7er', 2)],
+  ]);
+  wish('j13', 2, [
+    [ws(1, '17:00', '18:15', 'hbk-banen', 2), ws(3, '17:00', '18:15', 'hbk-banen', 2)],
+  ], 'Deler gjerne bane med G2013.');
+  wish('u13-14', 2, [
+    [ws(0, '17:00', '18:15', 'schionghallen', 1), ws(2, '17:00', '18:15', 'schionghallen', 1)],
+    [ws(1, '16:00', '17:15', 'schionghallen', 1), ws(4, '16:00', '17:15', 'schionghallen', 1)],
+    [ws(0, '17:00', '18:15', 'hbk-banen', 4), ws(2, '17:00', '18:15', 'hbk-banen', 4)],
+  ]);
   return s;
 }

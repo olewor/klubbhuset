@@ -31,6 +31,8 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   referees/{id}                        Dommer med kontonummer (bare admin)
   internal/referees                    Bare navnene på aktive dommere, så lagledere kan velge
   refereePayouts/{id}                  Dommer på en kamp til utbetaling: sats, beløp, status
+  trainingRounds/{id}                  Runde med treningsønsker: periode, frist, lag, baner, status, fordeling (plan)
+  trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
 users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes av funksjon)
@@ -151,6 +153,29 @@ Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og n�
 - **Utbetaling** (`refereePayouts`): lagleder registrerer dommer på en hjemmekamp (eller «annen kamp»), med sats fra `Club.refereeFees`. Dommer utenfor listen får navn og kontonummer på selve registreringen, og lagleder for laget kan se det. Status `new` → `approved` → `paid` (eller `rejected`). Lagleder kan endre og slette bare mens den er ny. Admin skriver ut kvitteringer per dommer, laster ned CSV (navn, kontonummer, beløp, melding) og markerer som utbetalt.
 - Uten satser vises ikke dommerkortet, så klubber som ikke vil bruke det, slipper.
 - **Personvern:** spillerlisten har bare navn og fødselsår (ikke fødselsdato, kontaktinfo eller foresatte). Kontonumre ser bare baneansvarlig, bortsett fra dommere utenfor listen. Baneansvarlig kan slette en hel spillerliste når laget legges ned. Utbetalinger beholdes som regnskapsbilag (bokføringsloven, 5 år) og slettes ikke automatisk.
+
+## Treningsønsker og fordeling
+
+Før en sesong lager baneansvarlig en runde (Admin → Treningsønsker) med periode, frist, hvilke lag som skal svare,
+hvilke baner de kan ønske, hvor mange prioriteringer (1–3) og maks økter i uka. Funksjonen `notifyTrainingRound`
+sender varsel og e-post til laglederne (eller påminnelse til dem som ikke har svart). Lagleder fyller inn skjemaet
+på `/c/{klubb}/onsker/{runde}` og lagrer direkte i `trainingWishes`. Reglene sjekker at runden er åpen, at laget er med,
+og grensene for økter og prioriteringer.
+
+**Bookingsperre:** `clubs/{id}.bookingLock {from, to?, note?}` stenger booking og flytting for lagledere i perioden
+(sjekkes i `createBooking` og `moveBooking`). Baneansvarlig kan fortsatt booke. Sperren settes fra runden og kan oppheves
+når tidene er lagt inn.
+
+**Fordeling:** `functions/src/shared/allocation.ts` har rene funksjoner som brukes både i appen og i funksjonene:
+`suggestPlan` gir først alle lag 1. prioritet der det er plass (i lagrekkefølgen), så 2. prioritet for resten osv.,
+og til slutt delvis plass. `planConflicts` finner overlapp, og `seriesFor` regner ut ukentlige serier i perioden.
+Baneansvarlig justerer, lagrer (`plan` på runden) og trykker «Opprett treningstider», som kaller `createBooking`
+med `repeatWeeks` per økt. Tider som kolliderer med eksisterende bookinger, listes opp.
+
+**Forslag fra Claude (valgfritt):** `suggestTrainingPlanAI` sender lag-ID, lagnavn, bane-ID, banenavn og ønskede tider
+til Anthropic (modell `claude-opus-5-5`, strukturert JSON-svar, server-side fallback til annen modell ved overbelastning).
+Ingen personopplysninger sendes. Svaret kontrolleres før det vises: ukjente lag og baner, tider laget ikke har ønsket,
+ugyldige banedeler og kollisjoner fjernes. Funksjonen er av når `ANTHROPIC_API_KEY` ikke er satt.
 
 ## Roller og tilgang
 

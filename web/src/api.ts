@@ -1,6 +1,6 @@
 // Kall til Cloud Functions. Typene speiler functions/src/*.ts.
 import { callable } from './firebase';
-import type { BookingKind, SyncStatus } from '@shared/model';
+import type { BookingKind, PlanSlot, SyncStatus } from '@shared/model';
 
 export interface OccurrenceResult {
   day: string;
@@ -33,5 +33,7 @@ export const api = {
   dugnadCancel: callable<{ clubId: string; signupId: string; token?: string }, { ok: boolean }>('dugnadCancel'),
   rentalRequest: callable<{ clubId: string; fieldId: string; start: number; end: number; name: string; email: string; phone?: string; organization?: string; purpose: string; acceptTerms: boolean; optionId?: string; member?: boolean }, { id: string }>('rentalRequest'),
   reviewRental: callable<{ clubId: string; requestId: string; approve: boolean; reply?: string }, { bookingIds: string[]; emailed: boolean }>('reviewRental'),
+  notifyTrainingRound: callable<{ clubId: string; roundId: string; onlyMissing?: boolean }, { recipients: number; teams: number; withoutLeader: string[] }>('notifyTrainingRound'),
+  suggestTrainingPlanAI: callable<{ clubId: string; roundId: string }, { plan: Record<string, PlanSlot[]>; note: string }>('suggestTrainingPlanAI', 300_000),
   syncMatchesNow: callable<{ clubId: string }, SyncStatus>('syncMatchesNow', 300_000),
 };

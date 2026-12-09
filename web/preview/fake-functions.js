@@ -2,7 +2,8 @@ import { __store as store, __notify as notify } from './fake-firestore.js';
 import { spotsLeft, validateSignup, keepDays } from '@shared/dugnad';
 import { rentalPrice, validateRental, optionPrice, optionErrors, withDiscount, splitByDay } from '@shared/rental';
 import { demoUserKey } from './fake-auth.js';
-import { addDays, osloDay } from '@shared/time';
+import { addDays, atLocal, osloDay, osloTime } from '@shared/time';
+import { isLockedDay, lockMessage, suggestPlan } from '@shared/allocation';
 import { displayOrder, partsOverlap } from '@shared/slots';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
@@ -10,16 +11,66 @@ const fail = (message) => { const e = new Error(message); e.code = 'functions/fa
 const handlers = {
   acceptInvites: () => ({ clubs: [] }),
   createBooking: (d) => {
-    const id = `demo${Date.now()}`;
-    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(new Date(d.start));
+    const day = osloDay(d.start);
     // Eksterne lag kan bare søke om baner som er åpnet for dem, og må alltid godkjennes (som functions/src/bookings.ts).
     const team = d.teamId ? store.get(`clubs/${d.clubId}/teams/${d.teamId}`) : null;
-    const external = !!team?.external && demoUserKey() !== 'admin';
+    const admin = demoUserKey() === 'admin';
+    const external = !!team?.external && !admin;
     if (external && !store.get(`clubs/${d.clubId}/fields/${d.fieldId}`)?.externalBooking) fail('Denne banen kan ikke bookes av eksterne lag.');
+    const lock = admin ? null : store.get(`clubs/${d.clubId}`)?.bookingLock;
     const status = external ? 'pending' : 'confirmed';
-    store.set(`clubs/${d.clubId}/bookings/${id}`, { ...d, title: d.title || team?.name || 'G14', kind: d.kind || 'training', source: 'manual', status, day, lockerRooms: [], createdAt: Date.now(), updatedAt: Date.now() });
+    const seriesId = d.repeatWeeks > 0 ? `serie${Date.now()}` : null;
+    const results = [];
+    const startT = osloTime(d.start), endT = osloTime(d.end);
+    for (let i = 0; i <= Math.min(39, d.repeatWeeks ?? 0); i++) {
+      const occ = addDays(day, 7 * i);
+      const start = i === 0 ? d.start : atLocal(occ, startT);
+      const end = i === 0 ? d.end : atLocal(occ, endT);
+      try {
+        if (isLockedDay(lock, occ)) fail(lockMessage(lock));
+        for (const [k, o] of store) {
+          if (!k.startsWith(`clubs/${d.clubId}/bookings/`) || o.fieldId !== d.fieldId || !['confirmed', 'pending'].includes(o.status)) continue;
+          if (o.start < end && o.end > start && partsOverlap(o.parts, d.parts)) fail(`Opptatt: ${o.title}.`);
+        }
+        const id = `demo${Date.now()}${i}`;
+        store.set(`clubs/${d.clubId}/bookings/${id}`, { ...d, repeatWeeks: undefined, start, end, title: d.title || team?.name || 'G14', kind: d.kind || 'training', source: 'manual', status, day: occ, seriesId, lockerRooms: [], createdAt: Date.now(), updatedAt: Date.now() });
+        results.push({ day: occ, bookingId: id });
+      } catch (e) {
+        if (i === 0 && !seriesId) throw e;
+        results.push({ day: occ, error: e.message });
+      }
+    }
     notify();
-    return { status, results: [{ day, bookingId: id }] };
+    if (!results.some((r) => r.bookingId)) fail(results[0].error);
+    return { status, results };
+  },
+  // Utsending av treningsønsker (som functions/src/planning.ts). I demoen sendes ingen e-post.
+  notifyTrainingRound: (d) => {
+    const p = `clubs/${d.clubId}/trainingRounds/${d.roundId}`;
+    const r = store.get(p);
+    let teamIds = r.teamIds;
+    if (d.onlyMissing) teamIds = teamIds.filter((t) => !store.get(`clubs/${d.clubId}/trainingWishes/${d.roundId}_${t}`));
+    const uids = new Set();
+    const withLeader = new Set();
+    for (const [k, m] of store) {
+      if (!k.startsWith(`clubs/${d.clubId}/members/`)) continue;
+      for (const t of m.teamIds ?? []) if (teamIds.includes(t)) { uids.add(k); withLeader.add(t); }
+    }
+    store.set(p, { ...r, sentAt: Date.now(), updatedAt: Date.now() });
+    notify();
+    return { recipients: uids.size, teams: teamIds.length, withoutLeader: teamIds.filter((t) => !withLeader.has(t)) };
+  },
+  // I demoen spørres ikke Claude. Forslaget lages lokalt, med lagene som har færrest alternativer først.
+  suggestTrainingPlanAI: async (d) => {
+    await new Promise((res) => setTimeout(res, 1200));
+    const r = store.get(`clubs/${d.clubId}/trainingRounds/${d.roundId}`);
+    const wishes = new Map();
+    for (const [k, w] of store) if (k.startsWith(`clubs/${d.clubId}/trainingWishes/`) && w.roundId === d.roundId) wishes.set(w.teamId, w);
+    const fields = new Map(r.fieldIds.map((id) => { const f = store.get(`clubs/${d.clubId}/fields/${id}`); return [id, { id, name: f.name, parts: f.parts }]; }));
+    const order = [...r.teamIds].sort((a, b) => (wishes.get(a)?.options.length ?? 9) - (wishes.get(b)?.options.length ?? 9));
+    const name = (t) => store.get(`clubs/${d.clubId}/teams/${t}`)?.name ?? t;
+    const sp = suggestPlan(order, wishes, fields, r.priorities, name);
+    return { plan: sp.plan, note: `Lagene med færrest alternativer fikk velge først, så de ikke står uten tid. ${sp.note} (Demo: i den ekte løsningen lager Claude forslaget og forklarer valgene.)` };
   },
   // Endre tid for én booking (som functions/src/bookings.ts moveBooking). Resten av serien røres ikke.
   moveBooking: (d) => {
@@ -107,4 +158,4 @@ const handlers = {
 };
 export const getFunctions = () => ({});
 export const connectFunctionsEmulator = () => {};
-export const httpsCallable = (_f, name) => async (data) => ({ data: handlers[name](data) });
+export const httpsCallable = (_f, name) => async (data) => ({ data: await handlers[name](data) });

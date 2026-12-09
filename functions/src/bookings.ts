@@ -11,6 +11,7 @@ import { notify } from './notify';
 import type { Booking, BookingKind, Closure, Field } from './shared/model';
 import { BLOCKING_STATUSES, MAX_SERIES_OCCURRENCES } from './shared/model';
 import { normalizeParts, validateRange, overlaps, partsOverlap, partsLabel, partsLabelLower, floorSlot, MAX_BOOKING_MS } from './shared/slots';
+import { isLockedDay, lockMessage } from './shared/allocation';
 import { osloDay, osloTime, addDays, atLocal, formatDayShort, formatRange } from './shared/time';
 
 interface CreateInput {
@@ -99,6 +100,7 @@ export const createBooking = onCall<CreateInput>({ region: REGION }, async (req)
   if (osloDay(d.end - 1) !== day) throw new HttpsError('invalid-argument', 'En booking må starte og slutte samme dag.');
   if (d.start < floorSlot(Date.now())) throw new HttpsError('invalid-argument', 'Tiden har allerede vært.');
   if (team && !team.active) throw new HttpsError('failed-precondition', 'Laget er ikke aktivt.');
+  const lock = member.role === 'admin' ? null : club.bookingLock ?? null;
   // Eksterne lag kan bare søke om baner klubben har åpnet for dem, og må alltid godkjennes.
   const external = !!team?.external && member.role !== 'admin';
   if (external && !field.externalBooking) throw new HttpsError('permission-denied', `${field.name} kan ikke bookes av eksterne lag.`);
@@ -119,6 +121,7 @@ export const createBooking = onCall<CreateInput>({ region: REGION }, async (req)
     const start = i === 0 ? d.start : atLocal(occDay, startHHMM);
     const end = i === 0 ? d.end : endHHMM === '00:00' ? atLocal(addDays(occDay, 1), '00:00') : atLocal(occDay, endHHMM);
     try {
+      if (lock && isLockedDay(lock, occDay)) throw new HttpsError('failed-precondition', lockMessage(lock));
       const id = await createOne(clubId, field, {
         fieldId, parts, teamId, title, kind, source: 'manual', status,
         start, end, day: occDay, lockerRooms: [], note: d.note?.slice(0, 500) ?? '',
@@ -320,6 +323,9 @@ export const moveBooking = onCall<MoveInput>({ region: REGION }, async (req) => 
   const day = osloDay(d.start);
   if (osloDay(d.end - 1) !== day) throw new HttpsError('invalid-argument', 'En booking må starte og slutte samme dag.');
   if (d.start < floorSlot(Date.now())) throw new HttpsError('invalid-argument', 'Tiden har allerede vært.');
+  if (member.role !== 'admin' && club.bookingLock && isLockedDay(club.bookingLock, day)) {
+    throw new HttpsError('failed-precondition', lockMessage(club.bookingLock));
+  }
   const closure = await closureConflict(clubId, fieldId, parts, d.start, d.end);
   if (closure) throw new HttpsError('failed-precondition', `Banen er stengt: ${closure.reason}`);
 
