@@ -15,6 +15,7 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Banebruk:** tabell over treninger per lag på utvalgte baner og perioder (for eksempel høst og vinter), med CSV-nedlasting, som grunnlag for å fakturere eksterne lag.
 - **Spillerlister:** spillerne fra FIKS per lag (limes inn fra Excel). Lagleder melder fra om nye spillere og spillere som slutter, og krysser av for det klubben velger, som depositum for drakt, drakt levert og treningsavgift.
 - **Dommerhonorar:** klubben har en dommerliste med kontonummer og satser. Lagleder velger hvem som dømte hjemmekampen, eller legger inn en dommer utenfor listen. Baneansvarlig godkjenner, skriver ut utbetalingskvitteringer, laster ned fil til nettbanken og markerer som utbetalt.
+- **Treningsønsker før sesongen:** baneansvarlig sender ut en runde til lagene, som svarer med antall økter og 1., 2. og 3. prioritet (dag, tid, bane og andel av banen). Booking kan stenges for lagledere til tidene er fordelt. Baneansvarlig ser alle ønskene samlet, får forslag til fordeling (automatisk eller fra Claude), justerer, og legger tidene inn i kalenderen med ett trykk.
 - **Min side for lagledere:** lagledere kommer rett hit når de logger inn. Har man flere lag, vises alt samlet, med knapper for å se ett lag av gangen.
 - **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
 - **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.
@@ -27,7 +28,7 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Varsler:** i appen, som push-varsel og som e-post ved viktige endringer. Påminnelse kl. 17 dagen før.
 - **Kalenderlenker (iCal):** per lag, per bane og for hele klubben.
 - **Infoskjerm** for TV i klubbhuset: `/c/<klubb>/skjerm`.
-- **Admin:** baner, lag, personer og invitasjoner, innstillinger og logg over endringer.
+- **Admin:** baner, lag, personer og invitasjoner, innstillinger (med opplasting av logo) og logg over endringer.
 - **Flere klubber:** samme løsning kan driftes for mange klubber, med data skilt per klubb.
 
 ## Struktur

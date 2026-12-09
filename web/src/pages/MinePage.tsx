@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { doc, updateDoc, writeBatch } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
-import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTodayStart } from '../hooks';
+import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTodayStart, useTrainingRounds, useWish } from '../hooks';
 import { DugnadView } from '../components/DugnadView';
 import { hasSignup } from '@shared/dugnad';
 import type { Booking, Dugnad, DugnadSignup } from '@shared/model';
@@ -16,7 +16,7 @@ import { Spinner, useToast } from '../components/ui';
 import { CalendarLinks } from './CalendarPage';
 import { db, errorText } from '../firebase';
 import { enablePush, pushAvailable, pushPermission } from '../push';
-import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays, isoWeek, weekStart } from '@shared/time';
+import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays, isoWeek, weekStart, formatDayShort } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
 
 function ago(ms: number) {
@@ -103,6 +103,8 @@ export function MinePage() {
               {conflicts.map((b) => <BookingPanel key={b.id} id={b.id} booking={b.data} />)}
             </div>
           )}
+
+          <WishRounds teamIds={teamIds} />
 
           {dugnads && dugnads.length > 0 && (
             <div className="card">
@@ -263,5 +265,45 @@ function DugnadList({ list, teamIds, signups }: { list: WithId<Dugnad>[]; teamId
         );
       })}
     </ul>
+  );
+}
+
+/** Åpne runder med treningsønsker for lagene mine. */
+function WishRounds({ teamIds }: { teamIds: string[] }) {
+  const { clubId, teams } = useClub();
+  const rounds = (useTrainingRounds(clubId, teamIds.length > 0) ?? []).filter((r) => r.data.status !== 'closed' && r.data.teamIds.some((t) => teamIds.includes(t)));
+  const todayDay = osloDay(useTodayStart());
+  // Ferdige runder vises bare til perioden starter.
+  const shown = rounds.filter((r) => r.data.status === 'open' || r.data.from >= todayDay);
+  if (shown.length === 0) return null;
+  return (
+    <div className="card">
+      <h2>Treningstider</h2>
+      {shown.map((r) => (
+        <div key={r.id} className="stack" style={{ gap: 6 }}>
+          <div className="spread">
+            <strong>{r.data.title}</strong>
+            {r.data.status === 'open' ? <span className="pill pending">Frist {formatDayShort(r.data.deadline)}</span> : <span className="pill date">Fordelt</span>}
+          </div>
+          <ul className="plain">
+            {teams.filter((t) => teamIds.includes(t.id) && r.data.teamIds.includes(t.id)).map((t) => (
+              <WishStatus key={t.id} roundId={r.id} teamId={t.id} teamName={t.data.name} open={r.data.status === 'open'} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WishStatus({ roundId, teamId, teamName, open }: { roundId: string; teamId: string; teamName: string; open: boolean }) {
+  const { clubId } = useClub();
+  const w = useWish(clubId, roundId, teamId);
+  const to = `/c/${clubId}/onsker/${roundId}?lag=${teamId}`;
+  return (
+    <li className="spread">
+      <span>{teamName}: {w === undefined ? '…' : open ? (w ? <span className="muted">ønsker sendt</span> : <strong>ikke sendt</strong>) : 'se tildelte tider'}</span>
+      <Link className={`btn small${open && w === null ? ' primary' : ''}`} to={to}>{open ? (w ? 'Endre ønsker' : 'Send ønsker') : 'Vis'}</Link>
+    </li>
   );
 }

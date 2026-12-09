@@ -9,7 +9,8 @@ import { GROUP_PALETTE, type GroupColor } from '@shared/colors';
 import { useBookingsByStatus, useTodayStart } from '../hooks';
 import { ClubLayout } from '../components/Layout';
 import { BookingPanel } from '../components/BookingPanel';
-import { Icon } from '../components/ui';
+import { Icon, useToast } from '../components/ui';
+import { logoFromFile } from '../logo';
 import { PageIntro } from '../components/PageIntro';
 import { useRun } from '../useRun';
 import { DugnadAdmin } from './DugnadAdmin';
@@ -17,6 +18,7 @@ import { RentalAdmin } from './RentalAdmin';
 import { UsageReport } from './UsageReport';
 import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
+import { TrainingAdmin } from './TrainingAdmin';
 import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
@@ -30,6 +32,7 @@ const INTROS: Record<string, string> = {
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
   baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker. Her velger du også om eksterne lag kan søke om tid, og om lokalet kan leies ut, med prispakker.',
   lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker. Lag fra andre klubber merkes som eksterne. Da må bookingene deres godkjennes, og de kan bare søke om baner som er åpnet for dem.',
+  treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med Claude, justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
@@ -45,6 +48,7 @@ const TABS = [
   ['sperringer', 'Stengte baner'],
   ['baner', 'Baner og rom'],
   ['lag', 'Lag'],
+  ['treningstider', 'Treningsønsker'],
   ['dugnader', 'Dugnader'],
   ['utleie', 'Utleie'],
   ['banebruk', 'Banebruk'],
@@ -75,6 +79,7 @@ export function AdminPage() {
       {tab === 'sperringer' && <Closures />}
       {tab === 'baner' && <Fields />}
       {tab === 'lag' && <Teams />}
+      {tab === 'treningstider' && <TrainingAdmin />}
       {tab === 'dugnader' && <DugnadAdmin />}
       {tab === 'utleie' && <RentalAdmin />}
       {tab === 'banebruk' && <UsageReport />}
@@ -571,6 +576,7 @@ function MemberEdit({ clubId, m, self, TeamChips, onDone }: { clubId: string; m:
 function Settings() {
   const { clubId, club } = useClub();
   const { busy, run } = useRun();
+  const toast = useToast();
   const [s, setS] = useState({
     name: club?.name ?? '', shortName: club?.shortName ?? '', primaryColor: club?.primaryColor ?? '#2B6E1F', logoUrl: club?.logoUrl ?? '',
     bookingMode: club?.bookingMode ?? 'direct', lockerRooms: (club?.lockerRooms ?? []).join(', '),
@@ -585,7 +591,27 @@ function Settings() {
         <label className="field">Navn<input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
         <label className="field">Kortnavn<input value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder="HBK" /></label>
         <label className="field">Hovedfarge<input type="color" value={s.primaryColor} onChange={(e) => setS({ ...s, primaryColor: e.target.value })} style={{ padding: 4 }} /></label>
-        <label className="field">Lenke til logo<input value={s.logoUrl} onChange={(e) => setS({ ...s, logoUrl: e.target.value })} placeholder="https://…/logo.png" /></label>
+      </div>
+      <div className="field">
+        <span>Logo</span>
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+          {s.logoUrl ? <img src={s.logoUrl} alt="Logo" className="logo-preview" /> : <span className="logo-preview empty" aria-hidden>?</span>}
+          <label className="btn small">
+            Last opp logo
+            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              try { setS({ ...s, logoUrl: await logoFromFile(f) }); toast('Logoen er klar. Trykk «Lagre» for å ta den i bruk.'); } catch (err) { toast((err as Error).message); }
+            }} />
+          </label>
+          {s.logoUrl && <button type="button" className="small" onClick={() => setS({ ...s, logoUrl: '' })}>Fjern</button>}
+        </div>
+        <details className="small">
+          <summary>Eller lim inn en lenke til logoen</summary>
+          <input aria-label="Lenke til logo" value={s.logoUrl.startsWith('data:') ? '' : s.logoUrl} onChange={(e) => setS({ ...s, logoUrl: e.target.value })} placeholder="https://…/logo.png" />
+        </details>
+        <span className="small muted">Kvadratisk logo med gjennomsiktig bakgrunn blir best. Bildet skaleres ned automatisk.</span>
       </div>
       <label className="field">Booking fra lagledere
         <select value={s.bookingMode} onChange={(e) => setS({ ...s, bookingMode: e.target.value as BookingMode })}>

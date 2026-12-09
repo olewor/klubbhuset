@@ -421,3 +421,69 @@ describe('dommere og spillerlister', () => {
     expect(parsePlayerList('Navn;År\nAnne;2013').rows).toEqual([{ name: 'Anne', birthYear: 2013 }]);
   });
 });
+
+import { partBlocks, suggestPlan, planConflicts, seriesFor, wishErrors, type FieldInfo , isLockedDay } from './allocation';
+import type { TrainingWish } from './model';
+
+describe('fordeling av treningstider', () => {
+  const fields = new Map<string, FieldInfo>([['a', { id: 'a', name: 'Aka', parts: 4 }], ['h', { id: 'h', name: 'Hall', parts: 1 }]]);
+  const wish = (teamId: string, options: TrainingWish['options'], sessions = options[0].slots.length): TrainingWish => ({ roundId: 'r', teamId, sessions, options, updatedAt: 0 });
+  const s = (weekday: number, start: string, end: string, fieldId = 'a', share: 1 | 2 | 4 = 2) => ({ weekday, start, end, fieldId, share });
+
+  it('banedeler per andel', () => {
+    expect(partBlocks(4, 2)).toEqual([[0, 1], [2, 3]]);
+    expect(partBlocks(4, 4)).toEqual([[0], [1], [2], [3]]);
+    expect(partBlocks(1, 2)).toEqual([[0]]);
+  });
+
+  it('gir 1. prioritet når det er plass, ellers 2.', () => {
+    const w = new Map([
+      ['t1', wish('t1', [{ slots: [s(0, '17:00', '18:30', 'a', 1)] }])],
+      ['t2', wish('t2', [{ slots: [s(0, '18:00', '19:00', 'a', 2)] }, { slots: [s(1, '18:00', '19:00', 'a', 2)] }])],
+      ['t3', wish('t3', [{ slots: [s(0, '18:00', '19:00', 'h', 1)] }])],
+    ]);
+    const r = suggestPlan(['t1', 't2', 't3'], w, fields, 3);
+    expect(r.plan.t1).toEqual([{ weekday: 0, start: '17:00', end: '18:30', fieldId: 'a', parts: [0, 1, 2, 3], priority: 1 }]);
+    expect(r.plan.t2[0]).toMatchObject({ weekday: 1, priority: 2 });
+    expect(r.plan.t3[0]).toMatchObject({ fieldId: 'h', priority: 1 });
+    expect(r.short).toEqual([]);
+    expect(planConflicts(r.plan)).toEqual([]);
+  });
+
+  it('to halve baner deler banen, den tredje får delvis', () => {
+    const w = new Map(['x', 'y', 'z'].map((t) => [t, wish(t, [{ slots: [s(2, '17:00', '18:00')] }])] as const));
+    const r = suggestPlan(['x', 'y', 'z'], w, fields, 1);
+    expect(r.plan.x[0].parts).toEqual([0, 1]);
+    expect(r.plan.y[0].parts).toEqual([2, 3]);
+    expect(r.plan.z).toEqual([]);
+    expect(r.short).toEqual(['z']);
+  });
+
+  it('finner overlapp i en redigert fordeling', () => {
+    const plan = { x: [{ weekday: 0, start: '17:00', end: '18:00', fieldId: 'a', parts: [0, 1] }], y: [{ weekday: 0, start: '17:30', end: '18:30', fieldId: 'a', parts: [1, 2] }] };
+    expect(planConflicts(plan)).toHaveLength(1);
+  });
+
+  it('serie fra første riktige ukedag', () => {
+    expect(seriesFor(2, '2027-01-04', '2027-01-31')).toEqual({ first: '2027-01-06', weeks: 4 });
+    expect(seriesFor(6, '2027-01-04', '2027-01-05')).toBeNull();
+  });
+
+  it('kontrollerer ønsket', () => {
+    const round = { fieldIds: ['a'], maxSessions: 3, priorities: 3 };
+    expect(wishErrors(wish('t', [{ slots: [s(0, '17:00', '18:00')] }]), round)).toEqual([]);
+    expect(wishErrors(wish('t', [{ slots: [s(0, '18:00', '17:00'), s(0, '17:00', '18:00', 'b')] }]), round).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('bookingsperre', () => {
+  it('gjelder bare dager i perioden', () => {
+    const lock = { from: '2027-01-04', to: '2027-04-30' };
+    expect(isLockedDay(lock, '2027-01-03')).toBe(false);
+    expect(isLockedDay(lock, '2027-01-04')).toBe(true);
+    expect(isLockedDay(lock, '2027-04-30')).toBe(true);
+    expect(isLockedDay(lock, '2027-05-01')).toBe(false);
+    expect(isLockedDay({ from: '2027-01-04' }, '2030-01-01')).toBe(true);
+    expect(isLockedDay(null, '2027-02-01')).toBe(false);
+  });
+});

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot, query, where, orderBy, limit, type Query } from 'firebase/firestore';
 import { db } from './firebase';
-import type { AppNotification, Booking, Closure, Dugnad, DugnadSignup, TeamPage, Player, RefereePayout, Referee } from '@shared/model';
+import type { AppNotification, Booking, Closure, Dugnad, DugnadSignup, TeamPage, Player, RefereePayout, Referee, TrainingRound, TrainingWish } from '@shared/model';
 import { dayStart, addDays, osloDay } from '@shared/time';
 import type { WithId } from './club';
 
@@ -285,4 +285,26 @@ export function useRefereeNames(clubId: string, enabled = true) {
 export function useReferees(clubId: string, enabled = true) {
   return useMerged<Referee>(() => (enabled ? [query(collection(db, 'clubs', clubId, 'referees'), limit(500))] : null), `${clubId}|${enabled}`)
     ?.sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb')) ?? null;
+}
+
+/** Rundene med treningsønsker (nyeste først). */
+export function useTrainingRounds(clubId: string, enabled = true) {
+  return useMerged<TrainingRound>(() => (enabled ? [query(collection(db, 'clubs', clubId, 'trainingRounds'), orderBy('createdAt', 'desc'), limit(50))] : null), `${clubId}|${enabled}`);
+}
+
+/** Alle ønsker i en runde (bare baneansvarlig). */
+export function useRoundWishes(clubId: string, roundId: string, enabled = true) {
+  return useMerged<TrainingWish>(() => (enabled && roundId ? [query(collection(db, 'clubs', clubId, 'trainingWishes'), where('roundId', '==', roundId), limit(500))] : null), `${clubId}|${roundId}|${enabled}`);
+}
+
+/** Ett lags ønske i en runde. undefined = laster, null = ikke sendt. */
+export function useWish(clubId: string, roundId: string, teamId: string) {
+  const [w, setW] = useState<TrainingWish | null | undefined>(undefined);
+  useEffect(() => {
+    setW(undefined);
+    if (!roundId || !teamId) { setW(null); return; }
+    return onSnapshot(doc(db, 'clubs', clubId, 'trainingWishes', `${roundId}_${teamId}`),
+      (s) => setW(s.exists() ? (s.data() as TrainingWish) : null), () => setW(null));
+  }, [clubId, roundId, teamId]);
+  return w;
 }

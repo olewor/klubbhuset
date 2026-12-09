@@ -1,3 +1,4 @@
+import { WishPage } from './pages/WishPage';
 import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, useParams } from 'react-router';
@@ -33,6 +34,7 @@ function ClubRoutes() {
           <Route path="lag" element={<TeamsPage />} />
           <Route path="lag/:teamId" element={<TeamPage />} />
           <Route path="leie" element={<RentalPage />} />
+          <Route path="onsker/:roundId" element={<WishPage />} />
         </Routes>
       </ClubGate>
     </ClubProvider>

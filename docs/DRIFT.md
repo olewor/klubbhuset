@@ -53,6 +53,7 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 |---|---|---|
 | Secret | `FIREBASE_SERVICE_ACCOUNT` | JSON-nøkkelen over |
 | Secret | `RESEND_API_KEY` | Valgfri, for e-postvarsler |
+| Secret | `ANTHROPIC_API_KEY` | Valgfri, for «Forslag fra Claude» ved fordeling av treningstider. Lag nøkkelen i Claude Console (console.anthropic.com → API Keys). Uten den virker alt annet, også det vanlige forslaget. |
 | Variable | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Fra web-appen i Firebase |
 | Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
 | Variable | `VITE_APP_NAME` | For eksempel `Klubbhuset` |
@@ -102,7 +103,7 @@ Baneansvarlig logger så inn på `https://<domene>/c/hbk`, legger inn kalenderle
 
 - **Lag:** Legg inn nye lag, og sett gamle lag til «ikke aktivt».
 - **Kalenderlenker:** Legg inn kalenderlenkene fra fotball.no for lagene (Admin → Lag), og trykk «Hent kamper nå».
-- **Treningstider:** Legg inn faste treningstider som ukentlige serier.
+- **Treningstider:** Lag en runde under Admin → Treningsønsker, steng booking for lagledere i perioden og send den ut. Når fristen er ute: steng runden, lag forslag (eventuelt med Claude), juster og trykk «Opprett treningstider». Åpne booking igjen etterpå. Gamle serier som ikke skal videre, frigis først, ellers kolliderer de.
 - **Lagledere:** Oppdater listen (Admin → Personer).
 - **Stengte baner:** Steng gressbanen for vinteren (Admin → Stengte baner).
 - **Eksterne lag:** Merk lag fra andre klubber som eksterne (Admin → Lag), og inviter kontaktpersonen som lagleder for lagene sine (Admin → Personer). Velg hvilke baner de kan søke om (Admin → Baner og rom).
@@ -133,6 +134,8 @@ Cloud Scheduler gir 3 gratis jobber per konto. Løsningen bruker 2 (kampsynk og 
 
 Resend har et gratisnivå for e-post. Push-varsler (FCM) er gratis.
 
+Forslag fra Claude betales per bruk hos Anthropic. Ett forslag for en klubb med rundt 50 lag koster typisk noen få kroner, og det brukes et par ganger i sesongen.
+
 ## Vanlige problemer
 
 | Symptom | Årsak og løsning |
@@ -154,6 +157,7 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 ## Personvern
 
 - **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer. Påmeldinger til dugnad inneholder bare navnet forelderen selv skrev inn, lag, oppgave og oppmøte (ikke barnets navn). De kan bare ses av lagleder for laget og baneansvarlig. Forespørsler om leie inneholder navn, e-post, valgfri mobil og formål, og kan bare ses av baneansvarlig. Spillerlister har bare navn og fødselsår, og kan ses av lagleder for laget og baneansvarlig. Dommerlisten har navn, kontonummer og valgfri e-post, og bare baneansvarlig ser kontonumrene. Lagledere ser bare navnene.
+- **Treningsønsker:** inneholder bare lag, tider, baner og en valgfri kommentar, og kan ses av lagleder for laget og baneansvarlig. Bruker klubben «Forslag fra Claude», sendes lagnavn, banenavn og ønskede tider til Anthropic (USA). Ingen personopplysninger sendes, men be lagledere om ikke å skrive navn i kommentarfeltet. Kommentaren sendes ikke til Anthropic.
 - **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
 - **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication. Dugnadspåmeldinger og oppmøte slettes automatisk når klubbens lagringstid er ute (standard 30 dager etter dugnaden; klubben kan velge opptil 400, f.eks. 365 for å rapportere for hele året). Forespørsler om leie slettes 90 dager etter leiedatoen. Spillere slettes når baneansvarlig kvitterer for at de er fjernet i FIKS, eller når hele listen slettes (Admin → Spillere). Dommerutbetalinger er regnskapsbilag og beholdes i 5 år. De slettes ikke automatisk. Jobben `cleanupDugnadSignups` går mandager kl. 03:20. Påmeldingene slettes også med en gang når dugnaden slettes. Skal klubben lagre oppmøte i et år, bør det stå i personvernerklæringen hvorfor (rapportering). Forelderen kan melde seg av selv fra samme nettleser; ellers kan lagleder fjerne påmeldingen.
 - **Misbruk:** Påmelding og forespørsel om leie krever ikke innlogging. Antallet er begrenset av plassene på dugnaden, og lagleder kan fjerne useriøse påmeldinger. Skulle det bli et problem, kan App Check slås på for funksjonene.

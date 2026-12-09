@@ -47,6 +47,7 @@ jobs:
         run: |
           {
             echo "RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}"
+            echo "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}"
             echo "MAIL_FROM=${{ vars.MAIL_FROM }}"
             echo "APP_URL=${{ vars.APP_URL }}"
           } > functions/.env
