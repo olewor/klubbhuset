@@ -8,10 +8,11 @@ import { logger } from 'firebase-functions';
 import { db, paths, REGION, requireAuth } from './core';
 import { displaceForClosure } from './bookings';
 import { notify } from './notify';
-import type { Booking, Closure, Field, Invite, Member, Team } from './shared/model';
+import type { Booking, Closure, Dugnad, Field, Invite, Member, Team } from './shared/model';
 import { buildIcal } from './shared/ical';
 import { partsLabelLower } from './shared/slots';
-import { addDays, osloDay, formatRange } from './shared/time';
+import { addDays, osloDay, formatRange, atLocal, dayStart } from './shared/time';
+import { DUGNAD_KIND_LABEL } from './shared/dugnad';
 
 /**
  * Kalles av appen etter innlogging. Gjør om invitasjoner sendt til brukerens
@@ -101,7 +102,11 @@ export const ical = onRequest({ region: REGION, cors: true }, async (req, res) =
     const f = (await paths.field(clubId, id).get()).data() as Field | undefined;
     calName = `${f?.name ?? 'Bane'} – ${club.shortName ?? club.name}`;
   }
-  const [snap, fieldsSnap] = await Promise.all([q.get(), paths.fields(clubId).get()]);
+  // Lagets kalender tar også med dugnadene laget har fått.
+  const dugnadQ = kind === 'team'
+    ? db.collection(`clubs/${clubId}/dugnads`).where('teamIds', 'array-contains', id).where('day', '>=', osloDay(from)).limit(100).get()
+    : null;
+  const [snap, fieldsSnap, dugSnap] = await Promise.all([q.get(), paths.fields(clubId).get(), dugnadQ]);
   const fields = new Map(fieldsSnap.docs.map((d) => [d.id, d.data() as Field]));
   const events = snap.docs
     .map((d) => ({ id: d.id, b: d.data() as Booking }))
@@ -125,6 +130,26 @@ export const ical = onRequest({ region: REGION, cors: true }, async (req, res) =
         updatedAt: b.updatedAt,
       };
     });
+  for (const doc of dugSnap?.docs ?? []) {
+    const d = doc.data() as Dugnad;
+    const mine = d.perTeam?.[id];
+    // Uten klokkeslett blir dugnaden liggende fra 00:00 til 23:59 (kalendere viser det som heldags).
+    const start = d.from ? atLocal(d.day, d.from) : dayStart(d.day);
+    const end = d.to ? atLocal(d.day, d.to) : d.from ? start + 3600e3 : dayStart(addDays(d.day, 1));
+    events.push({
+      uid: `dugnad-${doc.id}@klubbhuset`,
+      start,
+      end,
+      summary: `${DUGNAD_KIND_LABEL[d.kind]}: ${d.title.replace(/^Kampdugnad:\s*/, '')}`,
+      location: d.place ?? '',
+      description: [
+        mine ? `Laget stiller med ${mine}` : '',
+        d.roles?.length ? d.roles.map((r) => `${r.label}: ${r.count}`).join(', ') : '',
+        d.note ?? '',
+      ].filter(Boolean).join('\n'),
+      updatedAt: d.updatedAt,
+    });
+  }
   res.set('Content-Type', 'text/calendar; charset=utf-8');
   res.set('Cache-Control', 'public, max-age=900');
   res.send(buildIcal(calName, events));

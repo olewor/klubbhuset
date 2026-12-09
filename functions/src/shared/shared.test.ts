@@ -4,6 +4,12 @@ import { normalizeParts, partsLabel, slotIds, validateRange, displayOrder, SLOT_
 import { parseIcal, buildIcal } from './ical';
 import { planMatches, matchField, matchBookingId } from './fixtures';
 import type { Field, Team } from './model';
+import { GROUP_PALETTE, assignGroupColors, groupsInOrder, contrast } from './colors';
+import { rentalPrice, validateRental, optionPrice, withDiscount, rentalTimes, optionErrors, splitByDay, describeOption } from './rental';
+import { atLocal as at2 } from './time';
+import { splitCount, totalNeeded, dugnadFromMatch, templateFor, validateDugnad, spotsLeft, hasSignup, validateSignup, keepDays, attendanceByTeam } from './dugnad';
+import { usageByTeam, usageRange, formatHours } from './usage';
+import { validAccountNo, formatAccountNo, groupPayouts, parsePlayerList } from './referee';
 
 describe('tid i Oslo', () => {
   it('regner vintertid (UTC+1)', () => {
@@ -168,5 +174,250 @@ describe('kamper til bookinger', () => {
     expect(a).toBe(matchBookingId('g14', 'kamp-123456@fotball.no'));
     expect(a).not.toBe(matchBookingId('g14', 'kamp-123457@fotball.no'));
     expect(a).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+});
+
+import { weeklySchedule } from './schedule';
+import type { Booking } from './model';
+
+describe('faste treningstider', () => {
+  const mk = (day: string, from: string, to: string, extra: Partial<Booking> = {}): Booking => ({
+    fieldId: 'kg1', parts: [0, 2], teamId: 'g14', title: 'G14', kind: 'training', source: 'manual', status: 'confirmed',
+    start: atLocal(day, from), end: atLocal(day, to), day, lockerRooms: [], createdBy: null, createdAt: 0, updatedAt: 0, seriesId: 's1', ...extra,
+  });
+  it('slår sammen en serie til én rad per ukedag, også over sommertid', () => {
+    // 2026-03-24 og 2026-03-31 er tirsdager, på hver sin side av skiftet til sommertid.
+    const rows = weeklySchedule([
+      mk('2026-03-31', '17:30', '19:00'),
+      mk('2026-03-24', '17:30', '19:00'),
+      mk('2026-03-26', '18:00', '19:30', { seriesId: 's2', status: 'pending' }),
+      mk('2026-03-27', '18:00', '19:30', { seriesId: null }),
+      mk('2026-03-28', '18:00', '19:30', { seriesId: 's3', status: 'cancelled' }),
+      mk('2026-03-29', '12:00', '14:00', { seriesId: 's4', kind: 'match' }),
+    ]);
+    expect(rows.map((r) => [r.seriesId, r.weekday, r.from, r.to, r.firstDay, r.lastDay, r.count, r.pending])).toEqual([
+      ['s1', 1, '17:30', '19:00', '2026-03-24', '2026-03-31', 2, false],
+      ['s2', 3, '18:00', '19:30', '2026-03-26', '2026-03-26', 1, true],
+    ]);
+  });
+});
+
+import { weekStart, isoWeek, monthRange, addMonths, formatMonth } from './time';
+
+describe('uker og måneder', () => {
+  it('uke starter mandag og har ISO-ukenummer', () => {
+    expect(weekStart('2026-12-08')).toBe('2026-12-07');
+    expect(weekStart('2026-12-13')).toBe('2026-12-07');
+    expect(isoWeek('2026-12-08')).toBe(50);
+    expect(isoWeek('2027-01-01')).toBe(53); // 2026 har 53 uker
+    expect(isoWeek('2027-01-04')).toBe(1);
+    expect(isoWeek('2027-02-22')).toBe(8);
+  });
+  it('måneder', () => {
+    expect(monthRange('2027-02-10')).toEqual({ first: '2027-02-01', last: '2027-02-28' });
+    expect(monthRange('2026-12-31')).toEqual({ first: '2026-12-01', last: '2026-12-31' });
+    expect(addMonths('2027-01-31', 1)).toBe('2027-02-28');
+    expect(addMonths('2027-01-15', -1)).toBe('2026-12-15');
+    expect(formatMonth('2026-12-08')).toBe('desember 2026');
+  });
+});
+
+describe('gruppefarger', () => {
+  it('har lesbar tekst på alle farger', () => {
+    for (const c of GROUP_PALETTE) expect(contrast(c.bg, c.ink), c.key).toBeGreaterThanOrEqual(4.5);
+  });
+  it('bruker fargegruppe foran gruppe', () => {
+    expect(groupsInOrder([{ group: 'Barn', colorGroup: '6–7 år' }, { group: 'Barn' }, { group: 'Voksen', colorGroup: ' ' }])).toEqual(['6–7 år', 'Barn', 'Voksen']);
+  });
+  it('finner grupper i rekkefølge uten tomme', () => {
+    expect(groupsInOrder([{ group: 'Barn' }, { group: '' }, {}, { group: 'Ungdom' }, { group: 'Barn ' }])).toEqual(['Barn', 'Ungdom']);
+  });
+  it('bruker klubbens valg og deler ut resten uten å gjenta', () => {
+    const m = assignGroupColors(['Barn', 'Ungdom', 'Voksen'], { Ungdom: 'gronn', Ukjent: 'bla', Voksen: 'finnes-ikke' });
+    expect(m.get('Ungdom')!.key).toBe('gronn');
+    expect(m.get('Barn')!.key).toBe('bla');
+    expect(m.get('Voksen')!.key).toBe('oransje');
+  });
+  it('unngår farger som lagene bruker når banene får automatisk farge', () => {
+    const teams = assignGroupColors(['Barn', 'Ungdom']);
+    const fields = assignGroupColors(['Kunstgress', 'Gress'], { Gress: 'gronn' }, teams.values());
+    expect(fields.get('Gress')!.key).toBe('gronn');
+    expect(fields.get('Kunstgress')!.key).toBe('oransje');
+  });
+  it('går rundt når paletten er brukt opp', () => {
+    const groups = Array.from({ length: GROUP_PALETTE.length + 2 }, (_, i) => `G${i}`);
+    expect(assignGroupColors(groups).size).toBe(groups.length);
+  });
+});
+
+describe('dugnader', () => {
+  it('fordeler personer jevnt på lag', () => {
+    expect(splitCount(10, ['a', 'b', 'c'])).toEqual({ a: 4, b: 3, c: 3 });
+    expect(splitCount(0, ['a'])).toEqual({});
+    expect(splitCount(5, [])).toEqual({});
+  });
+  it('summerer oppgaver', () => {
+    expect(totalNeeded([{ label: 'Kiosk', count: 3 }, { label: 'Billett', count: 2 }])).toBe(5);
+    expect(totalNeeded(undefined)).toBe(0);
+  });
+  it('velger mal for laget, ellers felles mal', () => {
+    const t = [{ id: 'felles', name: 'Felles', arriveMinutes: 60, doneMinutes: 120, roles: [] },
+      { id: 'herrer', name: 'Herrer', teamId: 'menn-a', arriveMinutes: 90, doneMinutes: 120, roles: [] }];
+    expect(templateFor(t, 'menn-a')!.id).toBe('herrer');
+    expect(templateFor(t, 'g12')!.id).toBe('felles');
+    expect(templateFor([], 'g12')).toBeUndefined();
+  });
+  it('lager kampdugnad fra kamp og mal, regnet fra avspark', () => {
+    const start = atLocal('2027-05-01', '17:30'); // banen holdes av 30 min før avspark 18:00
+    const match = { fieldId: 'aka', parts: [0, 1, 2, 3], teamId: 'menn-a', title: 'HBK – Lyn', kind: 'match', source: 'fiks', status: 'confirmed', start, end: start + 3 * 3600e3, day: '2027-05-01', createdBy: 'x', createdAt: 0, updatedAt: 0 } as unknown as Parameters<typeof dugnadFromMatch>[0];
+    const team = { warmupMinutes: 30 } as Team;
+    const d = dugnadFromMatch(match, team, { id: 'herrer', name: 'Herrer', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Kiosk', count: 4 }] });
+    expect(d).toMatchObject({ kind: 'match', title: 'Kampdugnad: HBK – Lyn', day: '2027-05-01', from: '16:30', to: '20:00', templateId: 'herrer' });
+    expect(d.roles).toEqual([{ label: 'Kiosk', count: 4 }]);
+  });
+  it('sjekker dugnad før lagring', () => {
+    const ok = { title: 'Dopapir', day: '2027-01-10', teamIds: ['a'] };
+    expect(validateDugnad(ok)).toEqual([]);
+    expect(validateDugnad({ ...ok, title: ' ', teamIds: [] })).toHaveLength(2);
+    expect(validateDugnad({ ...ok, from: '18:00', to: '17:00' })).toEqual(['Til-tiden må være etter fra-tiden.']);
+    expect(validateDugnad({ ...ok, roles: [{ label: 'Kiosk', count: 0 }] })[0]).toMatch(/Kiosk/);
+    expect(validateDugnad({ ...ok, perTeam: { b: 2 } })[0]).toMatch(/ikke er valgt/);
+  });
+});
+
+describe('dugnadspåmelding', () => {
+  const d = { roles: [{ label: 'Kiosk', count: 3 }, { label: 'Billett', count: 2 }], perTeam: { a: 2 }, taken: { Kiosk: 2 }, takenByTeam: { a: 1 } };
+  it('teller ledige plasser per oppgave og lag', () => {
+    expect(spotsLeft(d, 'Kiosk', 'b')).toBe(1);
+    expect(spotsLeft(d, 'Billett', 'a')).toBe(1);
+    expect(spotsLeft({ ...d, takenByTeam: { a: 2 } }, 'Billett', 'a')).toBe(0);
+    expect(spotsLeft(d, 'Ukjent', 'a')).toBe(0);
+  });
+  it('uten oppgaver styrer antall per lag', () => {
+    expect(spotsLeft({ perTeam: { a: 4 }, takenByTeam: { a: 1 } }, '', 'a')).toBe(3);
+    expect(spotsLeft({ perTeam: { a: 4 } }, 'Kiosk', 'a')).toBe(0);
+    expect(hasSignup({ perTeam: { a: 4 } })).toBe(true);
+    expect(hasSignup({})).toBe(false);
+  });
+  it('sjekker navnet', () => {
+    expect(validateSignup({ name: 'Kari N', role: '', teamId: 'a' })).toEqual([]);
+    expect(validateSignup({ name: 'K', role: '', teamId: 'a' })).toHaveLength(1);
+    expect(validateSignup({ name: 'Kari', role: '', teamId: '' })).toHaveLength(1);
+  });
+  it('lagringstid har standard og grenser', () => {
+    expect(keepDays(undefined)).toBe(30);
+    expect(keepDays({ dugnadKeepDays: 365 })).toBe(365);
+    expect(keepDays({ dugnadKeepDays: 3 })).toBe(30);
+    expect(keepDays({ dugnadKeepDays: 5000 })).toBe(30);
+  });
+  it('teller oppmøte per lag', () => {
+    const rows = attendanceByTeam([{ teamIds: ['a', 'b'] }, { teamIds: ['a'] }], [
+      { teamId: 'a', attended: true }, { teamId: 'a', attended: false }, { teamId: 'a' }, { teamId: 'b', attended: true },
+    ]);
+    expect(rows).toEqual([
+      { teamId: 'a', dugnads: 2, signedUp: 3, attended: 1, noShow: 1 },
+      { teamId: 'b', dugnads: 1, signedUp: 1, attended: 1, noShow: 0 },
+    ]);
+  });
+});
+
+describe('utleie', () => {
+  const h = 3600e3;
+  it('regner pris per time med dagspris som tak', () => {
+    expect(rentalPrice({ enabled: true, pricePerHour: 300 }, 0, 2.5 * h)).toBe(750);
+    expect(rentalPrice({ enabled: true, pricePerHour: 300, pricePerDay: 1500 }, 0, 8 * h)).toBe(1500);
+    expect(rentalPrice({ enabled: true, pricePerDay: 1500 }, 0, 2 * h)).toBe(1500);
+    expect(rentalPrice({ enabled: true }, 0, 2 * h)).toBeNull();
+  });
+  const helg = { id: 'helg', label: 'Hel helg', amount: 4500, weekdays: [4], from: '16:00', to: '18:00', days: 3 };
+  const kveld = { id: 'kveld', label: 'Helgekveld', amount: 2000, weekdays: [4, 5], from: '17:00', to: '24:00', maxDaysAhead: 21 };
+  const ukedag = { id: 'ukedag', label: 'Ukedag', amount: 250, perHour: true, minAmount: 500, weekdays: [0, 1, 2, 3, 4] };
+  it('prispakker: fast pris, timepris med minstepris og rabatt', () => {
+    expect(optionPrice(helg, 0, 50 * h)).toBe(4500);
+    expect(optionPrice(ukedag, 0, 1 * h)).toBe(500);
+    expect(optionPrice(ukedag, 0, 3 * h)).toBe(750);
+    expect(withDiscount(4500, 20)).toBe(3600);
+    expect(withDiscount(4500, 0)).toBe(4500);
+  });
+  it('faste tider og flere dager', () => {
+    // 2027-01-08 er en fredag
+    const t = rentalTimes('2027-01-08', '10:00', '12:00', helg);
+    expect(t.start).toBe(at2('2027-01-08', '16:00'));
+    expect(t.end).toBe(at2('2027-01-10', '18:00'));
+    expect(rentalTimes('2027-01-08', '', '', kveld).end).toBe(at2('2027-01-09', '00:00'));
+    expect(splitByDay(t.start, t.end).map((x) => x.day)).toEqual(['2027-01-08', '2027-01-09', '2027-01-10']);
+    expect(describeOption(helg)).toBe('fredag 16:00 – søndag 18:00');
+  });
+  it('pakken må passe med ukedag og hvor langt fram', () => {
+    expect(optionErrors(helg, '2027-01-08', '2027-01-01')).toEqual([]);
+    expect(optionErrors(helg, '2027-01-09', '2027-01-01')).toHaveLength(1);
+    expect(optionErrors(kveld, '2027-01-29', '2027-01-01')).toHaveLength(1);
+  });
+  it('sjekker forespørselen', () => {
+    const ok = { name: 'Kari', email: 'kari@example.no', purpose: 'Bursdag', acceptTerms: true };
+    expect(validateRental(ok)).toEqual([]);
+    expect(validateRental({ ...ok, email: 'kari' })).toHaveLength(1);
+    expect(validateRental({ ...ok, acceptTerms: false })).toHaveLength(1);
+    expect(validateRental({ ...ok, phone: '+47 900 00 000' })).toEqual([]);
+  });
+});
+
+describe('banebruk', () => {
+  const s = { fieldIds: ['hbk', 'hall'], periods: [{ label: 'Høst', from: '2026-10-19', to: '2026-12-31' }, { label: 'Vinter', from: '2027-01-01', to: '2027-04-01' }] };
+  const b = (o: Partial<import('./model').Booking>) => ({
+    fieldId: 'hbk', parts: [0, 1, 2, 3], start: atLocal('2026-11-02', '18:00'), end: atLocal('2026-11-02', '19:30'), day: '2026-11-02',
+    teamId: 'ext', title: 'x', kind: 'training', source: 'manual', status: 'confirmed', lockerRooms: [], createdBy: 'u', createdAt: 0, updatedAt: 0, ...o,
+  }) as import('./model').Booking;
+  const parts = (id: string) => (id === 'hall' ? 2 : 4) as 2 | 4;
+
+  it('teller bekreftede treninger per lag og periode', () => {
+    const rows = usageByTeam([
+      b({}),
+      b({ parts: [0, 2], day: '2027-01-05', start: atLocal('2027-01-05', '17:00'), end: atLocal('2027-01-05', '19:00') }),
+      b({ status: 'cancelled' }),
+      b({ kind: 'match' }),
+      b({ fieldId: 'annen' }),
+      b({ teamId: null }),
+      b({ day: '2027-04-02' }),
+      b({ teamId: 'ext2', fieldId: 'hall', parts: [0] }),
+    ], s, parts);
+    const ext = rows.find((r) => r.teamId === 'ext')!;
+    expect(ext.periods[0]).toEqual({ sessions: 1, hours: 1.5, fieldHours: 1.5 });
+    expect(ext.periods[1]).toEqual({ sessions: 1, hours: 2, fieldHours: 1 });
+    expect(ext.total.sessions).toBe(2);
+    expect(rows.find((r) => r.teamId === 'ext2')!.total.fieldHours).toBe(0.75);
+    expect(rows).toHaveLength(2);
+  });
+
+  it('dekker fra første til siste dag', () => {
+    const r = usageRange(s)!;
+    expect(osloDay(r.start)).toBe('2026-10-19');
+    expect(osloDay(r.end)).toBe('2027-04-02');
+    expect(formatHours(1.25)).toBe('1,3');
+  });
+});
+
+describe('dommere og spillerlister', () => {
+  it('sjekker kontonummer', () => {
+    expect(validAccountNo('1234 56 78903')).toBe(true);
+    expect(validAccountNo('12345678904')).toBe(false);
+    expect(validAccountNo('1234')).toBe(false);
+    expect(formatAccountNo('12345678903')).toBe('1234 56 78903');
+  });
+  it('samler utbetalinger per dommer', () => {
+    const p = (o: Partial<import('./model').RefereePayout>) => ({ teamId: 't', match: 'm', day: '2027-01-02', name: 'Ola', feeLabel: 'x', amount: 200, status: 'approved', createdBy: 'u', createdAt: 0, updatedAt: 0, ...o }) as import('./model').RefereePayout;
+    const g = groupPayouts([
+      { id: '1', p: p({ refereeId: 'r1', day: '2027-01-05' }) },
+      { id: '2', p: p({ refereeId: 'r1', amount: 300 }) },
+      { id: '3', p: p({ name: 'Kari', accountNo: '12345678903' }) },
+    ], () => '11112233334');
+    expect(g.map((x) => [x.name, x.total, x.accountNo])).toEqual([['Kari', 200, '12345678903'], ['Ola', 500, '11112233334']]);
+    expect(g[1].items[0].id).toBe('2');
+  });
+  it('leser spillerliste fra Excel', () => {
+    const r = parsePlayerList('Fornavn\tEtternavn\tFødselsdato\tLag\nOla\tNordmann\t12.03.2014\tG14\nKari\tHansen\t2014\tG14\n');
+    expect(r.rows).toEqual([{ name: 'Ola Nordmann', birthYear: 2014, team: 'G14' }, { name: 'Kari Hansen', birthYear: 2014, team: 'G14' }]);
+    expect(parsePlayerList('Per Olsen\nLise Berg').rows.map((x) => x.name)).toEqual(['Per Olsen', 'Lise Berg']);
+    expect(parsePlayerList('Navn;År\nAnne;2013').rows).toEqual([{ name: 'Anne', birthYear: 2013 }]);
   });
 });

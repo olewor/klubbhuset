@@ -24,9 +24,14 @@ export const api = {
     },
     { status: 'confirmed' | 'pending'; results: OccurrenceResult[] }
   >('createBooking'),
+  moveBooking: callable<{ clubId: string; bookingId: string; fieldId?: string; parts?: number[]; start: number; end: number }, { status: string }>('moveBooking'),
   cancelBooking: callable<{ clubId: string; bookingId: string; series?: boolean }, { released: number }>('cancelBooking'),
   reviewBooking: callable<{ clubId: string; bookingId: string; approve: boolean; reason?: string; series?: boolean }, { count: number }>('reviewBooking'),
   updateBookingInfo: callable<{ clubId: string; bookingId: string; lockerRooms?: string[]; note?: string }, { ok: boolean }>('updateBookingInfo'),
   acceptInvites: callable<Record<string, never>, { clubs: string[] }>('acceptInvites'),
+  dugnadSignup: callable<{ clubId: string; dugnadId: string; teamId: string; role: string; name: string; attended?: boolean }, { signupId: string; token: string }>('dugnadSignup'),
+  dugnadCancel: callable<{ clubId: string; signupId: string; token?: string }, { ok: boolean }>('dugnadCancel'),
+  rentalRequest: callable<{ clubId: string; fieldId: string; start: number; end: number; name: string; email: string; phone?: string; organization?: string; purpose: string; acceptTerms: boolean; optionId?: string; member?: boolean }, { id: string }>('rentalRequest'),
+  reviewRental: callable<{ clubId: string; requestId: string; approve: boolean; reply?: string }, { bookingIds: string[]; emailed: boolean }>('reviewRental'),
   syncMatchesNow: callable<{ clubId: string }, SyncStatus>('syncMatchesNow', 300_000),
 };

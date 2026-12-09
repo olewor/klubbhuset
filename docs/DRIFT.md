@@ -70,7 +70,26 @@ node scripts/create-club.mjs --project klubbhuset-prod --id hbk --name "Hønefos
   --admin baneansvarlig@eksempel.no --logo https://…/logo.png
 ```
 
-Baneansvarlig logger så inn på `https://<domene>/c/hbk` og legger inn baner, lag og lagledere under **Admin**.
+### 6. Legg inn baner og lag
+
+Med importskriptet slipper baneansvarlig å taste inn alle baner og lag for hånd. Fyll inn malene i `scripts/oppsett/` (CSV fra et regneark) eller lag en JSON-fil som `scripts/oppsett/hbk.json`. Se `scripts/oppsett/LESMEG.md` for kolonnene.
+
+```bash
+# Se hva som vil skje. Ingenting lagres.
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json
+# Lagre
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json --apply
+# Fra regneark
+node scripts/import-setup.mjs --project klubbhuset-prod --club nyklubb --fields baner.csv --teams lag.csv --apply
+# Faste treningstider for en sesong (ukentlige serier)
+node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --trainings scripts/oppsett/hbk-treningstider-vinter.csv --apply
+# Hent ut oppsettet, f.eks. for å kopiere fra test til produksjon
+node scripts/import-setup.mjs --project klubbhuset-test --club hbk --export oppsett.json
+```
+
+Skriptet kan kjøres flere ganger. Det kobler på id eller navn, endrer bare det som er fylt inn, og sletter ingenting. Har én rad feil, lagres ingenting.
+
+Baneansvarlig logger så inn på `https://<domene>/c/hbk`, legger inn kalenderlenkene fra fotball.no (hvis de ikke var med i filen) og inviterer lagledere under **Admin**.
 
 ## Rutiner
 
@@ -81,6 +100,10 @@ Baneansvarlig logger så inn på `https://<domene>/c/hbk` og legger inn baner, l
 - **Treningstider:** Legg inn faste treningstider som ukentlige serier.
 - **Lagledere:** Oppdater listen (Admin → Personer).
 - **Stengte baner:** Steng gressbanen for vinteren (Admin → Stengte baner).
+- **Eksterne lag:** Merk lag fra andre klubber som eksterne (Admin → Lag), og inviter kontaktpersonen som lagleder for lagene sine (Admin → Personer). Velg hvilke baner de kan søke om (Admin → Baner og rom).
+- **Spillerlister:** Lim inn spillerlistene fra FIKS når lagene er satt opp (Admin → Spillere), og slett listene til lag som er lagt ned.
+- **Dommere:** Oppdater dommerlisten og satsene (Admin → Dommere).
+- **Banebruk:** Sett periodene for sesongen (Admin → Banebruk), og last ned tabellen når perioden er over, som grunnlag for faktura.
 
 ### Hver måned (drift)
 
@@ -125,6 +148,7 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 
 ## Personvern
 
-- **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer.
+- **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer. Påmeldinger til dugnad inneholder bare navnet forelderen selv skrev inn, lag, oppgave og oppmøte (ikke barnets navn). De kan bare ses av lagleder for laget og baneansvarlig. Forespørsler om leie inneholder navn, e-post, valgfri mobil og formål, og kan bare ses av baneansvarlig. Spillerlister har bare navn og fødselsår, og kan ses av lagleder for laget og baneansvarlig. Dommerlisten har navn, kontonummer og valgfri e-post, og bare baneansvarlig ser kontonumrene. Lagledere ser bare navnene.
 - **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
-- **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication.
+- **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication. Dugnadspåmeldinger og oppmøte slettes automatisk når klubbens lagringstid er ute (standard 30 dager etter dugnaden; klubben kan velge opptil 400, f.eks. 365 for å rapportere for hele året). Forespørsler om leie slettes 90 dager etter leiedatoen. Spillere slettes når baneansvarlig kvitterer for at de er fjernet i FIKS, eller når hele listen slettes (Admin → Spillere). Dommerutbetalinger er regnskapsbilag og beholdes i 5 år. De slettes ikke automatisk. Jobben `cleanupDugnadSignups` går mandager kl. 03:20. Påmeldingene slettes også med en gang når dugnaden slettes. Skal klubben lagre oppmøte i et år, bør det stå i personvernerklæringen hvorfor (rapportering). Forelderen kan melde seg av selv fra samme nettleser; ellers kan lagleder fjerne påmeldingen.
+- **Misbruk:** Påmelding og forespørsel om leie krever ikke innlogging. Antallet er begrenset av plassene på dugnaden, og lagleder kan fjerne useriøse påmeldinger. Skulle det bli et problem, kan App Check slås på for funksjonene.

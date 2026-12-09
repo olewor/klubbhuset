@@ -18,6 +18,59 @@ service cloud.firestore {
     function isAdmin(clubId) {
       return isMember(clubId) && member(clubId).role == 'admin';
     }
+    // Baneansvarlig, eller lagleder for dette laget.
+    function canEditTeam(clubId, teamId) {
+      return isMember(clubId) && (member(clubId).role == 'admin' || teamId in member(clubId).teamIds);
+    }
+    function validTeamPage() {
+      return request.resource.data.keys().hasOnly(['sections', 'updatedAt', 'updatedBy'])
+        && request.resource.data.sections is list
+        && request.resource.data.sections.size() <= 30
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
+    function validGroupColors(g) {
+      return g is map && g.keys().hasOnly(['teams', 'fields'])
+        && (!('teams' in g) || (g.teams is map && g.teams.size() <= 50))
+        && (!('fields' in g) || (g.fields is map && g.fields.size() <= 50));
+    }
+    function validDugnad() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['kind', 'title', 'day', 'from', 'to', 'place', 'note', 'teamIds', 'perTeam', 'roles', 'matchBookingId', 'templateId', 'taken', 'takenByTeam', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.kind in ['sale', 'match', 'other']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.teamIds is list && d.teamIds.size() > 0 && d.teamIds.size() <= 100
+        && (!('roles' in d) || (d.roles is list && d.roles.size() <= 30))
+        && (!('perTeam' in d) || d.perTeam is map)
+        && (!('note' in d) || (d.note is string && d.note.size() <= 4000))
+        && d.updatedAt is int;
+    }
+    function validPlayer() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['teamId', 'name', 'birthYear', 'checks', 'request', 'requestNote', 'updatedAt', 'updatedBy'])
+        && d.teamId is string
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && (!('birthYear' in d) || (d.birthYear is int && d.birthYear >= 1900 && d.birthYear <= 2100))
+        && (!('checks' in d) || (d.checks is map && d.checks.size() <= 20))
+        && (!('request' in d) || d.request in ['add', 'remove'])
+        && (!('requestNote' in d) || (d.requestNote is string && d.requestNote.size() <= 200))
+        && d.updatedAt is int;
+    }
+    function validPayout() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['teamId', 'bookingId', 'match', 'day', 'refereeId', 'name', 'accountNo', 'feeLabel', 'amount', 'note', 'status', 'createdBy', 'createdAt', 'updatedAt', 'paidAt'])
+        && d.teamId is string
+        && d.match is string && d.match.size() > 0 && d.match.size() <= 200
+        && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && (!('accountNo' in d) || (d.accountNo is string && d.accountNo.matches('^[0-9]{11}$')))
+        && d.feeLabel is string && d.feeLabel.size() <= 80
+        && d.amount is int && d.amount >= 0 && d.amount <= 100000
+        && (!('note' in d) || (d.note is string && d.note.size() <= 500))
+        && d.status in ['new', 'approved', 'paid', 'rejected']
+        && d.updatedAt is int;
+    }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
@@ -26,7 +79,14 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders']);
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees'])
+        && (!('rosterChecks' in request.resource.data) || (request.resource.data.rosterChecks is list && request.resource.data.rosterChecks.size() <= 20))
+        && (!('refereeFees' in request.resource.data) || (request.resource.data.refereeFees is list && request.resource.data.refereeFees.size() <= 20))
+        && (!('usageReport' in request.resource.data) || (request.resource.data.usageReport is map && request.resource.data.usageReport.fieldIds is list && request.resource.data.usageReport.periods is list && request.resource.data.usageReport.periods.size() <= 12))
+        && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.terms is string && request.resource.data.rental.terms.size() <= 10000))
+        && (!('dugnadKeepDays' in request.resource.data) || (request.resource.data.dugnadKeepDays is int && request.resource.data.dugnadKeepDays >= 7 && request.resource.data.dugnadKeepDays <= 400))
+        && (!('dugnadTemplates' in request.resource.data) || (request.resource.data.dugnadTemplates is list && request.resource.data.dugnadTemplates.size() <= 20))
+        && (!('groupColors' in request.resource.data) || validGroupColors(request.resource.data.groupColors));
 
       match /fields/{fieldId} {
         allow read: if true;
@@ -36,7 +96,11 @@ service cloud.firestore {
           // Delingen kan ikke endres etterpå; da ville eksisterende luker blitt feil.
           && (resource == null || request.resource.data.parts == resource.data.parts)
           && request.resource.data.matchNames is list
-          && request.resource.data.active is bool;
+          && request.resource.data.active is bool
+          && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
+          && (!('group' in request.resource.data) || request.resource.data.group is string)
+          && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool))
+          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -48,8 +112,95 @@ service cloud.firestore {
           && request.resource.data.matchBlockMinutes >= 15 && request.resource.data.matchBlockMinutes <= 360
           && request.resource.data.warmupMinutes is int
           && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
-          && request.resource.data.active is bool;
+          && request.resource.data.active is bool
+          && (!('group' in request.resource.data) || request.resource.data.group is string)
+          && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string)
+          && (!('external' in request.resource.data) || request.resource.data.external is bool)
+          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120));
         allow delete: if false;
+      }
+
+      // Dugnader: tildeles lag av admin. Ingen personopplysninger, så de kan vises på de offentlige lagsidene.
+      match /dugnads/{dugnadId} {
+        allow read: if true;
+        // Tellerne for påmeldte (taken, takenByTeam) skrives bare av Cloud Functions.
+        allow create: if isAdmin(clubId) && validDugnad()
+          && !('taken' in request.resource.data) && !('takenByTeam' in request.resource.data);
+        allow update: if isAdmin(clubId) && validDugnad()
+          && request.resource.data.get('taken', null) == resource.data.get('taken', null)
+          && request.resource.data.get('takenByTeam', null) == resource.data.get('takenByTeam', null);
+        allow delete: if isAdmin(clubId);
+      }
+
+      // Påmeldinger fra foreldre (bare navn). Lages og slettes via Cloud Functions,
+      // og kan bare leses av baneansvarlig og laglederne for laget.
+      // Forespørsler om leie, med kontaktinfo. Lages via Cloud Function (uten innlogging),
+      // og behandles via Cloud Function. Bare baneansvarlig kan lese dem.
+      match /rentalRequests/{requestId} {
+        allow read: if isAdmin(clubId);
+        allow write: if false;
+      }
+
+      match /dugnadSignups/{signupId} {
+        allow read: if canEditTeam(clubId, resource.data.teamId);
+        // Etter dugnaden markerer lagleder hvem som møtte. Ellers skrives ingenting direkte.
+        allow update: if canEditTeam(clubId, resource.data.teamId)
+          && onlyChanges(['attended'])
+          && (!('attended' in request.resource.data) || request.resource.data.attended is bool);
+        allow create, delete: if false;
+      }
+
+      // Spillerlister: bare navn og fødselsår. Lagleder ser og krysser av for sine lag, og ber om
+      // nye spillere eller at spillere fjernes. Baneansvarlig bekrefter og importerer.
+      match /players/{playerId} {
+        allow read: if canEditTeam(clubId, resource.data.teamId);
+        allow create: if canEditTeam(clubId, request.resource.data.teamId) && validPlayer()
+          && (isAdmin(clubId) || request.resource.data.get('request', null) == 'add');
+        allow update: if canEditTeam(clubId, resource.data.teamId) && validPlayer()
+          && (isAdmin(clubId) || (
+            onlyChanges(['checks', 'request', 'requestNote', 'updatedAt', 'updatedBy'])
+            && (request.resource.data.get('request', null) == resource.data.get('request', null)
+              || (resource.data.get('request', null) == null && request.resource.data.get('request', null) == 'remove')
+              || (resource.data.get('request', null) == 'remove' && request.resource.data.get('request', null) == null))));
+        // Lagleder kan trekke tilbake en ny spiller som ikke er bekreftet ennå.
+        allow delete: if isAdmin(clubId)
+          || (canEditTeam(clubId, resource.data.teamId) && resource.data.get('request', null) == 'add');
+      }
+
+      // Dommere med kontonummer: bare baneansvarlig.
+      match /referees/{refereeId} {
+        allow read, write: if isAdmin(clubId);
+      }
+      // Bare navnene på dommerne, så lagledere kan velge dommer på en kamp.
+      match /internal/{docId} {
+        allow read: if isMember(clubId);
+        allow write: if isAdmin(clubId) && docId == 'referees'
+          && request.resource.data.keys().hasOnly(['list'])
+          && request.resource.data.list is list && request.resource.data.list.size() <= 500;
+      }
+      // Dommer på en kamp til utbetaling. Lagleder registrerer for sine lag (status «new»),
+      // og kan endre eller slette til baneansvarlig har behandlet den.
+      match /refereePayouts/{payoutId} {
+        allow read: if canEditTeam(clubId, resource.data.teamId);
+        allow create: if canEditTeam(clubId, request.resource.data.teamId) && validPayout()
+          && request.resource.data.createdBy == request.auth.uid
+          && (isAdmin(clubId) || request.resource.data.status == 'new');
+        allow update: if validPayout() && (isAdmin(clubId)
+          || (canEditTeam(clubId, resource.data.teamId) && resource.data.status == 'new' && request.resource.data.status == 'new'
+            && request.resource.data.teamId == resource.data.teamId && request.resource.data.createdBy == resource.data.createdBy));
+        allow delete: if isAdmin(clubId) || (canEditTeam(clubId, resource.data.teamId) && resource.data.status == 'new');
+      }
+
+      // Lagsiden: offentlig del og intern del (bare for innloggede i klubben).
+      match /teamPages/{teamId} {
+        allow read: if true;
+        allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
+        allow delete: if canEditTeam(clubId, teamId);
+      }
+      match /teamPagesInternal/{teamId} {
+        allow read: if isMember(clubId);
+        allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
+        allow delete: if canEditTeam(clubId, teamId);
       }
 
       match /members/{uid} {

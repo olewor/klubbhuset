@@ -18,13 +18,19 @@ Nettleser (React-PWA) ──les──▶ Firestore (offentlig lesing av kalender
 
 ```
 clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderober, visningstider
-  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order
-  teams/{teamId}                       Lag: navn, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
+  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order, favorite
+  teams/{teamId}                       Lag: navn, group, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
+  teamPages/{teamId}                   Lagsiden, offentlig del: sections (tekst, lenker, datoer)
+  teamPagesInternal/{teamId}           Lagsiden, intern del: bare for innloggede i klubben
   members/{uid}                        Tilgang: role (admin|leader), teamIds
   invites/{email}                      Invitasjon som blir medlemskap ved første innlogging
   bookings/{bookingId}                 Booking (se under)
   slots/{fieldId}_{part}_{slotIndex}   Lås per banedel per kvarter → bookingId
   closures/{id}                        Stengt bane/banedel i en periode
+  players/{id}                         Spiller: teamId, navn, fødselsår, avkrysninger, request (add|remove)
+  referees/{id}                        Dommer med kontonummer (bare admin)
+  internal/referees                    Bare navnene på aktive dommere, så lagledere kan velge
+  refereePayouts/{id}                  Dommer på en kamp til utbetaling: sats, beløp, status
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
 users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes av funksjon)
@@ -43,6 +49,80 @@ users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes a
 | `kind`, `source` | `training`, `match` eller `event`, og `manual` eller `fiks` |
 | `seriesId` | Felles id for ukentlige serier |
 | `lockerRooms`, `note` | Garderober og merknad |
+
+## Lagsiden
+
+Hvert lag har en side på `/c/{klubb}/lag/{lagId}`, og alle lag er listet på `/c/{klubb}/lag`. Siden er åpen for alle, så lenken kan deles med spillere og foreldre.
+
+- **Faste treningstider** regnes ut fra ukentlige serier (`shared/schedule.ts`).
+- **De neste to ukene** viser treninger, kamper og datoer fra lagsiden (f.eks. dugnader) i én liste.
+- **Hjemmekamper** og **kalenderlenke** for laget.
+- **Seksjoner** som lagleder (for eget lag) eller baneansvarlig legger inn: `text`, `links` og `dates` (dugnader, foreldremøter, cuper). Nye typer kan legges til senere. Appen hopper over typer den ikke kjenner.
+
+Hver seksjon er enten offentlig eller intern. De lagres i hvert sitt dokument (`teamPages` og `teamPagesInternal`), fordi Firestore-regler gjelder hele dokumenter. `pos` holder rekkefølgen på tvers av de to. Redigeringen advarer mot å legge personopplysninger om barn i offentlige seksjoner.
+
+## Dugnader
+
+Klubben gir dugnader til lagene (`clubs/{clubId}/dugnads`). Logikken ligger i `shared/dugnad.ts`.
+
+- **Typer:** salgsdugnad, kampdugnad og annen dugnad (`kind: sale | match | other`).
+- **Lag:** `teamIds` er lagene som har fått dugnaden. `perTeam` sier valgfritt hvor mange hvert lag skal stille med, og kan fordeles jevnt ut fra totalt antall (`splitCount`).
+- **Oppgaver:** `roles` er oppgaver med antall, f.eks. Kiosk 3 og Billettsalg 2.
+- **Kampdugnad:** lages fra en hjemmekamp i kalenderen. Malen for laget (`Club.dugnadTemplates`, f.eks. én for herrenes og én for damenes A-lag) gir oppmøtetid regnet fra avspark og oppgavene. Dugnaden peker på kampen med `matchBookingId`.
+- **Visning:** lagsiden henter dugnadene med `teamIds array-contains` + `day` (egen indeks). Min side bruker `array-contains-any` for lagleders lag (høyst 30). Kalenderen viser dugnadene i perioden i en egen «Dugnad»-rad (uke), i dagsrutene (måned) og over banene (dag); med et lag valgt bare det lagets. Lagets iCal-lenke (`/ical/{klubb}/team/{lag}.ics`) tar også med dugnadene.
+- **Personvern:** dugnaden inneholder ingen navn, bare antall påmeldte (`taken` per oppgave, `takenByTeam` per lag). Skjemaet ber admin om ikke å skrive personopplysninger i beskjeden, fordi lagsidene er offentlige.
+
+### Påmelding for foreldre
+
+- Foreldre melder seg på en oppgave fra lagsiden eller kalenderen, **uten å logge inn**. Det går via Cloud Function `dugnadSignup` (`functions/src/dugnads.ts`), som i én transaksjon sjekker ledige plasser (`spotsLeft`: oppgavens antall og lagets antall) og oppdaterer tellerne.
+- Påmeldingen lagres i `clubs/{clubId}/dugnadSignups` med bare navn (slik den påmeldte selv skrev det), lag og oppgave. Den kan **bare leses** av baneansvarlig og laglederne for laget (reglene sjekker `teamId`; lagleder spør derfor per lag). Ingen skriver direkte; reglene hindrer også admin i å endre tellerne.
+- Avmelding (`dugnadCancel`): den påmeldte får en tilfeldig kode som lagres i nettleseren (bare SHA-256 av koden lagres i Firestore). Lagleder for laget og baneansvarlig kan også fjerne påmeldinger.
+- **Oppmøte:** fra dugnadsdagen krysser lagleder av for hvem som møtte (`attended`, skrives direkte; reglene tillater bare det feltet). Min side viser dugnader de siste 30 dagene under «Registrer oppmøte». Lagleder kan også legge inn en som møtte uten å ha meldt seg på (`dugnadSignup` med `attended: true`, krever innlogging; da gjelder ikke antall plasser).
+- **Rapport:** Admin → Dugnader viser oppmøte per lag for et år (`attendanceByTeam`) og kan laste ned navnelisten som CSV, f.eks. til rapportering til stiftelser.
+- **Sletting:** hver påmelding får `deleteAfter` = dugnadens dato + klubbens lagringstid (`Club.dugnadKeepDays`, 7–400 dager, standard 30; settes under Admin → Dugnader). En ukentlig jobb (`cleanupDugnadSignups`) sletter det som er utløpt, med én collection group-spørring over alle klubber. Påmeldingene slettes også når dugnaden slettes (`onDugnadDeleted`). Endret lagringstid gjelder nye påmeldinger.
+- Når admin endrer en dugnad, lagres den i en transaksjon som tar med tellerne. Et lag som har påmeldte, kan ikke tas bort før påmeldingene er fjernet.
+
+## Utleie
+
+Hvem som helst kan be om å leie lokaler klubben leier ut (klubbhus, møterom o.l.) på `/c/{klubb}/leie`. Logikken ligger i `functions/src/rental.ts` og `shared/rental.ts`.
+
+- **Oppsett:** `Field.rental` (Admin → Baner og rom) sier om lokalet leies ut, med antall personer, hva som er inkludert, og prispakker (`RentalOption`: fast pris eller timepris med minstepris, hvilke ukedager leien kan starte, faste tider, antall dager (maks 3) og hvor tidlig den kan bestilles). Uten pakker brukes timepris og dagspris (tak). `Club.rental` (Admin → Utleie) har leievilkårene, valgfri kontraktslenke, kort tekst, betalingsinformasjon og medlemsrabatt i prosent. Siden vises først når vilkår finnes og minst ett lokale leies ut.
+- **Forespørsel** (`rentalRequest`, uten innlogging): sjekker at pakken passer datoen (`optionErrors`) og at faste tider stemmer, at tiden er ledig og ikke stengt, regner pris (`optionPrice`/`rentalPrice`, med `withDiscount` når leietaker oppgir medlemskap), lagrer i `clubs/{clubId}/rentalRequests` (bare baneansvarlig kan lese), varsler baneansvarlige og sender kvittering på e-post. Leietaker må godta vilkårene; versjonen (`termsVersion`) lagres.
+- **Behandling** (`reviewRental`): godkjenning lager vanlige bookinger (`kind: event`, «Utleie: …») med hele lokalet, én per dag (`splitByDay`), så tiden blir opptatt. Feiler én, trekkes de andre tilbake. Leietaker får svar på e-post med pris og vilkår eller kontraktslenke (krever e-post satt opp, se DRIFT.md; ellers sier appen fra).
+- **Personvern:** navn, e-post, valgfri mobil og formål. Slettes 90 dager etter leiedatoen (`RENTAL_KEEP_DAYS`) av den samme ukentlige jobben.
+- Betaling og signering av kontrakt skjer utenfor appen. Betalingsinformasjonen sendes med bekreftelsen.
+
+## Endre én booking i en serie
+
+`moveBooking` endrer tid, bane og banedel for én booking. Den beholder id og `seriesId`, så resten av serien er urørt, og «Frigi resten av serien» virker som før. Lukene byttes i én transaksjon: nye luker må være ledige eller allerede tilhøre bookingen, og gamle som ikke trengs lenger, slettes. Endres datoen, lagres opprinnelig dato i `seriesDay`. Status blir `pending` når klubben krever godkjenning (eller laget er eksternt), ellers som før. Garderober nullstilles når tiden eller banen endres. Konflikter («må flyttes») bruker samme funksjon. Kamper fra fotball.no flyttes ikke her.
+
+I kalenderen kan bookinger dras med mus (`web/src/components/useBookingDrag.ts`, brukt i `DayCalendar` og ukevisningen med tidsakse i `RangeViews`). Midt på flytter, kantene (7 px) endrer start eller slutt, i hele kvarter. I ukevisningen finnes dagen under musa via `data-day` på cellen i samme rad (`data-row`), så økta bare flyttes mellom dager, ikke til en annen bane. Etter bekreftelse lagres endringen med `moveBooking`. Berøring brukes ikke til dra (det ville stjålet rullingen). Der brukes «Endre tid».
+
+Importen av treningstider (`import-setup.mjs --trainings`) regner alle ganger som finnes i en serie som ferdige, også frigitte og flyttede (via `seriesDay`), så en fil som kjøres igjen ikke lager dem på nytt.
+
+## Eksterne lag og banebruk
+
+- `Team.external` merker lag fra andre klubber (`Team.org` = klubbens navn). Kontaktpersonen er vanlig lagleder for lagene sine. `createBooking` lar eksterne lag (når den som booker ikke er admin) bare booke baner med `Field.externalBooking`, og bookingen blir alltid `pending`, uansett `Club.bookingMode`.
+- «Vi brukte ikke tiden»: `cancelBooking` på en booking som har vært, logges som `unused`. Bookingen blir `cancelled` og telles ikke i banebruken. Gjelder det et eksternt lag, varsles baneansvarlige.
+- Min side viser bookinger fra de siste 14 dagene, så laget kan melde fra i etterkant.
+- **Banebruk** (Admin → Banebruk): `Club.usageReport` har baner og perioder (hele dager, maks 12). Siden henter bookingene én gang (ikke live) med `fieldId in […]` + `start`-intervall (eksisterende indeks), og `shared/usage.ts` teller bekreftede bookinger med lag per periode: økter, timer og banetimer (timer × andel av banen). Kamper telles ikke. CSV-nedlasting.
+
+## Innlogging og Min side
+
+Etter innlogging sendes lagledere rett til Min side (`landingPath` i `LoginPage.tsx`) når de ellers ville havnet på forsiden eller klubbens kalender. Baneansvarlige havner i kalenderen som før. Min side viser bookinger, dugnader (med påmeldte) og varsler for alle lederens lag, og `?lag=` viser ett av dem.
+- **Tilgang:** alle kan lese, bare admin kan opprette, endre og slette.
+
+## Favorittbaner
+
+Baneansvarlig kan merke de mest brukte banene som favoritter (`favorite`). Klubber med mange baner, haller og rom får da en ryddig oversikt:
+
+- **Kalenderen** viser bare favorittene som standard. Med «Alle baner» ser man alt. Valget huskes i nettleseren og kan lenkes med `?baner=alle` eller `?baner=favoritter`. Har det valgte laget noe på en annen bane, vises den banen også. Under kalenderen står det hvor mange bookinger som ligger på baner som ikke vises.
+- **Visninger:** Kalenderen kan vise dag, uke (mandag–søndag) eller måned, fordelt på bane eller lag. Banevelgeren gir favoritter, alle baner eller én bane (`?baner=<id>`). I uke etter bane (og etter lag med ett lag valgt) står bookingene etter klokkeslett, med overlappende bookinger side om side (`?visning=dag|uke|maned&etter=bane|lag`). Valget huskes i nettleseren. Uke og måned henter bare det som trengs: ett lag (`teamId` + `start`), favorittbanene (`fieldId in` + `start`) eller alt i perioden (`day`). Det holder lesingene nede for klubber med mange baner. Trykker man på en dag, åpnes dagsvisningen.
+- **Gruppefarger:** Lag og baner kan ha en gruppe (`Team.group`, `Field.group`). Lag kan i tillegg ha en fargegruppe (`Team.colorGroup`, f.eks. «8–9 år» eller «A-lag») som gir farge uten å endre sorteringen; uten fargegruppe brukes gruppen. Hver gruppe får en farge fra en fast palett i `shared/colors.ts` (kontrast minst 4.5:1). Admin kan velge farge per gruppe (`Club.groupColors`). Grupper uten valg får farge automatisk, og banegrupper unngår fargene lagene bruker.
+- **Infoskjermen** viser favorittene, pluss andre baner som har noe den dagen.
+- **Ny booking** viser favorittene som knapper og resten i en nedtrekksliste.
+
+Har klubben ingen favoritter, vises alle baner som før.
 
 ## Slik hindres dobbeltbooking
 
@@ -63,12 +143,21 @@ Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og n�
 5. **Kamp vinner over trening:** Bookinger som står i veien merkes `conflict`, mister lukene sine, og lagleder og admin varsles.
 6. **Fjernede kamper:** Kamper som har forsvunnet fra kalenderen settes til `cancelled`. Dette hoppes over hvis kalenderen var tom, så en feil hos fotball.no ikke sletter sesongen.
 
+## Spillerlister og dommerhonorar
+
+- **Spillere** (`players`): klubben limer inn spillerlisten fra FIKS (Admin → Spillere, kopiert fra Excel). `shared/referee.ts` (`parsePlayerList`) kjenner igjen kolonnene Navn eller Fornavn/Etternavn, Fødselsdato/Fødselsår og Lag, og beholder bare fødselsåret. Spillere som finnes fra før, hoppes over. Det er ingen direkte kobling mot FIKS.
+- Lagleder ser og krysser av på lagets liste (lagsiden). Hva det krysses for, velger klubben i `Club.rosterChecks` (for eksempel depositum for drakt, drakt levert, treningsavgift). Lagleder kan ikke endre navn, bare melde inn ny spiller (`request: 'add'`) eller be om fjerning (`request: 'remove'`). Baneansvarlig kvitterer når det er gjort i FIKS. Reglene håndhever overgangene.
+- **Dommere:** `referees` (navn, kontonummer, valgfri e-post) kan bare leses av admin. Når listen lagres, skrives `internal/referees` med bare id og navn, som alle innloggede i klubben kan lese.
+- **Utbetaling** (`refereePayouts`): lagleder registrerer dommer på en hjemmekamp (eller «annen kamp»), med sats fra `Club.refereeFees`. Dommer utenfor listen får navn og kontonummer på selve registreringen, og lagleder for laget kan se det. Status `new` → `approved` → `paid` (eller `rejected`). Lagleder kan endre og slette bare mens den er ny. Admin skriver ut kvitteringer per dommer, laster ned CSV (navn, kontonummer, beløp, melding) og markerer som utbetalt.
+- Uten satser vises ikke dommerkortet, så klubber som ikke vil bruke det, slipper.
+- **Personvern:** spillerlisten har bare navn og fødselsår (ikke fødselsdato, kontaktinfo eller foresatte). Kontonumre ser bare baneansvarlig, bortsett fra dommere utenfor listen. Baneansvarlig kan slette en hel spillerliste når laget legges ned. Utbetalinger beholdes som regnskapsbilag (bokføringsloven, 5 år) og slettes ikke automatisk.
+
 ## Roller og tilgang
 
 | Hvem | Kan |
 |---|---|
 | Alle | Se banekalender, infoskjerm og kalenderlenker |
-| Lagleder | Booke og frigi for sine egne lag, se egne varsler |
+| Lagleder | Booke og frigi for sine egne lag, se egne varsler, se spillerlisten og registrere dommer for egne lag |
 | Baneansvarlig (admin) | Alt over for alle lag, godkjenne, stenge baner, fordele garderober, endre oppsett og personer |
 
 Nye personer legges inn som invitasjon på e-postadresse. Første gang de logger inn med samme e-postadresse (Google eller e-postlenke, begge verifiserte), gjør funksjonen `acceptInvites` invitasjonen om til medlemskap.

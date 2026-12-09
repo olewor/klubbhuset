@@ -15,7 +15,12 @@ export function ScreenPage() {
   const day = osloDay(now);
   const bookings = useDayBookings(clubId, day) ?? [];
   const closures = useDayClosures(clubId, day);
-  const active = fields.filter((f) => f.data.active);
+  // Med favoritter: vis favorittene, pluss andre baner som har noe i dag. Ellers alle.
+  const all = fields.filter((f) => f.data.active);
+  const hasFav = all.some((f) => f.data.favorite);
+  const active = hasFav
+    ? all.filter((f) => f.data.favorite || bookings.some((b) => b.data.fieldId === f.id && b.data.status === 'confirmed'))
+    : all;
 
   return (
     <div className="screen">

@@ -5,11 +5,23 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 
 **Dette er versjon 1.** Den har:
 
-- **Banekalender:** dagsvisning per bane og banedel (hel, halv og kvart). Den er åpen for alle, uten innlogging.
+- **Banekalender:** dag, uke eller måned, fordelt på baner eller på lag. Dagsvisning etter bane viser hver banedel (hel, halv og kvart) på en tidsakse. Lag- og banegrupper har hver sin farge, som klubben kan endre. Den er åpen for alle, uten innlogging.
+- **Favorittbaner:** de mest brukte banene vises som standard i kalenderen og på infoskjermen. Resten ligger under «Alle baner».
+- **Forklaring på hver side:** en kort tekst øverst forteller hva siden er til. Den kan skjules.
+- **Lagsider:** egen side per lag med faste treningstider, de neste to ukene, hjemmekamper og kalenderlenke. Lagleder legger selv inn tekst, lenker og datoer som dugnader og foreldremøter, offentlig eller bare for innloggede.
+- **Dugnader:** admin gir dugnader til alle lag, en gruppe eller enkeltlag, med oppgaver og antall per lag. Kampdugnader lages fra hjemmekamper med en mal per A-lag (for eksempel herrer og damer). Dugnadene vises på lagsidene, i kalenderen og i lagets kalenderabonnement. Foreldre melder seg på oppgavene uten å logge inn (bare navn), lagleder ser hvem som kommer og krysser av for oppmøte, og admin får oppmøte per lag for året til rapportering.
+- **Utleie:** hvem som helst kan be om å leie klubbhus og møterom, med prispakker (for eksempel hel helg eller per time), medlemsrabatt, ledige tider og leievilkår. Baneansvarlig godkjenner, og tiden bookes i kalenderen.
+- **Eksterne lag:** lag fra andre klubber får egen innlogging. De søker om tid på baner klubben har åpnet for dem, og melder fra om tider de ikke brukte. Søknadene må godkjennes.
+- **Banebruk:** tabell over treninger per lag på utvalgte baner og perioder (for eksempel høst og vinter), med CSV-nedlasting, som grunnlag for å fakturere eksterne lag.
+- **Spillerlister:** spillerne fra FIKS per lag (limes inn fra Excel). Lagleder melder fra om nye spillere og spillere som slutter, og krysser av for det klubben velger, som depositum for drakt, drakt levert og treningsavgift.
+- **Dommerhonorar:** klubben har en dommerliste med kontonummer og satser. Lagleder velger hvem som dømte hjemmekampen, eller legger inn en dommer utenfor listen. Baneansvarlig godkjenner, skriver ut utbetalingskvitteringer, laster ned fil til nettbanken og markerer som utbetalt.
+- **Min side for lagledere:** lagledere kommer rett hit når de logger inn. Har man flere lag, vises alt samlet, med knapper for å se ett lag av gangen.
 - **Booking for lagledere:** enkeltbooking eller ukentlig serie, med sjekk av ledig tid mens man velger. Dobbeltbooking er umulig.
 - **Godkjenning:** klubben velger om bookinger bekreftes med en gang eller må godkjennes av baneansvarlig.
 - **Kamper fra fotball.no:** lagenes kalenderlenker hentes hver natt kl. 03. Hjemmekamper reserverer banen, og bookinger som kolliderer merkes «må flyttes».
-- **Frigi tid:** «Vi bruker ikke banen» gjør tiden ledig for andre lag.
+- **Dra i kalenderen:** med mus kan lagleder og baneansvarlig dra en økt til ny tid, dra i topp- eller bunnkanten for å starte tidligere eller slutte senere, og i ukevisningen dra den til en annen dag. Bare den ene gangen endres.
+- **Endre én gang i en serie:** «Endre tid for denne gangen» flytter én trening (tid, bane eller banedel) uten å røre resten av serien. «Frigi bare denne gangen» frigir én trening, og «Frigi resten av serien» frigir alle senere.
+- **Frigi tid:** «Vi bruker ikke banen» gjør tiden ledig for andre lag. Etterpå kan laget melde «Vi brukte ikke tiden», så den ikke telles i banebruken.
 - **Garderober:** baneansvarlig fordeler garderober per booking.
 - **Stengte baner:** for snø, vedlikehold eller vintersesong. Berørte lag varsles.
 - **Varsler:** i appen, som push-varsel og som e-post ved viktige endringer. Påminnelse kl. 17 dagen før.
@@ -29,7 +41,8 @@ functions/          Cloud Functions (TypeScript)
   src/notify.ts     Varsler (app, push, e-post)
 web/                Webappen (React + Vite), installerbar som app (PWA)
   preview/          Testdata og etterligning av Firebase for `npm run demo`
-scripts/            Opprette klubb, testdata til emulatoren
+scripts/            Opprette klubb, importere baner og lag, testdata til emulatoren
+  oppsett/          Oppsettfiler (HBK) og CSV-maler for nye klubber
 firestore.rules     Sikkerhetsregler
 docs/               ARKITEKTUR.md og DRIFT.md
 ```
@@ -56,10 +69,18 @@ Vil du bare se hvordan appen ser ut, uten Firebase og emulatorer:
 npm run demo --prefix web                  # http://localhost:5174/c/hbk, testdata i minnet
 ```
 
+Statisk demo til å vise frem eller sende videre (kan legges på hvilken som helst statisk vert):
+
+```bash
+cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-demo/
+```
+
+I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder eller ikke innlogget.
+
 Tester og typesjekk:
 
 ```bash
-npm test          # enhetstester for tid, luker, iCal og kampsynk
+npm test          # enhetstester for tid, luker, iCal, kampsynk og import
 npm run typecheck
 ```
 
@@ -72,6 +93,7 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 3. Fyll inn GitHub-miljøene `test` og `prod` med variabler og hemmeligheter.
 4. Push til `main` publiserer til test. Produksjon publiseres manuelt eller med en tag `v*`.
 5. Opprett klubben: `node scripts/create-club.mjs --project <prod> --id hbk --name "Hønefoss BK" --admin <e-post>`.
+6. Legg inn baner og lag fra fil: `node scripts/import-setup.mjs --project <prod> --club hbk --file scripts/oppsett/hbk.json --apply`. Treningstider for sesongen legges inn med `--trainings`. Se `scripts/oppsett/LESMEG.md`.
 
 ## Lisens
 

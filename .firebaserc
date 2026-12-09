@@ -1,7 +1,7 @@
 {
   "projects": {
-    "default": "klubbhuset-test",
-    "test": "klubbhuset-test",
+    "default": "klubbhuset-bbafe",
+    "test": "klubbhuset-bbafe",
     "prod": "klubbhuset-prod"
   }
 }

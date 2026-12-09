@@ -4,6 +4,8 @@ import { REGION } from './core';
 
 setGlobalOptions({ region: REGION, maxInstances: 10 });
 
-export { createBooking, cancelBooking, reviewBooking, updateBookingInfo } from './bookings';
+export { createBooking, cancelBooking, reviewBooking, updateBookingInfo, moveBooking } from './bookings';
 export { syncMatchesNightly, syncMatchesNow } from './matches';
 export { acceptInvites, onMemberWrite, onClosureCreated, ical, remindTomorrow } from './misc';
+export { dugnadSignup, dugnadCancel, onDugnadDeleted, cleanupDugnadSignups } from './dugnads';
+export { rentalRequest, reviewRental } from './rental';

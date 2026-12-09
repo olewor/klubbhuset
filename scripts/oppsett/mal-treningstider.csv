@@ -1,0 +1,4 @@
+Dag;Bane;Del;Fra;Til;Lag;Tittel;Fra dato;Til dato;Merknad
+Tirsdag;Kunstgress 1;halv a;17:30;19:00;G14;;2026-10-19;2027-03-24;
+Torsdag;Kunstgress 1;hel;17:30;19:00;G14;;;;Perioden hentes fra --from og --to
+Lørdag;Kunstgress 1;;10:00;12:00;;Cup for 7er;2027-02-06;2027-02-06;Enkeltdag: samme fra- og til-dato

@@ -1,0 +1,815 @@
+{
+  "groupColors": {
+    "teams": {
+      "6–7 år": "rod",
+      "8–9 år": "oransje",
+      "10–11 år": "gul",
+      "12–13 år": "lysbla",
+      "14 år": "lilla",
+      "Utvikling": "lysgronn",
+      "A-lag": "morkgronn",
+      "Bredde 15+": "rosa",
+      "Eksterne": "gra",
+      "Ekstratiltak": "morkgra",
+      "Skole og andre tilbud": "morkbla"
+    }
+  },
+  "fields": [
+    {
+      "id": "aka-arena",
+      "name": "Aka Arena",
+      "group": "Kunstgress",
+      "parts": 4,
+      "matchNames": [
+        "Aka Arena",
+        "AKA Arena"
+      ],
+      "favorite": true
+    },
+    {
+      "id": "hbk-banen",
+      "name": "HBK-banen",
+      "group": "Kunstgress",
+      "parts": 4,
+      "matchNames": [
+        "HBK Banen",
+        "HBK-banen"
+      ],
+      "favorite": true,
+      "externalBooking": true
+    },
+    {
+      "id": "sb1-7er",
+      "name": "Sparebank1-banen",
+      "group": "Kunstgress",
+      "parts": 2,
+      "matchNames": [
+        "Sparebank 1 7er",
+        "Sparebank1-banen",
+        "Sparebank 1-banen"
+      ],
+      "favorite": true
+    },
+    {
+      "id": "schionghallen",
+      "name": "Kunstgresshallen",
+      "group": "Kunstgress",
+      "parts": 1,
+      "matchNames": [
+        "Schionghallen",
+        "Kunstgresshallen"
+      ],
+      "favorite": true,
+      "externalBooking": true
+    },
+    {
+      "id": "stadion",
+      "name": "Hønefoss Gress 1 - stadion",
+      "group": "Gress",
+      "parts": 2,
+      "matchNames": [
+        "Hønefoss Gress 1",
+        "Hønefoss stadion"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "hov-7er",
+      "name": "Kunstgress - Hov 7er (disponibel kl. 17.00-20.00 man-tor)",
+      "group": "Kunstgress",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "gress-3a",
+      "name": "Gress 3A",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 3A"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "gress-3b",
+      "name": "Gress 3B",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 3B"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "gress-5c",
+      "name": "Gress 5C",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 5C"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "gress-5d",
+      "name": "Gress 5D",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 5D"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "gress-7b",
+      "name": "Gress 7B",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 7B"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "gress-7c",
+      "name": "Gress 7C",
+      "group": "Gress",
+      "parts": 1,
+      "matchNames": [
+        "Gress 7C"
+      ],
+      "favorite": false
+    },
+    {
+      "id": "benterudhallen",
+      "name": "Idrettshall - Benterudhallen",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "hovhallen",
+      "name": "Idrettshall - Hovhallen",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "ringerikshallen",
+      "name": "Idrettshall - Ringerikshallen",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "ulleralhallen",
+      "name": "Idrettshall - Ullerålhallen",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "veienmarka",
+      "name": "Idrettshall Veienmarka U-Skole",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "veien-skole",
+      "name": "Idrettshall - Veien skole",
+      "group": "Idrettshall",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "klubbhuset-2-etg",
+      "name": "Klubbhuset 2. etg",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false,
+      "rental": {
+        "enabled": true,
+        "capacity": 44,
+        "priceNote": "Festsal med kjøkken, entré og to toaletter i 2. etasje, bord, stoler, dekketøy og glass.",
+        "options": [
+          {
+            "id": "helg",
+            "label": "Hel helg",
+            "amount": 4500,
+            "weekdays": [
+              4
+            ],
+            "from": "16:00",
+            "to": "18:00",
+            "days": 3
+          },
+          {
+            "id": "halvhelg",
+            "label": "Halv helg",
+            "amount": 3500,
+            "weekdays": [
+              4,
+              5
+            ],
+            "days": 2
+          },
+          {
+            "id": "lordag-sondag",
+            "label": "Lørdag eller søndag",
+            "amount": 2500,
+            "weekdays": [
+              5,
+              6
+            ]
+          },
+          {
+            "id": "helgekveld",
+            "label": "Helgekveld",
+            "amount": 2000,
+            "weekdays": [
+              4,
+              5
+            ],
+            "from": "17:00",
+            "to": "24:00",
+            "maxDaysAhead": 21
+          },
+          {
+            "id": "ukedag-time",
+            "label": "Ukedag",
+            "amount": 250,
+            "perHour": true,
+            "minAmount": 500,
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "id": "ukedag-heldag",
+            "label": "Ukedag, heldagsleie",
+            "amount": 1500,
+            "weekdays": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "aka-losjen",
+      "name": "Aka losjen",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "aka-3-etg",
+      "name": "Aka Arena 3. etg",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false,
+      "rental": {
+        "enabled": true
+      }
+    },
+    {
+      "id": "aka-2-etg",
+      "name": "Aka Arena 2. etg",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false,
+      "rental": {
+        "enabled": true
+      }
+    },
+    {
+      "id": "kiosk",
+      "name": "Kiosk",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "garderobe-2",
+      "name": "Garderobe 2 kommunal",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    },
+    {
+      "id": "garderobe-3",
+      "name": "Garderobe 3 kommunal",
+      "group": "Møterom og garderober",
+      "parts": 1,
+      "matchNames": [],
+      "favorite": false
+    }
+  ],
+  "teams": [
+    {
+      "id": "mix2020",
+      "name": "Mix2020 HBK",
+      "group": "Barn",
+      "colorGroup": "6–7 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "j2019",
+      "name": "J2019 HBK",
+      "group": "Barn",
+      "colorGroup": "6–7 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "g2018",
+      "name": "G2018 HBK",
+      "group": "Barn",
+      "colorGroup": "8–9 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "g2017",
+      "name": "G2017 HBK",
+      "group": "Barn",
+      "colorGroup": "8–9 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "g2016",
+      "name": "G2016 HBK",
+      "group": "Barn",
+      "colorGroup": "10–11 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "j2016-2017",
+      "name": "J2016/2017 HBK",
+      "group": "Barn",
+      "colorGroup": "10–11 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "g2015",
+      "name": "G2015 HBK",
+      "group": "Barn",
+      "colorGroup": "10–11 år",
+      "matchBlockMinutes": 75,
+      "warmupMinutes": 15,
+      "matchParts": [
+        0
+      ]
+    },
+    {
+      "id": "g2014",
+      "name": "G2014 HBK",
+      "group": "Ungdom",
+      "colorGroup": "12–13 år",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g2013",
+      "name": "G2013 HBK",
+      "group": "Ungdom",
+      "colorGroup": "12–13 år",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "g2012",
+      "name": "G2012 HBK",
+      "group": "Ungdom",
+      "colorGroup": "14 år",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j13",
+      "name": "J13 HBK",
+      "group": "Ungdom",
+      "colorGroup": "14 år",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u13-14",
+      "name": "U13/14 HBK",
+      "group": "Ungdom",
+      "colorGroup": "Utvikling",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u15",
+      "name": "U15 HBK",
+      "group": "Ungdom",
+      "colorGroup": "Utvikling",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u16",
+      "name": "U16 HBK",
+      "group": "Ungdom",
+      "colorGroup": "Utvikling",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "j15",
+      "name": "J15 HBK",
+      "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hbk-ilh-j15-17",
+      "name": "HBK/ILH J15-17",
+      "group": "Ungdom",
+      "colorGroup": "Bredde 15+",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ksb",
+      "name": "KSB HBK",
+      "group": "Senior",
+      "colorGroup": "Utvikling",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "u21",
+      "name": "U21 HBK",
+      "group": "Senior",
+      "colorGroup": "Utvikling",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ksa",
+      "name": "KSA HBK",
+      "group": "Senior",
+      "colorGroup": "A-lag",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hsa",
+      "name": "HSA HBK",
+      "group": "Senior",
+      "colorGroup": "A-lag",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffu",
+      "name": "FFU HBK",
+      "group": "Skole og andre tilbud",
+      "colorGroup": "Skole og andre tilbud",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "lokkeball",
+      "name": "Løkkeball",
+      "group": "Skole og andre tilbud",
+      "colorGroup": "Skole og andre tilbud",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ffo",
+      "name": "FFO",
+      "group": "Skole og andre tilbud",
+      "colorGroup": "Skole og andre tilbud",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "wang-toppidrett",
+      "name": "Wang toppidrett",
+      "group": "Skole og andre tilbud",
+      "colorGroup": "Skole og andre tilbud",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "ringerike-vgs",
+      "name": "Ringerike VGS",
+      "group": "Skole og andre tilbud",
+      "colorGroup": "Skole og andre tilbud",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "nff-buskerud",
+      "name": "NFF Buskerud",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "team-ringerike",
+      "name": "Team Ringerike",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hbk-xtra-2015",
+      "name": "HBK Xtra 2015",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hbk-xtra-2016",
+      "name": "HBK Xtra 2016",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-g2013",
+      "name": "Sone G2013",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-g2014",
+      "name": "Sone G2014",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-g2015",
+      "name": "Sone G2015",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-j2013",
+      "name": "Sone J2013",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-j2014",
+      "name": "Sone J2014",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "sone-j2015",
+      "name": "Sone J2015",
+      "group": "Ekstratiltak",
+      "colorGroup": "Ekstratiltak",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": []
+    },
+    {
+      "id": "hif-j12",
+      "name": "HIF J12",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
+    },
+    {
+      "id": "hif-j13-14",
+      "name": "HIF J13-14",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
+    },
+    {
+      "id": "hif-g16",
+      "name": "HIF G16",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "HIF"
+    },
+    {
+      "id": "hsk-g2014",
+      "name": "HSK G2014",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "HSK"
+    },
+    {
+      "id": "hsk-g15-16",
+      "name": "HSK G15/16",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "HSK"
+    },
+    {
+      "id": "ilh-g13",
+      "name": "ILH G13",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
+    },
+    {
+      "id": "ilh-j15",
+      "name": "ILH J15",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
+    },
+    {
+      "id": "ilh-g19",
+      "name": "ILH G19",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
+    },
+    {
+      "id": "ilh-hsa",
+      "name": "ILH HSA",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "ILH"
+    },
+    {
+      "id": "ift-g19",
+      "name": "IFT G19",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "IFT"
+    },
+    {
+      "id": "ift-g14",
+      "name": "IFT G14",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "IFT"
+    },
+    {
+      "id": "nuil-g2013-2014",
+      "name": "NUIL G2013/2014",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "NUIL"
+    },
+    {
+      "id": "nuil-g19",
+      "name": "NUIL G19",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "NUIL"
+    },
+    {
+      "id": "ift-hif-ksa-hsa",
+      "name": "IFT/HIF KSA/HSA",
+      "group": "Eksterne",
+      "colorGroup": "Eksterne",
+      "matchBlockMinutes": 120,
+      "warmupMinutes": 30,
+      "matchParts": [],
+      "external": true,
+      "org": "IFT/HIF"
+    }
+  ]
+}

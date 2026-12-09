@@ -60,7 +60,7 @@ export function BookingPanel({ id, booking, onClose }: { id: string; booking: Bo
         <dd>{STATUS[booking.status]}</dd>
         {booking.lockerRooms?.length > 0 && (<><dt>Garderobe</dt><dd>{booking.lockerRooms.join(', ')}</dd></>)}
         {booking.note && (<><dt>Merknad</dt><dd>{booking.note}</dd></>)}
-        {booking.seriesId && (<><dt>Gjentas</dt><dd>Hver uke</dd></>)}
+        {booking.seriesId && (<><dt>Gjentas</dt><dd>Hver uke{booking.seriesDay ? ` (denne gangen flyttet fra ${formatDayLong(booking.seriesDay)})` : ''}</dd></>)}
       </dl>
       {booking.status === 'conflict' && booking.conflictReason && <div className="alert warn">{booking.conflictReason}</div>}
 
@@ -102,16 +102,23 @@ export function BookingPanel({ id, booking, onClose }: { id: string; booking: Bo
 
       {canManage && active && !(isAdmin && booking.status === 'pending' && !(booking.teamId && member?.teamIds.includes(booking.teamId))) && (!isMatch || booking.status === 'conflict' || isAdmin) && (
         <div className="row">
-          {booking.status === 'conflict' && (
-            <Link className="btn primary small" to={`/c/${clubId}/book?team=${booking.teamId ?? ''}&day=${booking.day}&from=${osloTime(booking.start)}&to=${osloTime(booking.end) === '00:00' ? '24:00' : osloTime(booking.end)}&replace=${id}`}>
-              Finn ny tid
-            </Link>
-          )}
+          {(() => {
+            const to = osloTime(booking.end) === '00:00' ? '24:00' : osloTime(booking.end);
+            // Kamper fra fotball.no flyttes ikke (synken ville skrevet over). Lagleder finner ny tid til en egen booking.
+            const key = isMatch && !isAdmin ? 'replace' : 'flytt';
+            const href = `/c/${clubId}/book?${key}=${id}${booking.teamId ? `&team=${booking.teamId}` : ''}&day=${booking.day}&from=${osloTime(booking.start)}&to=${to}&field=${booking.fieldId}&parts=${booking.parts.join(',')}`;
+            if (booking.end <= Date.now() || (isMatch && booking.status !== 'conflict')) return null;
+            return booking.status === 'conflict'
+              ? <Link className="btn primary small" to={href}>Finn ny tid</Link>
+              : <Link className="btn small" to={href}>{booking.seriesId ? 'Endre tid for denne gangen' : 'Endre tid'}</Link>;
+          })()}
           <button className="small danger" disabled={busy} onClick={() => {
-            if (!confirm('Frigi denne tiden? Andre lag kan da booke den.')) return;
-            run(() => api.cancelBooking({ clubId, bookingId: id }), 'Tiden er frigitt');
+            const past = booking.end <= Date.now();
+            const one = booking.seriesId ? ' Resten av serien beholdes.' : '';
+            if (!confirm(past ? 'Melde fra om at laget ikke brukte denne tiden? Den telles da ikke med i banebruken.' : `Frigi denne tiden? Andre lag kan da booke den.${one}`)) return;
+            run(() => api.cancelBooking({ clubId, bookingId: id }), past ? 'Takk, tiden er registrert som ikke brukt' : 'Tiden er frigitt');
           }}>
-            {booking.status === 'conflict' ? 'Fjern' : booking.status === 'pending' ? 'Trekk forespørsel' : 'Vi bruker ikke banen'}
+            {booking.status === 'conflict' ? 'Fjern' : booking.status === 'pending' ? 'Trekk forespørsel' : booking.end <= Date.now() ? 'Vi brukte ikke tiden' : booking.seriesId ? 'Frigi bare denne gangen' : 'Vi bruker ikke banen'}
           </button>
           {booking.seriesId && booking.status !== 'conflict' && (
             <button className="small danger" disabled={busy} onClick={() => {

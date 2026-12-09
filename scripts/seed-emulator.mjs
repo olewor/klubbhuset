@@ -3,6 +3,7 @@
 //   npm run build --prefix functions
 //   FIRESTORE_EMULATOR_HOST=localhost:8080 node scripts/seed-emulator.mjs deg@eksempel.no
 import { createRequire } from 'node:module';
+import { hbkFields, hbkTeams, hbkGroupColors } from '../web/preview/hbk-data.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -20,30 +21,24 @@ const c = 'hbk';
 
 await db.doc(`clubs/${c}`).set({
   name: 'Hønefoss BK', shortName: 'HBK', primaryColor: '#2B6E1F', logoUrl: '', bookingMode: 'direct',
-  lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true, createdAt: Date.now(),
+  lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 15, dayEndHour: 22, reminders: true, groupColors: hbkGroupColors, createdAt: Date.now(),
 });
-const fields = {
-  kg1: { name: 'Kunstgress 1', parts: 4, order: 1, matchNames: ['AKA Arena', 'Kunstgress 1'], active: true },
-  kg2: { name: 'Kunstgress 2', parts: 4, order: 2, matchNames: ['Kunstgress 2'], active: true },
-  gress: { name: 'Gressbane', parts: 2, order: 3, matchNames: ['Gressbane'], active: true },
-};
-for (const [id, f] of Object.entries(fields)) await db.doc(`clubs/${c}/fields/${id}`).set(f);
-const teams = ['G10', 'J10', 'G13', 'J13', 'G14', 'J15', 'G16', 'G17', 'A-lag'];
-for (const [i, name] of teams.entries()) {
-  await db.doc(`clubs/${c}/teams/${name.toLowerCase()}`).set({ name, icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order: i + 1 });
-}
-await db.doc(`clubs/${c}/invites/${adminEmail}`).set({ email: adminEmail, role: 'admin', teamIds: ['g14'], name: 'Test Admin', createdAt: Date.now(), createdBy: 'seed' });
+for (const f of hbkFields) await db.doc(`clubs/${c}/fields/${f.id}`).set(f.data);
+for (const t of hbkTeams) await db.doc(`clubs/${c}/teams/${t.id}`).set(t.data);
+await db.doc(`clubs/${c}/invites/${adminEmail}`).set({ email: adminEmail, role: 'admin', teamIds: ['g2012'], name: 'Test Admin', createdAt: Date.now(), createdBy: 'seed' });
 
 const today = osloDay(Date.now());
 const day = addDays(today, 1);
 const plan = [
-  ['kg1', [0, 2], 'g10', 'G10', '16:00', '17:30', 'training'],
-  ['kg1', [1, 3], 'j10', 'J10', '16:00', '17:30', 'training'],
-  ['kg1', [0, 1, 2, 3], 'g14', 'G14', '17:30', '19:00', 'training'],
-  ['kg1', [0, 1, 2, 3], 'a-lag', 'A-lag', '19:00', '21:00', 'training'],
-  ['kg2', [0, 2], 'j13', 'J13', '17:00', '18:30', 'training'],
-  ['kg2', [1, 3], 'g13', 'G13', '17:00', '18:30', 'training'],
-  ['kg2', [0, 1, 2, 3], 'g16', 'G16 – Jevnaker', '18:30', '20:30', 'match'],
+  ['aka-arena', [0, 2], 'g2016', 'G2016 HBK', '16:00', '17:30', 'training'],
+  ['aka-arena', [1, 3], 'g2015', 'G2015 HBK', '16:00', '17:30', 'training'],
+  ['aka-arena', [0, 1, 2, 3], 'g2012', 'G2012 HBK', '17:30', '19:00', 'training'],
+  ['aka-arena', [0, 1, 2, 3], 'hsa', 'HSA HBK', '19:00', '21:00', 'training'],
+  ['hbk-banen', [0, 2], 'j13', 'J13 HBK', '17:00', '18:30', 'training'],
+  ['hbk-banen', [1, 3], 'g2013', 'G2013 HBK', '17:00', '18:30', 'training'],
+  ['hbk-banen', [0, 1, 2, 3], 'u16', 'U16 HBK – Jevnaker', '18:30', '20:30', 'match'],
+  ['schionghallen', [0], 'g2018', 'G2018 HBK', '17:00', '18:00', 'training'],
+  ['benterudhallen', [0], 'j2019', 'J2019 HBK', '17:00', '18:00', 'training'],
 ];
 for (const [fieldId, parts, teamId, title, from, to, kind] of plan) {
   const start = atLocal(day, from);
@@ -59,7 +54,7 @@ for (const [fieldId, parts, teamId, title, from, to, kind] of plan) {
   await batch.commit();
 }
 await db.collection(`clubs/${c}/closures`).add({
-  fieldId: 'gress', parts: [], start: atLocal(today, '00:00'), end: atLocal(addDays(today, 120), '00:00'), reason: 'Vintersesong', createdBy: 'seed', createdAt: Date.now(),
+  fieldId: 'stadion', parts: [], start: atLocal(today, '00:00'), end: atLocal(addDays(today, 120), '00:00'), reason: 'Vintersesong', createdBy: 'seed', createdAt: Date.now(),
 });
 console.log(`Testklubb klar: http://localhost:5173/c/${c}?dag=${day}`);
 console.log(`Logg inn som ${adminEmail} i emulatoren for å bli baneansvarlig.`);

@@ -3,6 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
 import { useAuth } from './auth';
 import type { Club, Field, Member, Team } from '@shared/model';
+import { assignGroupColors, colorKey, groupsInOrder, type GroupColor } from '@shared/colors';
 
 export interface WithId<T> {
   id: string;
@@ -22,6 +23,17 @@ interface ClubState {
   myTeams: WithId<Team>[];
   fieldById: Map<string, Field>;
   teamById: Map<string, Team>;
+  /** Farge per fargegruppe for lag (eller gruppe når laget ikke har fargegruppe), og per banegruppe */
+  teamGroupColors: Map<string, GroupColor>;
+  fieldGroupColors: Map<string, GroupColor>;
+  /** Fargen til lagets gruppe, eller undefined når laget ikke har gruppe */
+  teamColor: (teamId: string | null | undefined) => GroupColor | undefined;
+  fieldColor: (fieldId: string | null | undefined) => GroupColor | undefined;
+}
+
+/** CSS-variabler for en gruppefarge, til bruk i style={...}. */
+export function colorVars(c: GroupColor | undefined): React.CSSProperties | undefined {
+  return c ? ({ '--g-bg': c.bg, '--g-ink': c.ink, '--g-line': c.line } as React.CSSProperties) : undefined;
 }
 
 const Ctx = createContext<ClubState | null>(null);
@@ -71,14 +83,22 @@ export function ClubProvider({ clubId, children }: { clubId: string; children: R
   const value = useMemo<ClubState>(() => {
     const isAdmin = member?.role === 'admin';
     const activeTeams = teams.filter((t) => t.data.active);
+    const fieldById = new Map(fields.map((f) => [f.id, f.data]));
+    const teamById = new Map(teams.map((t) => [t.id, t.data]));
+    const teamGroupColors = assignGroupColors(groupsInOrder(teams.map((t) => t.data)), club?.groupColors?.teams);
+    const fieldGroupColors = assignGroupColors(groupsInOrder(fields.map((f) => f.data)), club?.groupColors?.fields, teamGroupColors.values());
     return {
       clubId, club, fields, teams, member,
       loading: !loaded.club || !loaded.fields || !loaded.teams || !memberLoaded || authLoading,
       notFound,
       isAdmin,
       myTeams: isAdmin ? activeTeams : activeTeams.filter((t) => member?.teamIds.includes(t.id)),
-      fieldById: new Map(fields.map((f) => [f.id, f.data])),
-      teamById: new Map(teams.map((t) => [t.id, t.data])),
+      fieldById,
+      teamById,
+      teamGroupColors,
+      fieldGroupColors,
+      teamColor: (id) => { const t = id ? teamById.get(id) : undefined; const k = t ? colorKey(t) : ''; return k ? teamGroupColors.get(k) : undefined; },
+      fieldColor: (id) => { const g = id ? fieldById.get(id)?.group?.trim() : undefined; return g ? fieldGroupColors.get(g) : undefined; },
     };
   }, [clubId, club, fields, teams, member, loaded, notFound, memberLoaded, authLoading]);
 
