@@ -40,6 +40,8 @@ Gjør dette for hvert prosjekt: Google Cloud → IAM → Service accounts → op
 - Service Account User
 - Cloud Scheduler Admin
 - Artifact Registry Administrator
+- Service Usage Admin (slår på Google-tjenestene funksjonene trenger)
+- Project IAM Admin (gir Googles egne tjenestekontoer rollene funksjonene trenger ved første publisering; kan fjernes når første publisering har gått bra)
 
 Lag en JSON-nøkkel. Legg den i GitHub som hemmeligheten `FIREBASE_SERVICE_ACCOUNT` i riktig miljø (se under). Slett den lokale filen etterpå.
 
@@ -72,9 +74,12 @@ node scripts/create-club.mjs --project klubbhuset-prod --id hbk --name "Hønefos
 
 ### 6. Legg inn baner og lag
 
-Med importskriptet slipper baneansvarlig å taste inn alle baner og lag for hånd. Fyll inn malene i `scripts/oppsett/` (CSV fra et regneark) eller lag en JSON-fil som `scripts/oppsett/hbk.json`. Se `scripts/oppsett/LESMEG.md` for kolonnene.
+Med importskriptet slipper baneansvarlig å taste inn alle baner og lag for hånd. Fyll inn malene i `scripts/oppsett/` (CSV fra et regneark) eller lag en JSON-fil som `scripts/oppsett/hbk.json`. Se `scripts/oppsett/LESMEG.md` for kolonnene. Skriptene kan kjøres fra Cloud Shell i Google Cloud (ikonet `>_`), som allerede er logget inn på prosjektet.
 
 ```bash
+# Første gang: hent koden og bygg den delte koden skriptene bruker
+git clone https://github.com/olewor/klubbhuset.git && cd klubbhuset
+npm ci --prefix functions && npm run build --prefix functions
 # Se hva som vil skje. Ingenting lagres.
 node scripts/import-setup.mjs --project klubbhuset-prod --club hbk --file scripts/oppsett/hbk.json
 # Lagre

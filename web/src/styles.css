@@ -430,3 +430,6 @@ table.roster input[type='checkbox'] { width: 20px; height: 20px; }
 .receipt h1 { font-size: 22px; margin: 0 0 8px; }
 .receipt table { margin: 16px 0; }
 .receipt .sign { margin-top: 32px; }
+.list > li.week-head { border-bottom: 0; padding: 14px 0 2px; min-height: 0; }
+.list > li.week-head:first-child { padding-top: 4px; }
+.list > li.week-head span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
