@@ -462,3 +462,9 @@ fieldset.card:disabled { opacity: 1; }
 .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 12px; }
 .check-grid label.check { min-height: 36px; font-size: 14px; }
 @media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
+
+/* Mobil: ingenting skal gjøre siden bredere enn skjermen. Da blir menyen nederst liggende utenfor
+   skjermen på iPhone (den vises først når man scroller helt ned). */
+label.row { max-width: 100%; min-width: 0; flex-wrap: nowrap; }
+label.row > select { min-width: 0; max-width: 100%; flex: 0 1 auto; text-overflow: ellipsis; }
+html, body { overflow-x: clip; }

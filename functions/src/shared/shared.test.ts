@@ -487,3 +487,30 @@ describe('bookingsperre', () => {
     expect(isLockedDay(null, '2027-02-01')).toBe(false);
   });
 });
+
+import { parsePeople, matchTeams } from './people';
+
+describe('import av personer', () => {
+  const teams = [{ id: 'g14', name: 'G14 HBK' }, { id: 'u13-14', name: 'U13/14 HBK' }, { id: 'j15', name: 'J15 HBK' }];
+  it('kjenner igjen lag med og uten kortnavn, og flere lag', () => {
+    expect(matchTeams('G14', teams, 'HBK').ids).toEqual(['g14']);
+    expect(matchTeams('U13/14', teams, 'HBK').ids).toEqual(['u13-14']);
+    expect(matchTeams('G14, J15 HBK', teams, 'HBK').ids).toEqual(['g14', 'j15']);
+    expect(matchTeams('G99', teams, 'HBK').unknown).toEqual(['G99']);
+  });
+  it('leser overskrifter og slår sammen samme e-post', () => {
+    const r = parsePeople('Lag\tTrener\tTelefon\tE-post\nG14\tOla Nordmann\t99999999\tOla@Example.no\nJ15\tOla Nordmann\t99999999\tola@example.no\nG99\tKari\t\tkari@example.no\nJ15\tUten\t\tikke-epost', teams, 'HBK');
+    expect(r.rows).toHaveLength(2);
+    expect(r.rows[0]).toMatchObject({ email: 'ola@example.no', name: 'Ola Nordmann', role: 'leader', teamIds: ['g14', 'j15'] });
+    expect(r.rows[1].unknownTeams).toEqual(['G99']);
+    expect(r.errors).toHaveLength(1);
+  });
+  it('gjetter kolonner uten overskrift', () => {
+    const r = parsePeople('Kari Hansen;kari@example.no;U13/14\n', teams, 'HBK');
+    expect(r.rows[0]).toMatchObject({ name: 'Kari Hansen', email: 'kari@example.no', teamIds: ['u13-14'] });
+  });
+  it('rolle baneansvarlig blir admin', () => {
+    const r = parsePeople('Navn,E-post,Rolle\nIna,ina@example.no,Baneansvarlig', teams);
+    expect(r.rows[0].role).toBe('admin');
+  });
+});
