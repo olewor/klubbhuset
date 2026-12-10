@@ -59,6 +59,16 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_APP_NAME` | For eksempel `Klubbhuset` |
 | Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Klubbhuset <varsel@klubbhuset.io>` og `https://klubbhuset.io` |
 
+### E-post med Resend
+
+1. Lag konto på resend.com, og legg til domenet (Domains → Add domain), f.eks. `honefossbk.no`.
+2. Resend viser noen DNS-oppføringer (SPF/DKIM, TXT og MX). Den som styrer DNS for domenet, legger dem inn. Trykk «Verify» når de er lagt inn.
+3. Lag en API-nøkkel (API Keys → Create, «Sending access»), og legg den inn som secret `RESEND_API_KEY` i GitHub-miljøet.
+4. Sett variabelen `MAIL_FROM`, f.eks. `HBK Klubbhuset <klubbhuset@honefossbk.no>` (må være på det verifiserte domenet), og `APP_URL` til adressen til appen.
+5. Publiser på nytt (Actions → Deploy → Run workflow), så blir nøklene med.
+
+E-post går bare til personer som har logget inn minst én gang (adressen hentes fra innloggingen).
+
 ### 4. Første publisering
 
 Push til `main`. Workflowen **Publiser** bygger og publiserer til testmiljøet. Første gang tar det 5–10 minutter, fordi Google aktiverer API-er og bygger indekser.
