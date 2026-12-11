@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klubbhuset på ett minutt</title>
+<meta name="claude:search" content="En animert forklaring av Klubbhuset, banebooking for idrettslag, som spiller av seg selv i korte scener. Den viser kalenderen, hvordan lagledere booker på mobil, kamper som legges inn automatisk, fordeling av treningstider, varsler og resten av klubbhverdagen. Grønn bane, store overskrifter og knapper for pause og scenevalg, som en kort produktvideo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f1,#101310);--ink:light-dark(#121412,#eef1ec);--ink2:light-dark(#4b5249,#b3bbb0);--line:light-dark(#dfe3da,#2c332b);
+  --turf:#1f5a17;--turf2:#2b6e1f;--chalk:#f6f8f2;--accent:#ff7a45;--night:#121412;
+  --barn:#d8ebd0;--barnk:#3d8b2f;--ung:#d4e3f5;--ungk:#2f6db3;--voks:#f8dfc8;--voksk:#d9772b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Barlow Condensed',Inter,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+header h1{font-size:clamp(30px,4vw,44px)}
+header p{margin:6px 0 0;color:var(--ink2);max-width:66ch}
+
+/* Scene: 1280×720, skaleres til bredden */
+.frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:var(--chalk);box-shadow:0 18px 50px rgba(18,20,18,.18)}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;color:#121412;background:var(--chalk);font-size:22px}
+.scene{position:absolute;inset:0;display:none}
+.scene.on{display:block}
+.paused .a,.paused .a *{animation-play-state:paused!important}
+
+/* Animasjonshjelpere: --d = inn, --o = ut */
+.a{opacity:0;animation:inn .6s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
+.a.o{animation:inn .6s cubic-bezier(.2,.8,.2,1) var(--d,0s) both,ut .4s ease var(--o,99s) forwards}
+.up{--y:24px}.pop{--s:.85}.left{--x:-40px}.right{--x:40px}
+@keyframes inn{from{opacity:0;transform:translate(var(--x,0),var(--y,0)) scale(var(--s,1))}to{opacity:1;transform:none}}
+@keyframes ut{to{opacity:0;transform:scale(.96)}}
+
+/* Felles oppsett: tekst til venstre, bilde til høyre */
+.cap{position:absolute;left:0;top:0;bottom:0;width:440px;background:var(--turf);color:var(--chalk);padding:64px 48px;display:flex;flex-direction:column;justify-content:center;gap:18px;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 60px,transparent 60px 120px)}
+.cap .n{font:700 24px/1 'Barlow Condensed',sans-serif;color:var(--accent)}
+.cap h2{font-size:56px;font-weight:800}
+.cap p{margin:0;font-size:22px;line-height:1.45;color:#d8e8d1}
+.pic{position:absolute;left:440px;right:0;top:0;bottom:0;display:grid;place-items:center;padding:40px}
+
+/* Intro og avslutning */
+.full{position:absolute;inset:0;background:var(--turf);color:var(--chalk);display:grid;place-items:center;text-align:center;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 80px,transparent 80px 160px)}
+.full h2{font-size:120px;font-weight:800;letter-spacing:.5px}
+.full p{font-size:30px;color:#d8e8d1;margin:14px 0 0}
+.full .small{font-size:22px;margin-top:28px;color:#b9d3ae}
+.mark{width:120px;height:120px;margin:0 auto 22px}
+.cta{display:inline-block;margin-top:34px;background:var(--accent);color:#1b0d06;font:700 30px/1 Inter,sans-serif;padding:22px 34px;border-radius:14px}
+
+/* Kalender */
+.cal{width:760px;background:#fff;border:1px solid #dfe3da;border-radius:16px;overflow:hidden;box-shadow:0 14px 40px rgba(18,20,18,.12)}
+.cal .hd{display:grid;grid-template-columns:70px repeat(5,1fr);background:#f4f5f1;border-bottom:1px solid #dfe3da;font:600 18px/1 Inter,sans-serif}
+.cal .hd div{padding:14px 10px}
+.cal .bd{position:relative;display:grid;grid-template-columns:70px repeat(5,1fr);height:430px}
+.cal .t{font-size:15px;color:#4b5249;position:relative}
+.cal .t span{position:absolute;right:10px;transform:translateY(-50%)}
+.cal .col{border-left:1px solid #eceee8;position:relative;background:repeating-linear-gradient(180deg,transparent 0 85px,#eceee8 85px 86px)}
+.b{position:absolute;border-radius:8px;padding:6px 8px;font:700 16px/1.2 Inter,sans-serif;border-left:5px solid;overflow:hidden}
+.b small{display:block;font-weight:500;font-size:13px}
+.b.barn{background:var(--barn);border-color:var(--barnk);color:#1d4a14}
+.b.ung{background:var(--ung);border-color:var(--ungk);color:#123a66}
+.b.voks{background:var(--voks);border-color:var(--voksk);color:#6a3410}
+.b.kamp{background:#121412;border-color:#121412;color:#fff}
+.badge{position:absolute;background:var(--night);color:#fff;border-radius:999px;padding:12px 20px;font:600 20px/1 Inter,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.badge i{width:14px;height:14px;border-radius:50%;background:#5bd16a;display:inline-block}
+.badge.warn i{background:var(--accent)}
+
+/* Mobil */
+.phone{width:330px;height:620px;border-radius:44px;background:#121412;padding:12px;box-shadow:0 20px 50px rgba(18,20,18,.3);position:relative}
+.screen{width:100%;height:100%;border-radius:34px;background:#f4f5f1;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.bar{background:#121412;color:#fff;padding:30px 20px 14px;font:700 22px/1 'Barlow Condensed',sans-serif;display:flex;align-items:center;gap:10px}
+.bar svg{width:26px;height:26px}
+.sc{padding:16px;display:flex;flex-direction:column;gap:12px;font-size:17px}
+.sc h3{font-size:30px}
+.lbl{font-size:15px;color:#4b5249}
+.field{position:relative;height:210px;border-radius:14px;background:#2b6e1f;border:3px solid #f6f8f2;outline:2px solid #2b6e1f;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px}
+.q{border-radius:8px;display:grid;place-items:center;font:700 17px/1.2 Inter,sans-serif;color:#fff;background:rgba(255,255,255,.1);text-align:center}
+.q.busy{background:rgba(18,20,18,.55)}
+.q small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.qfill{position:absolute;right:3px;bottom:3px;width:calc(50% - 4.5px);height:calc(50% - 4.5px);border-radius:8px;background:#fff3ea;border:3px dashed var(--accent);color:#7a3510;display:grid;place-items:center;font:700 17px/1.2 Inter,sans-serif;text-align:center}
+.qok{border:3px solid #3d8b2f;background:var(--barn);color:#1d4a14}
+.btn{background:#1f5a17;color:#fff;border-radius:12px;padding:14px;text-align:center;font:700 18px/1 Inter,sans-serif}
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 14px;font:600 16px/1 Inter,sans-serif;align-self:flex-start}
+.pill.wait{background:#fff3ea;color:#8a3d12}
+.pill.ok{background:#e1f3dc;color:#1d4a14}
+.tap{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(255,122,69,.35);border:3px solid var(--accent)}
+.tap.a{animation:inn .3s ease var(--d) both,ut .4s ease var(--o) forwards,ring 1s ease var(--d) 1}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,122,69,.6)}100%{box-shadow:0 0 0 26px rgba(255,122,69,0)}}
+.card{background:#fff;border:1px solid #dfe3da;border-radius:16px;padding:18px 20px;box-shadow:0 12px 34px rgba(18,20,18,.12);font-size:18px}
+.card h3{font-size:26px;margin-bottom:6px}
+.row2{display:flex;gap:36px;align-items:center}
+
+/* Kampfeed */
+.feed{width:640px;display:flex;flex-direction:column;gap:14px}
+.m{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center;background:#fff;border:1px solid #dfe3da;border-radius:14px;padding:16px 20px;box-shadow:0 8px 24px rgba(18,20,18,.08)}
+.m .w{font:800 28px/1 'Barlow Condensed',sans-serif}
+.m .w small{display:block;font:500 15px/1.3 Inter,sans-serif;color:#4b5249}
+.m b{font-size:20px}
+.m span{display:block;color:#4b5249;font-size:16px}
+.src{font:600 15px/1 Inter,sans-serif;color:#fff;background:#121412;border-radius:6px;padding:6px 10px;align-self:flex-start}
+.m.warn{border:2px solid var(--accent);background:#fff8f3}
+.m.fix{border:2px solid #3d8b2f;background:#f2faef}
+
+/* Ønsker og fordeling */
+.wishes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;width:760px}
+.wish{background:#fff;border:1px solid #dfe3da;border-radius:14px;padding:14px 16px;font-size:16px}
+.wish b{font:800 26px/1 'Barlow Condensed',sans-serif;display:block;margin-bottom:8px}
+.wish div{display:flex;gap:8px;align-items:center;margin-top:4px}
+.wish em{font-style:normal;font:700 13px/1 Inter,sans-serif;background:#121412;color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;flex:none}
+.plan{width:760px;margin-top:18px;background:#fff;border:1px solid #dfe3da;border-radius:14px;overflow:hidden}
+.plan .r{display:grid;grid-template-columns:110px 1fr 1fr 170px;gap:12px;padding:13px 18px;border-top:1px solid #eceee8;align-items:center;font-size:18px}
+.plan .r:first-child{border-top:0;background:#f4f5f1;font:600 15px/1 Inter,sans-serif;color:#4b5249}
+.ok1{color:#1d4a14;font-weight:600}.ok2{color:#8a3d12;font-weight:600}
+.gobtn{display:inline-block;background:#1f5a17;color:#fff;border-radius:12px;padding:14px 22px;font:700 20px/1 Inter,sans-serif;margin-top:18px}
+
+/* Varsler */
+.lock{background:linear-gradient(160deg,#1f5a17,#0f2e0b);color:#fff}
+.lock .clock{text-align:center;font:600 76px/1 Inter,sans-serif;margin-top:56px}
+.lock .date{text-align:center;font-size:18px;opacity:.8;margin-top:6px}
+.nt{margin:0 12px;background:rgba(255,255,255,.88);color:#121412;border-radius:18px;padding:12px 14px;font-size:15px;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
+.nt svg{width:34px;height:34px}
+.nt b{display:block;font-size:15px}
+.nts{display:flex;flex-direction:column;gap:10px;margin-top:40px}
+
+/* Mer */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:760px}
+.tile{background:#fff;border:1px solid #dfe3da;border-radius:16px;padding:22px;min-height:150px}
+.tile h3{font-size:30px;margin-bottom:8px}
+.tile p{margin:0;font-size:17px;color:#4b5249;line-height:1.4}
+
+/* Kontroller */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+button{font:600 16px/1 Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#1a1f1a);color:var(--ink);cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#play{background:var(--turf);color:#fff;border-color:var(--turf);min-width:110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{position:relative;overflow:hidden;font-weight:500}
+.chips button[aria-current=true]{border-color:var(--turf2);font-weight:700}
+.chips button i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
+.txt{margin-top:14px;color:var(--ink2);font-size:17px;max-width:70ch}
+.txt b{color:var(--ink)}
+.foot{color:var(--ink2);font-size:14px}
+.foot a{color:inherit}
+
+/* Opptaksmodus: bare scenen, fyller vinduet */
+.rec header,.rec .ctl,.rec .txt,.rec .foot{display:none}
+.rec main.band{padding:0}
+.rec .frame{border-radius:0;box-shadow:none}
+.rec .wrap{max-width:none}
+
+@media (prefers-reduced-motion:reduce){
+  .a,.a.o,.tap.a{animation:none;opacity:1}
+  .o,.tap{display:none}
+}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Klubbhuset på ett minutt</h1>
+  <p>En kort gjennomgang av hvordan klubben bruker Klubbhuset. Den spiller av seg selv, og du kan hoppe mellom scenene.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="frame" id="frame">
+    <div class="stage" id="stage">
+
+      <section class="scene" data-t="5" data-name="Klubbhuset" aria-label="Klubbhuset">
+        <div class="full"><div>
+          <svg class="mark a pop" style="--d:.1s" viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="20" width="108" height="80" rx="10" fill="#2b6e1f" stroke="#f6f8f2" stroke-width="5"/><line x1="60" y1="20" x2="60" y2="100" stroke="#f6f8f2" stroke-width="4"/><circle cx="60" cy="60" r="14" fill="none" stroke="#f6f8f2" stroke-width="4"/><rect x="66" y="63" width="44" height="33" rx="4" fill="#ff7a45"/></svg>
+          <h2 class="a up" style="--d:.4s">Klubbhuset</h2>
+          <p class="a up" style="--d:.9s">Banebooking for idrettslag</p>
+          <p class="small a" style="--d:1.6s">Slik fungerer det, på ett minutt</p>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="9" data-name="Kalender" aria-label="Kalender">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">1 av 6</span>
+          <h2 class="a up" style="--d:.2s">Hele klubben i én kalender</h2>
+          <p class="a up" style="--d:.5s">Alle baner og haller, delt i hel, halv og kvart bane. Barn, ungdom, voksne og kamper får hver sin farge.</p>
+        </div>
+        <div class="pic"><div style="position:relative">
+          <div class="cal a pop" style="--d:.3s">
+            <div class="hd"><div></div><div>Man</div><div>Tir</div><div>Ons</div><div>Tor</div><div>Fre</div></div>
+            <div class="bd" id="calbd"></div>
+          </div>
+          <div class="badge a pop" style="--d:5.2s;right:-20px;bottom:-24px"><i></i>Det kan ikke bli dobbeltbooking</div>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="11" data-name="Lagleder booker" aria-label="Lagleder booker">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">2 av 6</span>
+          <h2 class="a up" style="--d:.2s">Lagleder booker selv</h2>
+          <p class="a up" style="--d:.5s">Velg dag, tid og en ledig del av banen på mobilen. Baneansvarlig godkjenner med ett trykk, eller lar bookingen gå rett inn.</p>
+        </div>
+        <div class="pic"><div class="row2">
+          <div class="phone a pop" style="--d:.3s"><div class="screen">
+            <div class="bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="#1D4F91" stroke="#fff" stroke-width="1.5"/></svg>Ny booking</div>
+            <div class="sc">
+              <span class="lbl">Tirsdag 18:00–19:15 · Kunstgress 1</span>
+              <h3>Velg del av banen</h3>
+              <div class="field">
+                <div class="q busy">G2014<small>trening</small></div>
+                <div class="q busy">G2015<small>trening</small></div>
+                <div class="q busy">J2014<small>trening</small></div>
+                <div class="q">Ledig</div>
+                <div class="qfill a pop o" style="--d:2.2s;--o:7.4s">J13<br><small>venter</small></div>
+                <div class="qfill qok a pop" style="--d:7.5s">J13<br><small>godkjent</small></div>
+              </div>
+              <span class="pill wait a o" style="--d:3.6s;--o:7.4s">Venter på godkjenning</span>
+              <span class="pill ok a" style="--d:7.6s;position:absolute;left:16px;top:384px">✓ Booket</span>
+              <div class="btn a" style="--d:.9s;margin-top:auto">Send forespørsel</div>
+            </div>
+            <div class="tap a o" style="--d:1.6s;--o:2.4s;left:220px;top:300px"></div>
+            <div class="tap a o" style="--d:3s;--o:3.8s;left:130px;top:520px"></div>
+          </div></div>
+          <div style="display:flex;flex-direction:column;gap:16px;width:300px">
+            <div class="card a right" style="--d:4.4s">
+              <h3>Ny forespørsel</h3>
+              J13 ønsker kvart bane, tirsdag 18:00–19:15.
+              <div style="display:flex;gap:8px;margin-top:12px"><span class="btn" style="flex:1;padding:12px">Godkjenn</span><span class="btn" style="flex:1;padding:12px;background:#eceee8;color:#121412">Avslå</span></div>
+            </div>
+            <span class="lbl a" style="--d:4.6s;font-size:17px">Baneansvarlig ser forespørselen</span>
+            <div style="position:relative;height:0"><div class="tap a o" style="--d:6.4s;--o:7.2s;left:44px;top:-128px"></div></div>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="10" data-name="Kamper" aria-label="Kamper">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">3 av 6</span>
+          <h2 class="a up" style="--d:.2s">Kampene kommer av seg selv</h2>
+          <p class="a up" style="--d:.5s">Terminlisten hentes fra fotball.no og legges i kalenderen. Krasjer en kamp med en trening, får laget beskjed om å flytte.</p>
+        </div>
+        <div class="pic"><div class="feed">
+          <span class="src a" style="--d:.4s">Hentet fra fotball.no</span>
+          <div class="m a left" style="--d:.8s"><div class="w">Lør<small>12:00</small></div><div><b>Eksempel G2014 – Nabo IL</b><span>Kunstgress 1, hel bane</span></div></div>
+          <div class="m a left" style="--d:1.3s"><div class="w">Lør<small>14:00</small></div><div><b>Eksempel J13 – Nabo IL</b><span>Kunstgress 1, hel bane</span></div></div>
+          <div class="m a left" style="--d:1.8s"><div class="w">Søn<small>13:00</small></div><div><b>A-lag herrer – Nabo IL 2</b><span>Kunstgress 1, hel bane</span></div></div>
+          <div class="m warn a left o" style="--d:3.4s;--o:7s"><div class="w" style="color:#b8441a">Tir<small>18:00</small></div><div><b>Ny kamp: Eksempel G15 – Nabo IL</b><span>Krasjer med treningen til G16. Må flyttes.</span></div></div>
+          <div class="m fix a left" style="--d:7.1s;margin-top:-104px"><div class="w" style="color:#1d4a14">Tir<small>18:00</small></div><div><b>G16 flyttet til Kunstgress 2</b><span>Laglederen fikk varsel og valgte en ledig tid</span></div></div>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="11" data-name="Sesongstart" aria-label="Sesongstart">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">4 av 6</span>
+          <h2 class="a up" style="--d:.2s">Treningstider for hele sesongen</h2>
+          <p class="a up" style="--d:.5s">Lagene sender ønsker i prioritert rekkefølge. Klubben lager et forslag med ett trykk, justerer og lagrer alle treningene på én gang.</p>
+        </div>
+        <div class="pic"><div>
+          <div class="wishes">
+            <div class="wish a up" style="--d:.6s"><b>G2014</b><div><em>1</em>Tir og tor 17:00</div><div><em>2</em>Man og ons 17:00</div></div>
+            <div class="wish a up" style="--d:1s"><b>J13</b><div><em>1</em>Man og tor 18:15</div><div><em>2</em>Tir og fre 17:00</div></div>
+            <div class="wish a up" style="--d:1.4s"><b>G16</b><div><em>1</em>Man og ons 19:45</div><div><em>2</em>Tir og tor 19:45</div></div>
+          </div>
+          <span class="gobtn a pop" style="--d:2.6s">Lag forslag</span>
+          <div style="position:relative;height:0"><div class="tap a o" style="--d:3.2s;--o:4s;left:60px;top:-50px"></div></div>
+          <div class="plan">
+            <div class="r a" style="--d:4.2s"><span>Lag</span><span>Dager</span><span>Bane</span><span>Resultat</span></div>
+            <div class="r a up" style="--d:4.6s"><b>G2014</b><span>Tir og tor 17:00</span><span>Kunstgress 1, kvart</span><span class="ok1">✓ 1. ønske</span></div>
+            <div class="r a up" style="--d:5s"><b>J13</b><span>Tir og fre 17:00</span><span>Kunstgress 2, halv</span><span class="ok2">2. ønske</span></div>
+            <div class="r a up" style="--d:5.4s"><b>G16</b><span>Man og ons 19:45</span><span>Kunstgress 1, hel</span><span class="ok1">✓ 1. ønske</span></div>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="9" data-name="Varsler" aria-label="Varsler">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">5 av 6</span>
+          <h2 class="a up" style="--d:.2s">Alle får beskjed</h2>
+          <p class="a up" style="--d:.5s">Når en bane stenges, en kamp flyttes eller noe venter på svar, får de det gjelder varsel på mobilen eller e-post.</p>
+        </div>
+        <div class="pic">
+          <div class="phone a pop" style="--d:.3s"><div class="screen lock">
+            <div class="clock">16:42</div><div class="date">Torsdag</div>
+            <div class="nts">
+              <div class="nt a up" style="--d:1.4s"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f5a17"/><rect x="7" y="10" width="20" height="14" rx="2" fill="none" stroke="#fff" stroke-width="2"/><line x1="17" y1="10" x2="17" y2="24" stroke="#fff" stroke-width="2"/></svg><div><b>Kunstgress 2 er stengt i morgen</b>Snømåking. Treningen til G2015 er flyttet til hallen.</div></div>
+              <div class="nt a up" style="--d:3s"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f5a17"/><rect x="7" y="10" width="20" height="14" rx="2" fill="none" stroke="#fff" stroke-width="2"/><line x1="17" y1="10" x2="17" y2="24" stroke="#fff" stroke-width="2"/></svg><div><b>Ny kamp for G16</b>Lørdag 14:00 på Kunstgress 1.</div></div>
+              <div class="nt a up" style="--d:4.6s"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#ff7a45"/><rect x="7" y="10" width="20" height="14" rx="2" fill="none" stroke="#fff" stroke-width="2"/><line x1="17" y1="10" x2="17" y2="24" stroke="#fff" stroke-width="2"/></svg><div><b>Treningsønsker</b>Fristen for J15 er mandag. Ønskene er ikke sendt ennå.</div></div>
+            </div>
+          </div></div>
+        </div>
+      </section>
+
+      <section class="scene" data-t="9" data-name="Resten" aria-label="Resten av klubbhverdagen">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">6 av 6</span>
+          <h2 class="a up" style="--d:.2s">Og resten av klubbhverdagen</h2>
+          <p class="a up" style="--d:.5s">Alt på samme sted, med klubbens logo og farger.</p>
+        </div>
+        <div class="pic"><div class="tiles">
+          <div class="tile a pop" style="--d:.6s"><h3>Dugnader</h3><p>Foreldre melder seg på oppgaver uten å logge inn.</p></div>
+          <div class="tile a pop" style="--d:1s"><h3>Utleie</h3><p>Møterom og festsal kan leies ut til andre.</p></div>
+          <div class="tile a pop" style="--d:1.4s"><h3>Eksterne lag</h3><p>Andre klubber sender forespørsler om tid.</p></div>
+          <div class="tile a pop" style="--d:1.8s"><h3>Dommerhonorar</h3><p>Oversikt over kamper og hva som skal utbetales.</p></div>
+          <div class="tile a pop" style="--d:2.2s"><h3>Garderober</h3><p>Fordeles på kampene, og vises på infoskjermen.</p></div>
+          <div class="tile a pop" style="--d:2.6s"><h3>Spillerlister</h3><p>Lagleder holder oversikt over egne spillere.</p></div>
+        </div></div>
+      </section>
+
+      <section class="scene" data-t="8" data-name="Prøv selv" aria-label="Prøv demoen">
+        <div class="full"><div>
+          <h2 class="a up" style="--d:.2s;font-size:96px">Prøv demoen selv</h2>
+          <p class="a up" style="--d:.7s">Bytt rolle øverst: baneansvarlig, lagleder eller ekstern klubb.</p>
+          <span class="cta a pop" style="--d:1.3s">Åpne demoen</span>
+          <p class="small a" style="--d:2s">Demoen viser Eksempel IL, en oppdiktet klubb. Ingenting du gjør der blir lagret.</p>
+        </div></div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="ctl">
+    <button id="play" type="button">Pause</button>
+    <button id="again" type="button">Start på nytt</button>
+    <div class="chips" id="chips"></div>
+  </div>
+  <p class="txt" id="txt" aria-live="polite"></p>
+  <p class="foot">Lag, klubber og tider i animasjonen er oppdiktet. <a id="demo" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Åpne demoen</a></p>
+</div></main>
+
+<script>
+{
+  const rec = location.hash === '#opptak';
+  if (rec) document.body.classList.add('rec');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Kalenderblokker: dag (0–4), start og slutt i timer, type, tekst
+  const blocks = [
+    [0,17,18.25,'barn','G2014',0,.5],[0,17,18.25,'barn','J2014',.5,.5],[0,18.25,19.75,'ung','G13',0,.5],[0,18.25,19.75,'ung','J13',.5,.5],[0,19.75,21.25,'ung','G16',0,1],
+    [1,17,18.25,'ung','G15',0,.5],[1,17,18.25,'ung','J15',.5,.5],[1,18.5,20,'voks','A-lag damer',0,1],[1,20,21.5,'voks','A-lag herrer',0,1],
+    [2,17,18.25,'barn','G2015',0,.5],[2,17,18.25,'barn','J2015',.5,.5],[2,18.25,19.75,'ung','G13',0,1],[2,19.75,21.25,'ung','G16',0,1],
+    [3,17,18.25,'barn','G2014',0,.5],[3,18,19.5,'kamp','Kamp G15',.5,.5],[3,19.5,21,'voks','A-lag damer',0,1],
+    [4,17,18.5,'barn','G2016',0,1],[4,20,21.5,'voks','A-lag herrer',0,1]
+  ];
+  const H0 = 16.5, H1 = 21.5, fmt = h => String(Math.floor(h)).padStart(2,'0') + ':' + String(Math.round(h%1*60)).padStart(2,'0');
+  const bd = document.getElementById('calbd');
+  const hours = [17,18,19,20,21];
+  bd.innerHTML = '<div class="t">' + hours.map(h => `<span style="top:${(h-H0)/(H1-H0)*100}%">${h}</span>`).join('') + '</div>' +
+    [0,1,2,3,4].map(d => '<div class="col">' + blocks.filter(b => b[0] === d).map((b, i) =>
+      `<div class="b ${b[3]} a pop" style="--d:${(.9 + d*.35 + i*.18).toFixed(2)}s;top:${(b[1]-H0)/(H1-H0)*100}%;height:calc(${(b[2]-b[1])/(H1-H0)*100}% - 3px);left:calc(${b[5]*100}% + 3px);width:calc(${b[6]*100}% - 6px)">${b[4]}<small>${fmt(b[1])}</small></div>`).join('') + '</div>').join('');
+
+  const stage = document.getElementById('stage'), frame = document.getElementById('frame');
+  const fit = () => { stage.style.transform = `scale(${frame.clientWidth / 1280})`; };
+  const ro = new ResizeObserver(fit); ro.observe(frame); fit();
+
+  const scenes = [...stage.querySelectorAll('.scene')];
+  const chips = document.getElementById('chips'), txt = document.getElementById('txt'), play = document.getElementById('play');
+  chips.innerHTML = scenes.map((s, i) => `<button type="button" data-i="${i}">${s.dataset.name}<i></i></button>`).join('');
+  const chipEls = [...chips.querySelectorAll('button')];
+
+  let cur = 0, t = 0, playing = !reduce, last = 0;
+  const show = i => {
+    scenes[cur].classList.remove('on');
+    cur = i; t = 0;
+    void stage.offsetWidth;
+    scenes[cur].classList.add('on');
+    chipEls.forEach((c, k) => { c.setAttribute('aria-current', k === cur); c.querySelector('i').style.width = k < cur ? '100%' : '0'; });
+    const h = scenes[cur].querySelector('h2'), p = scenes[cur].querySelector('.cap p, .full p');
+    txt.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = h.textContent + '. '; txt.append(b, p ? p.textContent : '');
+  };
+  const setPlay = v => {
+    playing = v; stage.classList.toggle('paused', !v);
+    play.textContent = v ? 'Pause' : (cur === scenes.length - 1 && t >= +scenes[cur].dataset.t ? 'Spill av' : 'Fortsett');
+  };
+  const tick = now => {
+    const dt = last ? (now - last) / 1000 : 0; last = now;
+    if (playing) {
+      t += dt;
+      const dur = +scenes[cur].dataset.t;
+      chipEls[cur].querySelector('i').style.width = Math.min(100, t / dur * 100) + '%';
+      if (t >= dur) { if (cur < scenes.length - 1) show(cur + 1); else setPlay(false); }
+    }
+    requestAnimationFrame(tick);
+  };
+
+  chips.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; show(+b.dataset.i); if (!reduce) setPlay(true); });
+  play.addEventListener('click', () => {
+    if (!playing && cur === scenes.length - 1 && t >= +scenes[cur].dataset.t) show(0);
+    setPlay(!playing);
+  });
+  document.getElementById('again').addEventListener('click', () => { show(0); setPlay(!reduce); });
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('button')) return;
+    if (e.key === 'ArrowRight' && cur < scenes.length - 1) show(cur + 1);
+    if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+  });
+
+  scenes[0].classList.add('on'); show(0); setPlay(playing);
+  if (rec) { setPlay(false); window.startRec = () => { show(0); last = 0; setPlay(true); }; }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

@@ -105,3 +105,6 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 ## Lisens
 
 Proprietær. Alle rettigheter forbeholdt.
+
+`site/animasjon.html` er en animert gjennomgang på ett minutt. `site/video/klubbhuset-pa-ett-minutt.mp4` er et
+opptak av den, laget med Playwright (`#opptak` i adressen skjuler knappene) og ffmpeg.
