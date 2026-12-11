@@ -2,429 +2,281 @@
 <html lang="nb">
 <head>
 <meta charset="utf-8">
-<title>Klubbhuset banebooking</title>
-<meta name="claude:search" content="Hjemmeside for Klubbhuset, en banebooking-løsning for idrettslag. Viser hvordan lagledere booker baner, hvordan kamper hentes automatisk og hvordan klubben fordeler treningstider før sesongen. Grønn fotballbane sett ovenfra øverst, deretter seksjoner om funksjoner, personvern og kontakt. Produktside eller landingsside for programvare.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Banebooking for idrettslag: lagledere booker selv, kamper fra fotball.no legges inn automatisk, og klubben fordeler treningstider før sesongen.">
+<title>Klubbhuset banebooking</title>
+<meta name="claude:search" content="Produktside for Klubbhuset, banebooking og dugnader for idrettslag. Siden viser en video og skjermbilder fra demoen, og forklarer kalender, booking for lagledere, kamper fra fotball.no, dugnader, fordeling av treningstider og personvern. Hvit side med svart tekst, grønne felt og tabeller, som et kampprogram eller en enkel brosjyre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#f4f5f1,#101310);--card:light-dark(#fff,#1a1f1a);--ink:light-dark(#121412,#eef1ec);--ink2:light-dark(#4b5249,#b3bbb0);
-  --line:light-dark(#dfe3da,#2c332b);--turf:#1f5a17;--turf2:#2b6e1f;--chalk:#f6f8f2;--accent:#ff7a45;--accent-ink:light-dark(#b8441a,#ff9a70);--night:#121412}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f110f);--ink:light-dark(#111,#eceee9);--ink2:light-dark(#555b52,#a9b0a5);--rule:light-dark(#111,#eceee9);--hair:light-dark(#d9dcd4,#2b2f2a);--green:#1f5a17;--lime:#c6f05a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
-img,svg{max-width:100%}
-a{color:inherit}
-h1,h2,h3{font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
-h1{font-size:clamp(40px,6vw,64px)}
-h2{font-size:clamp(32px,4vw,48px)}
-h3{font-size:24px;line-height:1.15}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
+img,video{display:block;max-width:100%;height:auto}
+figure{margin:0}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:focus-visible,button:focus-visible{outline:3px solid #ff6a2b;outline-offset:3px}
+h1,h2,h3{margin:0;font-stretch:72%;font-weight:800;line-height:1.02;letter-spacing:-.005em}
+h1{font-size:clamp(46px,8.4vw,112px)}
+h2{font-size:clamp(34px,4.6vw,58px)}
+h3{font-size:24px;font-stretch:85%;font-weight:700}
 p{margin:0}
-.band{padding-block:clamp(48px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-.lead{font-size:clamp(17px,1.6vw,19px);max-width:62ch;color:var(--ink2)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;text-decoration:none;border:2px solid transparent}
-.btn:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.btn.main{background:var(--accent);color:#1b0d06}
-.btn.ghost{border-color:currentColor}
+.muted{color:var(--ink2)}
+.note{font-size:14px;color:var(--ink2)}
+.shot{border:1px solid var(--rule);background:#fff}
 
-/* Meny */
-header{position:sticky;top:0;z-index:10;background:var(--night);color:#fff}
-header .wrap{display:flex;align-items:center;gap:20px;min-height:64px;padding-inline:max(5vw,16px)}
-.brand{display:flex;align-items:center;gap:10px;font:700 24px/1 'Barlow Condensed',sans-serif;text-decoration:none}
-.brand svg{width:30px;height:30px}
-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
-nav a{color:#d9dcd7;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:500}
-nav a:hover{color:#fff}
-header .btn{min-height:40px;padding:0 16px}
-@media (max-width:760px){nav{display:none}header .btn{margin-left:auto}}
+/* Topp */
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:2px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:28px;min-height:58px;flex-wrap:wrap}
+.logo{font-weight:800;font-stretch:72%;font-size:26px;text-decoration:none;margin-right:auto}
+nav{display:flex;gap:22px;flex-wrap:wrap;font-size:16px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.try{font-weight:700;font-size:16px}
+@media (max-width:820px){nav{display:none}}
 
-/* Forsiden */
-.hero{background:var(--turf);color:var(--chalk);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 80px,transparent 80px 160px)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,4vw,64px);align-items:center}
-.hero h1{color:#fff}
-.hero .lead{color:#d8e8d1;margin-top:18px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.hero .btn.ghost{color:#fff}
-.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;font-size:14px;color:#cfe3c7}
-.facts span::before{content:'✓';color:var(--accent);font-weight:700;margin-right:6px}
-.pitch{position:relative}
-.pitch svg{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35))}
-.float{position:absolute;background:#fff;color:#121412;border-radius:14px;padding:12px 14px;box-shadow:0 12px 28px rgba(0,0,0,.28);font-size:14px;line-height:1.35;max-width:240px}
-.float b{display:block;font-size:15px}
-.float small{color:#5b6358;font-size:13px}
-.float.a{left:-4%;bottom:-6%}
-.float.b{right:-3%;top:-7%}
-.float .ok{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2b9a3c;margin-right:6px}
-.float .warn{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--accent);margin-right:6px}
-@media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.float.a{left:2%}.float.b{right:2%}}
-@media (max-width:480px){.float{position:static;margin-top:10px;max-width:none}.pitch{display:flex;flex-direction:column}}
+/* Åpning */
+.open{padding-block:clamp(36px,6vw,80px) 0}
+.open .lead{font-size:clamp(19px,1.9vw,23px);max-width:44ch;margin-top:22px}
+.open .acts{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:17px}
+.btn:hover{background:var(--green);color:#fff}
+.film{margin-top:clamp(30px,5vw,56px);position:relative}
+.film video{width:100%;aspect-ratio:16/9;background:#111;border:1px solid var(--rule)}
+.film figcaption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:10px;font-size:14px;color:var(--ink2)}
 
-/* Roller */
-.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:36px}
-.role{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:12px}
-.role .tag{align-self:flex-start;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:light-dark(#e2f0dc,#22361d);color:light-dark(#1c4a14,#bfe3b3)}
-.role ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--ink2)}
-.role li::marker{color:var(--accent)}
-@media (max-width:860px){.roles{grid-template-columns:1fr}}
+/* Seksjoner som et program: etikett til venstre, innhold til høyre */
+section{padding-block:clamp(44px,6vw,84px)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(20px,4vw,64px);border-top:2px solid var(--rule);padding-top:18px}
+.sec>.lab{font-weight:700;font-size:16px}
+.sec>.lab span{display:block;font-weight:400;color:var(--ink2)}
+.sec .body>*+*{margin-top:22px}
+.sec .lead{font-size:clamp(19px,1.7vw,22px);max-width:52ch}
+@media (max-width:820px){.sec{grid-template-columns:1fr}}
 
-/* Sesongstart */
-.season{background:var(--card);border-block:1px solid var(--line)}
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:36px;counter-reset:s;list-style:none;padding:0}
-.steps li{counter-increment:s;position:relative;padding:18px 16px 16px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--turf2);color:#fff;font:700 18px/1 'Barlow Condensed',sans-serif;margin-bottom:10px}
-.steps li:last-child{background:var(--turf);color:#fff;border-color:var(--turf)}
-.steps li:last-child::before{background:var(--accent);color:#1b0d06}
-.steps b{display:block;margin-bottom:4px}
-.steps span{font-size:15px;color:var(--ink2)}
-.steps li:last-child span{color:#d8e8d1}
-@media (max-width:980px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps li:last-child{grid-column:1/-1}}
-@media (max-width:480px){.steps{grid-template-columns:1fr}}
-.wish{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:36px;align-items:start}
-.wish .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
-table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;font-weight:600;color:var(--ink2)}
-tr:last-child td{border-bottom:0}
-td.got{color:light-dark(#1c4a14,#9fd890);font-weight:600}
-.note{font-size:13px;color:var(--ink2);margin-top:8px}
-.ai{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
-.ai p{color:var(--ink2)}
-@media (max-width:860px){.wish{grid-template-columns:1fr}}
+/* Roller som tre spalter med streker */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair)}
+.cols>div{padding:18px 20px 6px 0}
+.cols>div+div{padding-left:20px;border-left:1px solid var(--hair)}
+.cols h3{margin-bottom:10px}
+.cols ul{margin:0;padding:0;list-style:none}
+.cols li{padding:8px 0;border-top:1px solid var(--hair);font-size:16px}
+.cols li:first-child{border-top:0}
+@media (max-width:820px){.cols{grid-template-columns:1fr}.cols>div+div{padding-left:0;border-left:0;border-top:1px solid var(--hair)}}
 
-/* Kamper */
-.matches{background:var(--night);color:#eef1ec}
-.matches .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
-.matches .lead{color:#b3bbb0;margin-top:16px}
-.feed{display:flex;flex-direction:column;gap:10px}
-.feed div{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:#1c211c;border-radius:12px;padding:12px 14px}
-.feed time{font:700 20px/1 'Barlow Condensed',sans-serif;color:#fff}
-.feed small{display:block;color:#9aa397;font-size:13px}
-.feed em{font-style:normal;font-size:13px;font-weight:600;padding:4px 9px;border-radius:999px;background:#22361d;color:#bfe3b3;white-space:nowrap}
-.feed em.move{background:#3d1f12;color:#ffb08f}
-@media (max-width:860px){.matches .wrap{grid-template-columns:1fr}}
+.pair{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:20px;align-items:end}
+.pair figure,.solo figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);padding-top:8px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}}
 
-/* Alt i ett */
-.shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:36px;align-items:start}
-.shots figure{margin:0;display:flex;flex-direction:column;gap:8px}
-.shots img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(18,20,18,.10);background:var(--card)}
-.shots .phone img{border-radius:22px;border:6px solid var(--night)}
-.shots figcaption{font-size:14px;color:var(--ink2)}
-.shots .wide{grid-column:1/-1;max-width:860px}
-@media (max-width:860px){.shots{grid-template-columns:1fr 1fr}.shots .desk{grid-column:1/-1}}
-.dug{background:var(--accent);color:#1b0d06}
-.dug .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
-.dug .lead{color:#3a1708;margin-top:14px}
-.dug ul{margin:22px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
-.dug li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:17px}
-.dug li::before{content:'✓';display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1b0d06;color:var(--accent);font-weight:700;font-size:15px}
-.dug .btn{margin-top:26px;background:#1b0d06;color:#fff}
-.dcard{background:#fff;color:#121412;border-radius:20px;padding:22px;box-shadow:0 18px 50px rgba(27,13,6,.25);display:flex;flex-direction:column;gap:14px}
-.dcard header{all:unset;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
-.dcard h3{font-size:28px}
-.dcard .k{font:700 12px/1 Inter,sans-serif;background:#121412;color:#fff;border-radius:6px;padding:6px 8px;white-space:nowrap}
-.dcard .meta{color:#4b5249;font-size:15px;margin-top:4px}
-.role2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid #eceee8}
-.role2 b{font-size:17px}
-.role2 span{font-size:14px;color:#4b5249}
-.role2 .full{color:#1d4a14;font-weight:600}
-.meter{grid-column:1/-1;height:8px;border-radius:99px;background:#eceee8;overflow:hidden}
-.meter i{display:block;height:100%;background:#2b6e1f;border-radius:99px}
-.join{display:flex;gap:8px;flex-wrap:wrap}
-.join span{flex:1 1 160px;border:1px solid #cfd5c8;border-radius:10px;padding:12px;color:#6b7368;font-size:16px}
-.join b{background:#1f5a17;color:#fff;border-radius:10px;padding:12px 16px;font-size:16px}
-.teams{display:grid;gap:8px;font-size:15px}
-.teams>div{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:10px;align-items:center}
-.teams .meter{grid-column:auto}
-.teams em{font-style:normal;text-align:right;color:#4b5249}
-@media (max-width:860px){.dug .wrap{grid-template-columns:1fr}}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:36px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.grid div{background:var(--card);padding:22px}
-.grid h3{font-size:22px;margin-bottom:6px}
-.grid p{color:var(--ink2);font-size:15px}
-@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.grid{grid-template-columns:1fr}}
+/* Dugnad: grønt felt */
+.dug{background:var(--green);color:#f2f6ee}
+.dug .sec{border-top-color:#f2f6ee}
+.dug .muted,.dug figcaption,.dug .lab span{color:#c3d8ba}
+.dug ol{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.dug li{counter-increment:d;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 0;border-top:1px solid rgba(242,246,238,.35);font-size:17px}
+.dug li::before{content:counter(d);font-weight:800;font-stretch:72%;font-size:24px;line-height:1;color:var(--lime)}
+.dug .shot{border-color:#0b2507}
+.dug .btn{background:var(--lime);color:#111}
+.dug .btn:hover{background:#fff}
+@media (max-width:820px){.dug ol{grid-template-columns:1fr}}
 
-/* Personvern */
-.trust{background:light-dark(#e2f0dc,#16241a)}
-.trust .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,4vw,64px)}
-.trust dl{margin:0;display:grid;gap:18px}
-.trust dt{font-weight:700}
-.trust dd{margin:2px 0 0;color:var(--ink2)}
-@media (max-width:860px){.trust .wrap{grid-template-columns:1fr}}
+/* Terminliste */
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:14px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--rule)}
+td.flag{font-weight:700;color:#c2410c}
+.scroll{overflow-x:auto}
+
+/* Trinn */
+.steps{margin:0;padding:0;list-style:none;border-top:1px solid var(--hair)}
+.steps li{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;padding:13px 0;border-bottom:1px solid var(--hair)}
+.steps b{font-weight:700}
+@media (max-width:520px){.steps li{grid-template-columns:1fr;gap:2px}}
+
+/* Liste med streker */
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0}
+.dl div{padding:14px 0;border-top:1px solid var(--hair)}
+.dl dt{font-weight:700}
+.dl dd{margin:4px 0 0;color:var(--ink2);font-size:16px}
+@media (max-width:640px){.dl{grid-template-columns:1fr}}
 
 /* Kontakt */
-.contact{background:var(--turf);color:#fff;text-align:center}
-.contact .lead{color:#d8e8d1;margin:16px auto 0}
-.contact .cta{justify-content:center}
-.contact .btn.ghost{color:#fff}
-.contact .addr{margin-top:16px;color:#d8e8d1;font-size:15px}
-footer{background:var(--night);color:#9aa397;font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding:24px max(5vw,16px)}
+.contact .big{font-size:clamp(26px,3.4vw,40px);font-weight:700;font-stretch:80%;line-height:1.15;max-width:30ch}
+footer{border-top:2px solid var(--rule);padding-block:22px 34px;font-size:14px;color:var(--ink2)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 
-<header>
+<header class="pad">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Klubbhuset, til toppen">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="4" fill="#2b6e1f"/><path d="M16 5v22M2 16h28" stroke="#f6f8f2" stroke-width="1.6"/><circle cx="16" cy="16" r="4" fill="none" stroke="#f6f8f2" stroke-width="1.6"/><rect x="18" y="7" width="10" height="7" rx="1.5" fill="#ff7a45"/></svg>
-      Klubbhuset
-    </a>
-    <nav aria-label="Hovedmeny">
-      <a href="#funksjoner">Funksjoner</a>
-      <a href="#sesongstart">Sesongstart</a>
-      <a href="#kamper">Kamper</a>
+    <a class="logo" href="#top">Klubbhuset</a>
+    <nav aria-label="Innhold">
+      <a href="#kalender">Kalender</a>
       <a href="#dugnader">Dugnader</a>
+      <a href="#kamper">Kamper</a>
+      <a href="#sesongstart">Sesongstart</a>
       <a href="#personvern">Personvern</a>
       <a href="#kontakt">Kontakt</a>
     </nav>
-    <a class="btn main" href="#kontakt">Ta kontakt</a>
+    <a class="try" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen →</a>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero band">
+  <div class="open pad">
     <div class="wrap">
-      <div>
-        <h1>Banebooking og dugnader for idrettslag</h1>
-        <p class="lead">Lagledere booker selv, kampene fra fotball.no legges inn automatisk, foreldre melder seg på dugnader fra mobilen, og alle får beskjed når noe endres. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
-        <div class="cta">
-          <a class="btn main" id="demo-link" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
-          <a class="btn ghost" href="#funksjoner">Se hva den gjør</a>
-        </div>
-        <div class="facts"><span>Fungerer på mobil</span><span>Klubbens logo og farger</span><span>Data lagret i EU</span></div>
+      <h1>Banebooking og dugnader for idrettslag</h1>
+      <p class="lead">Lagledere booker selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
+      <div class="acts">
+        <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
+        <a href="#kontakt">Ta kontakt</a>
       </div>
-
-      <div class="pitch">
-        <svg viewBox="0 0 640 420" role="img" aria-label="Fotballbane sett ovenfra, delt i fire. Tre deler er booket av lag, én er ledig.">
-          <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8a2f"/><stop offset="1" stop-color="#2f7623"/></linearGradient>
-          </defs>
-          <rect x="0" y="0" width="640" height="420" rx="22" fill="#174812"/>
-          <rect x="20" y="20" width="600" height="380" rx="8" fill="url(#g)"/>
-          <g fill="#ffffff" opacity=".06">
-            <rect x="20" y="20" width="75" height="380"/><rect x="170" y="20" width="75" height="380"/><rect x="320" y="20" width="75" height="380"/><rect x="470" y="20" width="75" height="380"/>
-          </g>
-          <!-- Booket deler -->
-          <rect x="24" y="24" width="292" height="184" rx="6" fill="#ffffff" opacity=".9"/>
-          <rect x="324" y="24" width="292" height="184" rx="6" fill="#ffffff" opacity=".9"/>
-          <rect x="24" y="212" width="292" height="184" rx="6" fill="#ff7a45" opacity=".92"/>
-          <rect x="324" y="212" width="292" height="184" rx="6" fill="none" stroke="#f6f8f2" stroke-width="3" stroke-dasharray="10 8"/>
-          <!-- Kritt -->
-          <g fill="none" stroke="#f6f8f2" stroke-width="3" opacity=".85">
-            <rect x="20" y="20" width="600" height="380" rx="8"/>
-            <path d="M320 20v380"/>
-            <circle cx="320" cy="210" r="52"/>
-            <rect x="20" y="130" width="70" height="160"/><rect x="550" y="130" width="70" height="160"/>
-            <rect x="20" y="175" width="24" height="70"/><rect x="596" y="175" width="24" height="70"/>
-          </g>
-          <circle cx="320" cy="210" r="5" fill="#f6f8f2"/>
-          <!-- Etiketter -->
-          <g font-family="Inter,system-ui,sans-serif">
-            <text x="48" y="70" font-size="24" font-weight="700" fill="#14381a">G2014</text>
-            <text x="48" y="98" font-size="17" fill="#2f4a2b">17:00–18:30 · kvart A</text>
-            <text x="348" y="70" font-size="24" font-weight="700" fill="#14381a">J13</text>
-            <text x="348" y="98" font-size="17" fill="#2f4a2b">17:00–18:15 · kvart B</text>
-            <text x="48" y="258" font-size="24" font-weight="700" fill="#2a1006">U16</text>
-            <text x="48" y="286" font-size="17" fill="#3d1a0c">Venter på godkjenning</text>
-            <text x="348" y="258" font-size="24" font-weight="700" fill="#ffffff">Ledig</text>
-            <text x="348" y="286" font-size="17" fill="#e4f2de">Trykk for å booke</text>
-          </g>
-        </svg>
-        <div class="float b"><b><span class="ok"></span>Banen er booket</b><small>G2014 · tirsdag 17:00–18:30, hver uke til 30. april</small></div>
-        <div class="float a"><b><span class="warn"></span>Må flyttes</b><small>Hjemmekamp mot Nabo IL lagt inn fra fotball.no. G15 har fått varsel.</small></div>
-      </div>
+      <figure class="film">
+        <video controls playsinline preload="metadata" poster="video/plakat.jpg" aria-label="Opptak av demoen: kalender, booking, godkjenning, kamper, dugnad og treningstider">
+          <source src="video/klubbhuset-gjennomgang.mp4" type="video/mp4">
+        </video>
+        <figcaption><span>Opptak fra demoen, uten lyd.</span><span>Eksempel IL er en oppdiktet klubb.</span></figcaption>
+      </figure>
     </div>
-  </section>
+  </div>
 
-  <section class="band" id="funksjoner">
-    <div class="wrap">
-      <h2>Én kalender for hele klubben</h2>
-      <p class="lead" style="margin-top:14px">Alle banene, hallene og rommene, delt i hel, halv og kvart bane. Hver bruker ser det de trenger, og ingen trenger å ringe rundt for å finne en ledig tid.</p>
-      <div class="roles">
-        <article class="role">
-          <span class="tag">Baneansvarlig</span>
-          <h3>Oversikt uten regneark</h3>
-          <ul>
+  <section class="pad" id="kalender">
+    <div class="wrap sec">
+      <p class="lab">Kalenderen<span>for hele klubben</span></p>
+      <div class="body">
+        <p class="lead">Alle baner, haller og rom, delt i hel, halv og kvart bane. Hver bruker ser det de trenger, og ingen må ringe rundt for å finne en ledig tid.</p>
+        <figure class="solo"><img class="shot" src="bilder/kalender-uke.jpg" width="1280" height="800" loading="lazy" alt="Ukekalender for Kunstgress 1 med treninger for barne-, ungdoms- og voksenlag og kamper i ulike farger."><figcaption>Uka på Kunstgress 1. Barn, ungdom, voksne og kamper har hver sin farge.</figcaption></figure>
+        <div class="cols">
+          <div><h3>Baneansvarlig</h3><ul>
             <li>Dag, uke eller måned, etter bane eller etter lag</li>
             <li>Godkjenn forespørsler, eller la bookinger gå rett inn</li>
             <li>Steng en bane for snø eller vedlikehold, og berørte lag får beskjed</li>
             <li>Dra en økt til ny tid rett i kalenderen</li>
-            <li>Logg over alle endringer</li>
-          </ul>
-        </article>
-        <article class="role">
-          <span class="tag">Lagleder og trener</span>
-          <h3>Book på mobilen</h3>
-          <ul>
-            <li>Én gang eller hver uke, med sjekk av ledig tid mens man velger</li>
+            <li>Logg over alle endringer</li></ul></div>
+          <div><h3>Lagleder og trener</h3><ul>
+            <li>Book én gang eller hver uke, med sjekk av ledig tid mens man velger</li>
             <li>Min side med lagets bookinger, kamper og dugnader</li>
-            <li>Frigi tider laget ikke bruker, så andre lag kan ta dem</li>
-            <li>Varsel i appen, på e-post og som push</li>
-            <li>Påminnelse dagen før</li>
-          </ul>
-        </article>
-        <article class="role">
-          <span class="tag">Spillere, foreldre og publikum</span>
-          <h3>Åpent, uten innlogging</h3>
-          <ul>
-            <li>Banekalenderen og lagsidene er åpne for alle</li>
+            <li>Frigi tider laget ikke bruker</li>
+            <li>Varsel i appen, på e-post og som push, og påminnelse dagen før</li></ul></div>
+          <div><h3>Spillere og foreldre</h3><ul>
+            <li>Banekalenderen og lagsidene er åpne, uten innlogging</li>
             <li>Abonner på lagets kalender på telefonen</li>
             <li>Meld deg på dugnad med bare navnet</li>
-            <li>Infoskjerm på TV-en i klubbhuset</li>
-          </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" id="skjermbilder">
-    <div class="wrap">
-      <h2>Slik ser det ut</h2>
-      <p class="lead" style="margin-top:14px">Skjermbildene er fra demoen, med en oppdiktet klubb og oppdiktede lag. Klubben får sin egen logo, sine farger og sine baner.</p>
-      <div class="shots">
-        <figure class="desk"><img src="bilder/kalender-uke.jpg" width="1280" height="800" loading="lazy" alt="Ukekalender for Kunstgress 1 med treninger for barne-, ungdoms- og voksenlag, kamper og stengte tider i ulike farger."><figcaption>Uka for alle baner, fargelagt etter barn, ungdom, voksen og kamp.</figcaption></figure>
-        <figure class="phone"><img src="bilder/kalender-mobil.jpg" width="390" height="664" loading="lazy" alt="Dagvisning på mobil: Kunstgress 1 delt i fire, med treninger fra 17:00 til 21:15."><figcaption>Dagvisning på mobil, med banen delt opp.</figcaption></figure>
-        <figure class="phone"><img src="bilder/min-side-mobil.jpg" width="390" height="664" loading="lazy" alt="Min side for en lagleder med frist for treningsønsker og knapper for å sende eller endre ønsker."><figcaption>Lagleders side: send treningsønsker før fristen.</figcaption></figure>
-        <figure class="wide"><img src="bilder/treningsonsker.jpg" width="1280" height="800" loading="lazy" alt="Fordeling av treningstider: hvert lag har fått dag, tid, bane og del av banen, og en melding viser hvilke lag som ikke fikk alt."><figcaption>Fordeling av treningstider ut fra lagenes ønsker. Alt kan justeres før det lagres.</figcaption></figure>
-      </div>
-      <p class="note">Alle navn og lag er oppdiktet.</p>
-    </div>
-  </section>
-
-  <section class="season band" id="sesongstart">
-    <div class="wrap">
-      <h2>Treningstidene fordelt før sesongen starter</h2>
-      <p class="lead" style="margin-top:14px">Lagene sender ønsker med 1., 2. og 3. prioritet. Klubben ser alt samlet, får et forslag til fordeling og legger hele sesongen inn i kalenderen med ett trykk.</p>
-      <ol class="steps">
-        <li><b>Send ut</b><span>Velg periode, frist, lag og baner. Laglederne får e-post. Booking kan stenges til tidene er fordelt.</span></li>
-        <li><b>Lagene ønsker</b><span>Antall økter i uka, og dag, tid, bane og andel av banen for hver prioritet.</span></li>
-        <li><b>Forslag</b><span>Automatisk etter prioritet, eller med AI som veier ønskene mot hverandre og forklarer valgene.</span></li>
-        <li><b>Juster</b><span>Endre fritt. Kollisjoner vises med en gang.</span></li>
-        <li><b>Ett trykk</b><span>Alle tidene blir ukentlige serier i kalenderen, og lagene ser dem på Min side.</span></li>
-      </ol>
-      <div class="wish">
-        <div>
-          <div class="scroll">
-            <table>
-              <thead><tr><th>Lag</th><th>1. prioritet</th><th>2. prioritet</th><th>Fikk</th></tr></thead>
-              <tbody>
-                <tr><td>G2012</td><td>man og tor 18:00, halv bane</td><td>tir og tor 17:00</td><td class="got">1. pri</td></tr>
-                <tr><td>U15</td><td>man, ons, tor 18:00</td><td>tir, ons, tor 18:00</td><td class="got">2. pri</td></tr>
-                <tr><td>U16</td><td>man, ons, tor 18:00</td><td>man, ons, tor 19:30</td><td class="got">2. pri</td></tr>
-                <tr><td>J13</td><td>tir og tor 17:00, halv bane</td><td>–</td><td class="got">1. pri</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="note">Eksempel med oppdiktede lag og tider.</p>
+            <li>Infoskjerm på TV-en i klubbhuset</li></ul></div>
         </div>
-        <div class="ai">
-          <h3>Forslag med AI, når klubben vil</h3>
-          <p>Klubben kan be Claude om et forslag. Bare lagnavn, banenavn og ønskede tider sendes, ingen personopplysninger. Forslaget kontrolleres før det vises, og baneansvarlig bestemmer alltid til slutt.</p>
-          <p>Uten AI lager løsningen et forslag selv: først 1. prioritet til alle som får plass, så 2. prioritet til resten.</p>
+        <div class="pair">
+          <figure><img class="shot" src="bilder/oversikt.jpg" width="1280" height="900" loading="lazy" alt="Oversikten for baneansvarlig med forespørsler som venter på godkjenning, bookinger som må flyttes og når kampene sist ble hentet."><figcaption>Baneansvarlig ser det som venter på svar.</figcaption></figure>
+          <figure><img class="shot" src="bilder/booking-mobil.jpg" width="390" height="664" loading="lazy" alt="Booking på mobil: valgt tid 18:30 til 20:00 på Kunstgress 2, halv B, med melding om at tiden er ledig."><figcaption>Lagleder booker på mobilen.</figcaption></figure>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="matches band" id="kamper">
-    <div class="wrap">
-      <div>
-        <h2>Kampene kommer inn av seg selv</h2>
-        <p class="lead">Lim inn lagets kalenderlenke fra fotball.no én gang. Hver natt hentes hjemmekampene, banen holdes av med oppvarming, og en trening som kolliderer, merkes «må flyttes» med varsel til laget.</p>
-        <p class="lead">Kampsynken er bygget som én kilde blant flere, så andre idretter og forbund kan kobles på.</p>
-      </div>
-      <div class="feed" aria-label="Eksempel på kamper hentet fra fotball.no">
-        <div><time>Lør 12</time><span>G16 – Nabo IL<small>Hovedbanen · hel bane · 11:30–13:15</small></span><em>Hentet i natt</em></div>
-        <div><time>Lør 12</time><span>J15 – Nabo IL 2<small>Kunstgress · halv bane · 13:30–15:00</small></span><em>Hentet i natt</em></div>
-        <div><time>Tir 15</time><span>G15 trening<small>Kollisjon med hjemmekamp kl. 18:00</small></span><em class="move">Må flyttes</em></div>
-        <p class="note" style="color:#9aa397">Eksempel med oppdiktede kamper.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="dug band" id="dugnader">
-    <div class="wrap">
-      <div>
-        <h2>Dugnader med full oversikt</h2>
-        <p class="lead">Slutt på lister i chatten og purringer i garderoben. Klubben fordeler dugnadene, foreldrene melder seg på selv, og alle ser hva som mangler.</p>
-        <ul>
-          <li>Gi en dugnad til alle lag eller noen få, med hvor mange hvert lag skal stille og hvilke oppgaver som trengs.</li>
+  <section class="dug pad" id="dugnader">
+    <div class="wrap sec">
+      <p class="lab">Dugnader<span>uten lister i chatten</span></p>
+      <div class="body">
+        <h2>Foreldrene melder seg på selv, og alle ser hva som mangler</h2>
+        <ol>
+          <li>Klubben gir en dugnad til alle lag eller noen få, med hvor mange hvert lag skal stille og hvilke oppgaver som trengs.</li>
           <li>Kampdugnader lages med ett trykk fra hjemmekampene i kalenderen.</li>
           <li>Foreldre melder seg på fra lagsiden på mobilen, uten å lage bruker, og kan melde seg av selv.</li>
-          <li>Lagleder ser hvem som kommer og krysser av for oppmøte. Klubben ser hvor mye hvert lag har stilt med.</li>
-          <li>Bare navnet til den voksne lagres, og påmeldingene slettes automatisk etter en tid klubben velger.</li>
-        </ul>
+          <li>Lagleder ser hvem som kommer og krysser av for oppmøte. Klubben ser hva hvert lag har stilt med.</li>
+        </ol>
+        <figure class="solo"><img class="shot" src="bilder/dugnad-lagside.jpg" width="922" height="703" loading="lazy" alt="Dugnader på lagsiden til G2014: rydding av garderober og en kampdugnad med oppgavene billettsalg, kiosk og vakt, hver med antall påmeldte og en knapp for å melde seg på."><figcaption>Slik ser foreldrene dugnadene på lagsiden. Bare navnet til den voksne lagres, og påmeldingene slettes automatisk etter en tid klubben velger.</figcaption></figure>
         <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Se dugnadene i demoen</a>
       </div>
-      <div class="dcard" aria-label="Eksempel på en dugnad slik foreldrene ser den på lagsiden">
-        <header><div><h3>A-lag – Nabo IL</h3><div class="meta">Lørdag 12:00–15:00 · Kunstgress 1</div></div><span class="k">Kampdugnad</span></header>
-        <div>
-          <div class="role2"><b>Kiosk</b><span class="full">3 av 3 ✓</span><div class="meter"><i style="width:100%"></i></div></div>
-          <div class="role2"><b>Billettsalg</b><span>1 av 2</span><div class="meter"><i style="width:50%"></i></div></div>
-          <div class="role2"><b>Rigging og rydding</b><span>2 av 4</span><div class="meter"><i style="width:50%"></i></div></div>
+    </div>
+  </section>
+
+  <section class="pad" id="kamper">
+    <div class="wrap sec">
+      <p class="lab">Kamper<span>hentet fra fotball.no</span></p>
+      <div class="body">
+        <p class="lead">Lim inn lagets kalenderlenke fra fotball.no én gang. Hver natt hentes hjemmekampene, banen holdes av med tid til oppvarming, og en trening som krasjer, merkes «Må flyttes» med varsel til laget.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Dag</th><th>Kamp</th><th>Bane</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Lør 12.</td><td>G16 – Nabo IL</td><td>Kunstgress 1, hel, 11:30–13:15</td><td>Hentet i natt</td></tr>
+              <tr><td>Lør 12.</td><td>J15 – Nabo IL 2</td><td>Kunstgress 2, halv, 13:30–15:00</td><td>Hentet i natt</td></tr>
+              <tr><td>Tir 15.</td><td>Trening G15</td><td>Krasjer med hjemmekamp 18:00</td><td class="flag">Må flyttes</td></tr>
+            </tbody>
+          </table>
         </div>
-        <div class="join"><span>Navnet ditt</span><b>Meld meg på</b></div>
-        <div class="teams" aria-label="Påmeldte per lag">
-          <div><b>G2014</b><div class="meter"><i style="width:100%"></i></div><em>4 av 4</em></div>
-          <div><b>J2014</b><div class="meter"><i style="width:50%"></i></div><em>2 av 4</em></div>
-        </div>
-        <p class="note" style="margin:0">Eksempel med oppdiktet kamp og lag.</p>
+        <p class="note">Eksempel med oppdiktede kamper. Kampsynken er én kilde blant flere, så andre idretter og forbund kan kobles på.</p>
       </div>
     </div>
   </section>
 
-  <section class="band">
-    <div class="wrap">
-      <h2>Alt det andre klubben holder styr på</h2>
-      <div class="grid">
-        <div><h3>Lagsider for foreldre</h3><p>Hvert lag får en egen side med treningstider, kamper, viktige datoer og lenker. Den deles med foreldrene uten innlogging.</p></div>
-        <div><h3>Utleie</h3><p>Hvem som helst kan be om å leie klubbhus og møterom, med prispakker, medlemsrabatt og leievilkår. Godkjent leie havner i kalenderen.</p></div>
-        <div><h3>Spillerlister</h3><p>Lim inn fra FIKS. Lagleder melder fra om nye spillere og krysser av for drakt, depositum og avgift.</p></div>
-        <div><h3>Dommerhonorar</h3><p>Lagleder registrerer hvem som dømte. Klubben godkjenner, skriver ut kvitteringer og laster ned fil til nettbanken.</p></div>
-        <div><h3>Eksterne lag</h3><p>Lag fra andre klubber søker om tid på banene dere leier ut. Banebruken telles per periode, som grunnlag for faktura.</p></div>
-        <div><h3>Garderober og infoskjerm</h3><p>Fordel garderober per booking, og vis dagens bruk på TV-en i klubbhuset.</p></div>
+  <section class="pad" id="sesongstart">
+    <div class="wrap sec">
+      <p class="lab">Sesongstart<span>treningstider for alle lag</span></p>
+      <div class="body">
+        <p class="lead">Lagene sender ønsker med 1., 2. og 3. prioritet. Klubben ser alt samlet, får et forslag til fordeling og legger hele sesongen inn i kalenderen på én gang.</p>
+        <ol class="steps">
+          <li><b>Send ut</b><span>Velg periode, frist, lag og baner. Laglederne får e-post, og booking kan stenges til tidene er fordelt.</span></li>
+          <li><b>Lagene ønsker</b><span>Antall økter i uka, og dag, tid, bane og del av banen for hver prioritet.</span></li>
+          <li><b>Forslag</b><span>Etter prioritet, eller med AI (Claude) som veier ønskene mot hverandre. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger.</span></li>
+          <li><b>Juster og lagre</b><span>Kollisjoner vises med en gang. Alle tidene blir ukentlige serier i kalenderen.</span></li>
+        </ol>
+        <figure class="solo"><img class="shot" src="bilder/treningsonsker.jpg" width="1280" height="800" loading="lazy" alt="Fordeling av treningstider: hvert lag har fått dag, tid, bane og del av banen, og en melding viser hvilke lag som ikke fikk alt de ønsket."><figcaption>Forslaget til fordeling kan endres før det lagres.</figcaption></figure>
       </div>
     </div>
   </section>
 
-  <section class="trust band" id="personvern">
-    <div class="wrap">
-      <div>
-        <h2>Laget for barneidrett og personvern</h2>
-        <p class="lead" style="margin-top:14px">En idrettsklubb behandler opplysninger om barn og foreldre. Derfor samler Klubbhuset inn så lite som mulig, og hver klubb har sine data for seg.</p>
-      </div>
-      <dl>
-        <div><dt>Data i EU</dt><dd>Lagres i Google Cloud i Europa. Hver klubbs data er skilt fra de andre.</dd></div>
-        <div><dt>Minst mulig</dt><dd>Bookinger inneholder lagnavn, ikke personer. Spillerlister har bare navn og fødselsår. Påmelding til dugnad krever bare navn.</dd></div>
-        <div><dt>Rett tilgang</dt><dd>Lagledere ser sine lag. Bare baneansvarlig ser kontonumre og forespørsler om leie.</dd></div>
-        <div><dt>Rydder etter seg</dt><dd>Påmeldinger og forespørsler slettes automatisk etter en fast tid som klubben velger.</dd></div>
-        <div><dt>Avtale på plass</dt><dd>Klubben er behandlingsansvarlig, og leverandøren er databehandler med egen avtale.</dd></div>
+  <section class="pad">
+    <div class="wrap sec">
+      <p class="lab">Ellers<span>det klubben også holder styr på</span></p>
+      <dl class="dl">
+        <div><dt>Lagsider</dt><dd>Treningstider, kamper, datoer og lenker for hvert lag, delt med foreldrene uten innlogging.</dd></div>
+        <div><dt>Utleie</dt><dd>Forespørsler om å leie klubbhus og møterom, med prispakker og leievilkår. Godkjent leie havner i kalenderen.</dd></div>
+        <div><dt>Spillerlister</dt><dd>Lim inn fra FIKS. Lagleder melder fra om nye spillere og krysser av for drakt, depositum og avgift.</dd></div>
+        <div><dt>Dommerhonorar</dt><dd>Lagleder registrerer hvem som dømte. Klubben godkjenner og laster ned fil til nettbanken.</dd></div>
+        <div><dt>Eksterne lag</dt><dd>Lag fra andre klubber søker om tid. Banebruken telles per periode, som grunnlag for faktura.</dd></div>
+        <div><dt>Garderober og infoskjerm</dt><dd>Fordel garderober per booking, og vis dagens bruk på TV-en i klubbhuset.</dd></div>
       </dl>
     </div>
   </section>
 
-  <section class="contact band" id="kontakt">
-    <div class="wrap">
-      <h2>Vil klubben deres prøve?</h2>
-      <p class="lead">Vi setter opp klubben med baner, lag og lagledere fra deres egne lister. Ta kontakt for pris og en gjennomgang.</p>
-      <div class="cta">
-        <a class="btn main" id="mail-link" href="mailto:kontakt@example.no?subject=Klubbhuset">Ta kontakt</a>
-        <a class="btn ghost" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
+  <section class="pad" id="personvern">
+    <div class="wrap sec">
+      <p class="lab">Personvern<span>barn og foreldre</span></p>
+      <div class="body">
+        <p class="lead">En idrettsklubb behandler opplysninger om barn og foreldre. Klubbhuset samler inn så lite som mulig, og hver klubb har sine data for seg.</p>
+        <dl class="dl">
+          <div><dt>Data i EU</dt><dd>Lagres i Google Cloud i Europa, og hver klubbs data er skilt fra de andre.</dd></div>
+          <div><dt>Minst mulig</dt><dd>Bookinger inneholder lagnavn, ikke personer. Påmelding til dugnad krever bare navn.</dd></div>
+          <div><dt>Rett tilgang</dt><dd>Lagledere ser sine lag. Bare baneansvarlig ser kontonumre og forespørsler om leie.</dd></div>
+          <div><dt>Rydder etter seg</dt><dd>Påmeldinger og forespørsler slettes automatisk etter en tid klubben velger.</dd></div>
+          <div><dt>Avtale</dt><dd>Klubben er behandlingsansvarlig, og leverandøren er databehandler med egen avtale.</dd></div>
+        </dl>
       </div>
-      <p class="addr">E-post: <span id="mail-text">kontakt@example.no</span> (eksempeladresse)</p>
+    </div>
+  </section>
+
+  <section class="contact pad" id="kontakt">
+    <div class="wrap sec">
+      <p class="lab">Kontakt</p>
+      <div class="body">
+        <p class="big">Vi setter opp klubben med baner, lag og lagledere fra deres egne lister. Ta kontakt for pris og en gjennomgang.</p>
+        <p>E-post: <a href="mailto:kontakt@example.no?subject=Klubbhuset">kontakt@example.no</a> <span class="muted">(eksempeladresse)</span></p>
+        <p><a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a></p>
+      </div>
     </div>
   </section>
 </main>
 
-<footer>
+<footer class="pad">
   <div class="wrap">
-    <span>Klubbhuset – banebooking for idrettslag</span>
+    <span>Klubbhuset – banebooking og dugnader for idrettslag</span>
     <span>Fungerer i nettleseren på mobil, nettbrett og PC</span>
   </div>
 </footer>

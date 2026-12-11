@@ -106,5 +106,6 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 
 Proprietær. Alle rettigheter forbeholdt.
 
-`site/animasjon.html` er en animert gjennomgang på ett minutt. `site/video/klubbhuset-pa-ett-minutt.mp4` er et
-opptak av den, laget med Playwright (`#opptak` i adressen skjuler knappene) og ffmpeg.
+`site/video/klubbhuset-gjennomgang.mp4` er et opptak av den nøytrale demoen med teksting, og `site/video.html` viser det.
+Opptaket lages med `site/verktoy/opptak.cjs` (Playwright, mot `web/dist-demo` servert på port 4599) og settes sammen med
+`site/verktoy/sett-sammen.py` (ffmpeg).
