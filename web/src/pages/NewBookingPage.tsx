@@ -221,7 +221,7 @@ export function NewBookingPage() {
         {needsTitle && (
           <label className="field">
             Hva gjelder det?
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="F.eks. Bedriftslag Ringerike, cup, dugnad" maxLength={80} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="F.eks. bedriftslag, cup, dugnad" maxLength={80} />
           </label>
         )}
         <div className="grid-2">

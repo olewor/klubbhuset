@@ -1,4 +1,6 @@
-# Klubbhuset – banebooking for idrettslag
+# Lagtid – banebooking og dugnader for idrettslag
+
+Produktet het tidligere Klubbhuset. Repoet og Firebase-prosjektet beholder det gamle navnet.
 
 Lagledere booker baner selv, kamper fra fotball.no legges inn automatisk, og alle får varsel når noe endres.
 Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging) og React.
@@ -67,7 +69,7 @@ Da blir du baneansvarlig i testklubben.
 Vil du bare se hvordan appen ser ut, uten Firebase og emulatorer:
 
 ```bash
-npm run demo --prefix web                  # http://localhost:5174/c/hbk, testdata i minnet
+npm run demo --prefix web                  # http://localhost:5174/c/demo, testdata i minnet
 ```
 
 Statisk demo til å vise frem eller sende videre (kan legges på hvilken som helst statisk vert):
@@ -76,7 +78,13 @@ Statisk demo til å vise frem eller sende videre (kan legges på hvilken som hel
 cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-demo/
 ```
 
-I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder eller ikke innlogget.
+Demoen viser den oppdiktede klubben «Eksempel IL» (`web/preview/seed-demo.js`), og kan vises til hvem som helst.
+Med `DEMO_CLUB=hbk` foran kommandoen brukes HBK-testdataene (`web/preview/seed.js`) i stedet, og den statiske
+demoen havner i `web/dist-demo-hbk/`.
+
+I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder, ekstern klubb eller ikke innlogget.
+
+`site/` er en enkel produktside for Lagtid (én HTML-fil). Skjermbildene i `site/bilder/` er tatt fra den nøytrale demoen.
 
 Tester og typesjekk:
 
@@ -99,3 +107,7 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 ## Lisens
 
 Proprietær. Alle rettigheter forbeholdt.
+
+`site/video/lagtid-gjennomgang.mp4` er et opptak av den nøytrale demoen med teksting, og `site/video.html` viser det.
+Opptaket lages med `site/verktoy/opptak.cjs` (Playwright, mot `web/dist-demo` servert på port 4599) og settes sammen med
+`site/verktoy/sett-sammen.py` (ffmpeg).

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Sikkerhetsregler for Klubbhuset.
+// Sikkerhetsregler for Lagtid.
 // Prinsipp: Banekalenderen er offentlig (lesing). All booking skjer via Cloud Functions,
 // som sjekker rettigheter og hindrer dobbeltbooking. Baneansvarlig (admin) kan endre
 // oppsett direkte: baner, lag, personer, invitasjoner og sperringer.

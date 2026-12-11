@@ -198,7 +198,7 @@ export function buildIcal(calName: string, events: IcalOutEvent[], now = Date.no
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Klubbhuset//Banebooking//NO',
+    'PRODID:-//Lagtid//Banebooking//NO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(calName)}`,

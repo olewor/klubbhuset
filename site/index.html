@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lagtid banebooking</title>
+<meta name="claude:search" content="Produktside for Lagtid, banebooking og dugnader for idrettslag. Siden viser en video og skjermbilder fra demoen, og forklarer kalender, booking for lagledere, kamper fra fotball.no, dugnader, fordeling av treningstider og personvern. Hvit side med svart tekst, grønne felt og tabeller, som et kampprogram eller en enkel brosjyre.">
+<link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f110f);--ink:light-dark(#111,#eceee9);--ink2:light-dark(#555b52,#a9b0a5);--rule:light-dark(#111,#eceee9);--hair:light-dark(#d9dcd4,#2b2f2a);--green:#1f5a17;--mark:light-dark(#1f5a17,#fff);--lime:#c6f05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
+img,video{display:block;max-width:100%;height:auto}
+figure{margin:0}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1.5px}
+a:focus-visible,button:focus-visible{outline:3px solid #ff6a2b;outline-offset:3px}
+h1,h2,h3{margin:0;font-stretch:72%;font-weight:800;line-height:1.02;letter-spacing:-.005em}
+h1{font-size:clamp(46px,8.4vw,112px)}
+h2{font-size:clamp(34px,4.6vw,58px)}
+h3{font-size:24px;font-stretch:85%;font-weight:700}
+p{margin:0}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--ink2)}
+.note{font-size:14px;color:var(--ink2)}
+.shot{border:1px solid var(--rule);background:#fff}
+
+/* Topp */
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:2px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:28px;min-height:58px;flex-wrap:wrap}
+.logo{display:block;margin-right:auto;line-height:0}
+.lg{height:30px;width:auto;display:block}
+nav{display:flex;gap:22px;flex-wrap:wrap;font-size:16px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.try{font-weight:700;font-size:16px}
+@media (max-width:820px){nav{display:none}}
+
+/* Åpning */
+.open{padding-block:clamp(36px,6vw,80px) 0}
+.open .lead{font-size:clamp(19px,1.9vw,23px);max-width:44ch;margin-top:22px}
+.open .acts{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:17px}
+.btn:hover{background:var(--green);color:#fff}
+.film{margin-top:clamp(30px,5vw,56px);position:relative}
+.film video{width:100%;aspect-ratio:16/9;background:#111;border:1px solid var(--rule)}
+.film figcaption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:10px;font-size:14px;color:var(--ink2)}
+
+/* Seksjoner som et program: etikett til venstre, innhold til høyre */
+section{padding-block:clamp(44px,6vw,84px)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(20px,4vw,64px);border-top:2px solid var(--rule);padding-top:18px}
+.sec>.lab{font-weight:700;font-size:16px}
+.sec>.lab span{display:block;font-weight:400;color:var(--ink2)}
+.sec .body>*+*{margin-top:22px}
+.sec .lead{font-size:clamp(19px,1.7vw,22px);max-width:52ch}
+@media (max-width:820px){.sec{grid-template-columns:1fr}}
+
+/* Roller som tre spalter med streker */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--hair)}
+.cols>div{padding:18px 20px 6px 0}
+.cols>div+div{padding-left:20px;border-left:1px solid var(--hair)}
+.cols h3{margin-bottom:10px}
+.cols ul{margin:0;padding:0;list-style:none}
+.cols li{padding:8px 0;border-top:1px solid var(--hair);font-size:16px}
+.cols li:first-child{border-top:0}
+@media (max-width:820px){.cols{grid-template-columns:1fr}.cols>div+div{padding-left:0;border-left:0;border-top:1px solid var(--hair)}}
+
+.pair{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:20px;align-items:end}
+.pair figure,.solo figure{margin:0}
+figcaption{font-size:14px;color:var(--ink2);padding-top:8px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}}
+
+/* Dugnad: grønt felt */
+.dug{background:var(--green);color:#f2f6ee}
+.dug .sec{border-top-color:#f2f6ee}
+.dug .muted,.dug figcaption,.dug .lab span{color:#c3d8ba}
+.dug ol{margin:0;padding:0;list-style:none;counter-reset:d;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.dug li{counter-increment:d;display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:14px 0;border-top:1px solid rgba(242,246,238,.35);font-size:17px}
+.dug li::before{content:counter(d);font-weight:800;font-stretch:72%;font-size:24px;line-height:1;color:var(--lime)}
+.dug .shot{border-color:#0b2507}
+.dug .btn{background:var(--lime);color:#111}
+.dug .btn:hover{background:#fff}
+@media (max-width:820px){.dug ol{grid-template-columns:1fr}}
+
+/* Terminliste */
+table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:11px 12px 11px 0;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:14px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--rule)}
+td.flag{font-weight:700;color:#c2410c}
+.scroll{overflow-x:auto}
+
+/* Trinn */
+.steps{margin:0;padding:0;list-style:none;border-top:1px solid var(--hair)}
+.steps li{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;padding:13px 0;border-bottom:1px solid var(--hair)}
+.steps b{font-weight:700}
+@media (max-width:520px){.steps li{grid-template-columns:1fr;gap:2px}}
+
+/* Liste med streker */
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0}
+.dl div{padding:14px 0;border-top:1px solid var(--hair)}
+.dl dt{font-weight:700}
+.dl dd{margin:4px 0 0;color:var(--ink2);font-size:16px}
+@media (max-width:640px){.dl{grid-template-columns:1fr}}
+
+/* Kontakt */
+.contact .big{font-size:clamp(26px,3.4vw,40px);font-weight:700;font-stretch:80%;line-height:1.15;max-width:30ch}
+footer{border-top:2px solid var(--rule);padding-block:22px 34px;font-size:14px;color:var(--ink2)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="pad">
+  <div class="wrap">
+    <a class="logo" href="#top"><svg class="lg" viewBox="0 0 205.3 66" role="img" aria-label="Lagtid"><path d="M5 28 32 5l27 23v31H5z" fill="var(--mark)"/><path d="M5 43h17.1M42.9 43H59" stroke="var(--bg)" stroke-width="3.4"/><circle cx="32" cy="43" r="8" fill="none" stroke="var(--bg)" stroke-width="3.4"/><path transform="translate(79 50) scale(0.05248)" d="M53.22521162033081 0.0V-687.4233024120331H212.75409841537476V-135.9934277534485H453.55769872665405V0.0Z M619.2258887290955 12.0Q589.2865836620331 12.0 564.5890169143677 3.4348706007003784Q539.8914501667023 -5.130258798599243 521.8791682720184 -22.898494482040405Q503.8668863773346 -40.66673016548157 494.1670296192169 -68.5820882320404Q484.46717286109924 -96.49744629859924 484.46717286109924 -134.3180582523346Q484.46717286109924 -179.58266925811768 500.1293383836746 -213.88761961460114Q515.79150390625 -248.1925699710846 547.3302661180496 -271.3681070804596Q578.8690283298492 -294.5436441898346 626.8432821035385 -306.1842691898346Q674.8175358772278 -317.8248941898346 739.1281983852386 -317.8248941898346V-369.41398763656616Q739.1281983852386 -387.9302897453308 733.9661256074905 -400.6416219472885Q728.8040528297424 -413.3529541492462 718.1108993291855 -420.4452018737793Q707.4177458286285 -427.5374495983124 690.1025049686432 -427.5374495983124Q671.1476905345917 -427.5374495983124 659.6106934547424 -420.38174402713776Q648.0736963748932 -413.22603845596313 643.1210026741028 -401.1435180902481Q638.1683089733124 -389.0609977245331 638.1683089733124 -373.3994872570038V-364.44981932640076H503.59889483451843Q502.59889483451843 -368.5699739456177 502.59889483451843 -372.5150797367096Q502.59889483451843 -376.4601855278015 502.59889483451843 -381.15703773498535Q502.59889483451843 -432.8319938182831 525.6534326076508 -468.07048177719116Q548.7079703807831 -503.30896973609924 591.9994189739227 -521.3661360740662Q635.2908675670624 -539.4233024120331 695.6331918239594 -539.4233024120331Q747.5457894802094 -539.4233024120331 789.687335729599 -524.6485506296158Q831.8288819789886 -509.8737988471985 856.6298333406448 -473.93952882289886Q881.430784702301 -438.00525879859924 881.430784702301 -374.1107258796692V-134.74429035186768Q881.430784702301 -119.58511066436768 888.6860239505768 -110.71610105037689Q895.9412631988525 -101.84709143638611 910.5716342926025 -101.84709143638611H932.8445103168488V-6.510216474533081Q916.872230052948 1.330603837966919 894.8225376605988 6.4370304346084595Q872.7728452682495 11.54345703125 848.1147918701172 11.54345703125Q821.1215512752533 11.54345703125 801.1449317932129 3.347205400466919Q781.1683123111725 -4.849046230316162 769.1436541080475 -19.504733085632324Q757.1189959049225 -34.160419940948486 753.1223764419556 -53.663912773132324H748.1165919303894Q736.102618932724 -35.62488770484924 718.6938705444336 -20.708909511566162Q701.2851221561432 -5.792931318283081 677.0210930109024 3.1035343408584595Q652.7570638656616 12.0 619.2258887290955 12.0ZM676.4060661792755 -99.93738436698914Q690.705156326294 -99.93738436698914 702.2708114385605 -106.4986823797226Q713.836466550827 -113.05998039245605 722.0662224292755 -124.5904792547226Q730.295978307724 -136.12097811698914 734.7120883464813 -152.25226962566376Q739.1281983852386 -168.38356113433838 739.1281983852386 -187.73978185653687V-235.9829866886139Q697.2508659362793 -235.9829866886139 673.4605070352554 -225.90976238250732Q649.6701481342316 -215.83653807640076 640.0740324258804 -198.20141518115997Q630.4779167175293 -180.5662922859192 630.4779167175293 -157.21011066436768Q630.4779167175293 -138.90786290168762 635.7807267904282 -125.95755445957184Q641.083536863327 -113.00724601745605 651.3058179616928 -106.4723151922226Q661.5280990600586 -99.93738436698914 676.4060661792755 -99.93738436698914Z M1063.040450811386 201.92623376846313Q1023.3484439849854 201.92623376846313 992.8925211429596 184.34966719150543Q962.4365983009338 166.77310061454773 945.3896484375 136.40818524360657Q928.3426985740662 106.0432698726654 928.3426985740662 69.22626304626465Q928.3426985740662 30.604755878448486 948.8531779050827 0.866248369216919Q969.3636572360992 -28.87225914001465 1001.7229199409485 -45.50601077079773Q977.5066862106323 -60.49564456939697 964.1834253072739 -83.2782096862793Q950.8601644039154 -106.06077480316162 950.8601644039154 -133.38799810409546Q950.8601644039154 -166.1159131526947 971.9067578315735 -193.6833155155182Q992.9533512592316 -221.25071787834167 1032.2140934467316 -232.4919662475586Q1000.9152653217316 -256.69325041770935 983.0147241353989 -290.08635425567627Q965.1141829490662 -323.4794580936432 965.1141829490662 -365.1156120300293Q965.1141829490662 -421.20827317237854 988.0863517522812 -460.01431238651276Q1011.0585205554962 -498.820351600647 1053.8769369125366 -519.12182700634Q1096.695353269577 -539.4233024120331 1155.1740186214447 -539.4233024120331Q1176.484415769577 -539.4233024120331 1194.2175130844116 -536.5817309617996Q1211.9506103992462 -533.7401595115662 1226.8615169525146 -528.3934049606323Q1248.6847982406616 -544.8215153217316 1261.119669675827 -568.8393375873566Q1273.5545411109924 -592.8571598529816 1276.2215332984924 -622.2903401851654H1387.3374073505402Q1387.3374073505402 -579.1305224895477 1375.3041855096817 -552.5240958929062Q1363.2709636688232 -525.9176692962646 1342.7588127851486 -510.763672709465Q1322.246661901474 -495.6096761226654 1297.2531592845917 -486.1223340034485Q1320.3424773216248 -463.7859456539154 1332.4334856271744 -433.53709149360657Q1344.524493932724 -403.28823733329773 1344.524493932724 -367.5331299304962Q1344.524493932724 -315.1165885925293 1323.6678980588913 -276.3471517562866Q1302.8113021850586 -237.57771492004395 1264.6610621213913 -216.14983081817627Q1226.510822057724 -194.7219467163086 1174.3901808261871 -194.7219467163086H1123.5779819488525Q1101.5194613933563 -194.7219467163086 1089.253986120224 -186.36146330833435Q1076.9885108470917 -178.0009799003601 1076.9885108470917 -159.67492032051086Q1076.9885108470917 -143.5833854675293 1089.4885303974152 -134.95971846580505Q1101.9885499477386 -126.33605146408081 1123.5139813423157 -126.33605146408081H1246.4756999015808Q1316.0099577903748 -126.33605146408081 1351.2291773557663 -82.20002686977386Q1386.4483969211578 -38.06400227546692 1386.4483969211578 27.41417646408081Q1386.4483969211578 75.18877935409546 1366.232538342476 114.73956060409546Q1346.016679763794 154.29034185409546 1307.7985490560532 178.1082878112793Q1269.5804183483124 201.92623376846313 1215.1056218147278 201.92623376846313ZM1117.7636377811432 105.79977059364319H1192.9631543159485Q1209.7252864837646 105.79977059364319 1222.4341959953308 98.3941398859024Q1235.143105506897 90.98850917816162 1242.459511756897 77.41010177135468Q1249.775918006897 63.83169436454773 1249.775918006897 46.81336426734924Q1249.775918006897 19.752628564834595 1234.7564054727554 4.229715943336487Q1219.736892938614 -11.293196678161621 1196.2791097164154 -11.293196678161621H1117.7636377811432Q1094.7062826156616 -11.293196678161621 1079.145585179329 4.306413531303406Q1063.5848877429962 19.906023740768433 1063.5848877429962 46.26990723609924Q1063.5848877429962 72.97017908096313 1078.917313694954 89.38497483730316Q1094.2497396469116 105.79977059364319 1117.7636377811432 105.79977059364319ZM1155.0081152915955 -285.4583480358124Q1181.80761885643 -285.4583480358124 1194.3384937047958 -304.80236089229584Q1206.8693685531616 -324.1463737487793 1206.8693685531616 -366.7963135242462Q1206.8693685531616 -409.44625329971313 1194.3384937047958 -428.8983830213547Q1181.80761885643 -448.3505127429962 1155.0081152915955 -448.3505127429962Q1128.7807276248932 -448.3505127429962 1115.9066097736359 -428.8983830213547Q1103.0324919223785 -409.44625329971313 1103.0324919223785 -366.7963135242462Q1103.0324919223785 -338.9896354675293 1108.5207170248032 -320.68175542354584Q1114.0089421272278 -302.3738753795624 1125.6712769269943 -293.9161117076874Q1137.3336117267609 -285.4583480358124 1155.0081152915955 -285.4583480358124Z M1557.4340138435364 12.0Q1518.034298658371 12.0 1492.1319727897644 -1.8136450052261353Q1466.2296469211578 -15.62729001045227 1453.7977051734924 -43.25153887271881Q1441.365763425827 -70.87578773498535 1441.365763425827 -110.29905438423157V-413.51217126846313H1392.4738981723785V-527.4233024120331H1445.5453760623932L1471.605999469757 -683.5065739154816H1583.6683497428894V-527.4233024120331H1652.9565887451172V-413.51217126846313H1583.6683497428894V-147.54875493049622Q1583.6683497428894 -125.15384602546692 1590.047237277031 -114.30132484436035Q1596.4261248111725 -103.44880366325378 1615.3851857185364 -103.44880366325378H1652.9565887451172V-3.949669599533081Q1637.0849692821503 0.593787431716919 1620.2005788087845 4.4370304346084595Q1603.3161883354187 8.2802734375 1587.557004570961 10.14013671875Q1571.7978208065033 12.0 1557.4340138435364 12.0Z M1710.7433903217316 -601.4615023136139V-724.4233024120331H1853.045976638794V-601.4615023136139ZM1710.7433903217316 0.0V-527.4233024120331H1853.045976638794V0.0Z M2070.4568457603455 12.0Q2018.3328597545624 12.0 1984.3346623182297 -18.247633457183838Q1950.336464881897 -48.495266914367676 1934.1358748674393 -110.73604571819305Q1917.9352848529816 -172.97682452201843 1917.9352848529816 -268.3556184768677Q1917.9352848529816 -362.39802408218384 1933.6593497991562 -422.2327221632004Q1949.3834147453308 -482.0674202442169 1982.2924072742462 -510.745361328125Q2015.2013998031616 -539.4233024120331 2065.0027458667755 -539.4233024120331Q2093.3552458286285 -539.4233024120331 2114.213061571121 -530.8690096139908Q2135.070877313614 -522.3147168159485 2150.2307707071304 -506.61221194267273Q2165.390664100647 -490.909707069397 2174.952675819397 -469.61328291893005H2180.35888838768V-724.4233024120331H2323.0619027614594V0.0H2205.7775716781616L2196.6150488853455 -64.62849450111389H2191.0886816978455Q2175.5105566978455 -30.824970722198486 2146.008378148079 -9.412485361099243Q2116.5061995983124 12.0 2070.4568457603455 12.0ZM2122.428750038147 -110.65129065513611Q2144.451210975647 -110.65129065513611 2157.1399129629135 -123.9696695804596Q2169.82861495018 -137.28804850578308 2175.4369946718216 -163.30512046813965Q2181.045374393463 -189.32219243049622 2181.045374393463 -227.63510584831238V-292.86166501045227Q2181.045374393463 -322.7018847465515 2177.74316573143 -344.7200268507004Q2174.440957069397 -366.73816895484924 2167.4727140665054 -381.30540204048157Q2160.504471063614 -395.8726351261139 2149.130485057831 -403.11080408096313Q2137.7564990520477 -410.3489730358124 2121.755973339081 -410.3489730358124Q2101.1190299987793 -410.3489730358124 2088.409745335579 -398.1696606874466Q2075.7004606723785 -385.9903483390808 2069.8833220005035 -360.6391797065735Q2064.0661833286285 -335.28801107406616 2064.0661833286285 -294.412109375V-226.20481610298157Q2064.0661833286285 -186.5222737789154 2069.715127825737 -160.86277425289154Q2075.3640723228455 -135.20327472686768 2088.2415511608124 -122.92728269100189Q2101.1190299987793 -110.65129065513611 2122.428750038147 -110.65129065513611Z" fill="currentColor"/></svg></a>
+    <nav aria-label="Innhold">
+      <a href="#kalender">Kalender</a>
+      <a href="#dugnader">Dugnader</a>
+      <a href="#kamper">Kamper</a>
+      <a href="#sesongstart">Sesongstart</a>
+      <a href="#personvern">Personvern</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="try" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen →</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="open pad">
+    <div class="wrap">
+      <h1>Banebooking og dugnader for idrettslag</h1>
+      <p class="lead">Lagledere booker selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
+      <div class="acts">
+        <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
+        <a href="#kontakt">Ta kontakt</a>
+      </div>
+      <figure class="film">
+        <video controls playsinline preload="metadata" poster="video/plakat.jpg" aria-label="Opptak av demoen: kalender, booking, godkjenning, kamper, dugnad og treningstider">
+          <source src="video/lagtid-gjennomgang.mp4" type="video/mp4">
+        </video>
+        <figcaption><span>Opptak fra demoen, uten lyd.</span><span>Eksempel IL er en oppdiktet klubb.</span></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section class="pad" id="kalender">
+    <div class="wrap sec">
+      <p class="lab">Kalenderen<span>for hele klubben</span></p>
+      <div class="body">
+        <p class="lead">Alle baner, haller og rom, delt i hel, halv og kvart bane. Hver bruker ser det de trenger, og ingen må ringe rundt for å finne en ledig tid.</p>
+        <figure class="solo"><img class="shot" src="bilder/kalender-uke.jpg" width="1280" height="800" loading="lazy" alt="Ukekalender for Kunstgress 1 med treninger for barne-, ungdoms- og voksenlag og kamper i ulike farger."><figcaption>Uka på Kunstgress 1. Barn, ungdom, voksne og kamper har hver sin farge.</figcaption></figure>
+        <div class="cols">
+          <div><h3>Baneansvarlig</h3><ul>
+            <li>Dag, uke eller måned, etter bane eller etter lag</li>
+            <li>Godkjenn forespørsler, eller la bookinger gå rett inn</li>
+            <li>Steng en bane for snø eller vedlikehold, og berørte lag får beskjed</li>
+            <li>Dra en økt til ny tid rett i kalenderen</li>
+            <li>Logg over alle endringer</li></ul></div>
+          <div><h3>Lagleder og trener</h3><ul>
+            <li>Book én gang eller hver uke, med sjekk av ledig tid mens man velger</li>
+            <li>Min side med lagets bookinger, kamper og dugnader</li>
+            <li>Frigi tider laget ikke bruker</li>
+            <li>Varsel i appen, på e-post og som push, og påminnelse dagen før</li></ul></div>
+          <div><h3>Spillere og foreldre</h3><ul>
+            <li>Banekalenderen og lagsidene er åpne, uten innlogging</li>
+            <li>Abonner på lagets kalender på telefonen</li>
+            <li>Meld deg på dugnad med bare navnet</li>
+            <li>Infoskjerm på TV-en i klubbhuset</li></ul></div>
+        </div>
+        <div class="pair">
+          <figure><img class="shot" src="bilder/oversikt.jpg" width="1280" height="900" loading="lazy" alt="Oversikten for baneansvarlig med forespørsler som venter på godkjenning, bookinger som må flyttes og når kampene sist ble hentet."><figcaption>Baneansvarlig ser det som venter på svar.</figcaption></figure>
+          <figure><img class="shot" src="bilder/booking-mobil.jpg" width="390" height="664" loading="lazy" alt="Booking på mobil: valgt tid 18:30 til 20:00 på Kunstgress 2, halv B, med melding om at tiden er ledig."><figcaption>Lagleder booker på mobilen.</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="dug pad" id="dugnader">
+    <div class="wrap sec">
+      <p class="lab">Dugnader<span>uten lister i chatten</span></p>
+      <div class="body">
+        <h2>Foreldrene melder seg på selv, og alle ser hva som mangler</h2>
+        <ol>
+          <li>Klubben gir en dugnad til alle lag eller noen få, med hvor mange hvert lag skal stille og hvilke oppgaver som trengs.</li>
+          <li>Kampdugnader lages med ett trykk fra hjemmekampene i kalenderen.</li>
+          <li>Foreldre melder seg på fra lagsiden på mobilen, uten å lage bruker, og kan melde seg av selv.</li>
+          <li>Lagleder ser hvem som kommer og krysser av for oppmøte. Klubben ser hva hvert lag har stilt med.</li>
+        </ol>
+        <figure class="solo"><img class="shot" src="bilder/dugnad-lagside.jpg" width="922" height="703" loading="lazy" alt="Dugnader på lagsiden til G2014: rydding av garderober og en kampdugnad med oppgavene billettsalg, kiosk og vakt, hver med antall påmeldte og en knapp for å melde seg på."><figcaption>Slik ser foreldrene dugnadene på lagsiden. Bare navnet til den voksne lagres, og påmeldingene slettes automatisk etter en tid klubben velger.</figcaption></figure>
+        <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Se dugnadene i demoen</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="kamper">
+    <div class="wrap sec">
+      <p class="lab">Kamper<span>hentet fra fotball.no</span></p>
+      <div class="body">
+        <p class="lead">Lim inn lagets kalenderlenke fra fotball.no én gang. Hver natt hentes hjemmekampene, banen holdes av med tid til oppvarming, og en trening som krasjer, merkes «Må flyttes» med varsel til laget.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Dag</th><th>Kamp</th><th>Bane</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Lør 12.</td><td>G16 – Nabo IL</td><td>Kunstgress 1, hel, 11:30–13:15</td><td>Hentet i natt</td></tr>
+              <tr><td>Lør 12.</td><td>J15 – Nabo IL 2</td><td>Kunstgress 2, halv, 13:30–15:00</td><td>Hentet i natt</td></tr>
+              <tr><td>Tir 15.</td><td>Trening G15</td><td>Krasjer med hjemmekamp 18:00</td><td class="flag">Må flyttes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">Eksempel med oppdiktede kamper. Kampsynken er én kilde blant flere, så andre idretter og forbund kan kobles på.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad" id="sesongstart">
+    <div class="wrap sec">
+      <p class="lab">Sesongstart<span>treningstider for alle lag</span></p>
+      <div class="body">
+        <p class="lead">Lagene sender ønsker med 1., 2. og 3. prioritet. Klubben ser alt samlet, får et forslag til fordeling og legger hele sesongen inn i kalenderen på én gang.</p>
+        <ol class="steps">
+          <li><b>Send ut</b><span>Velg periode, frist, lag og baner. Laglederne får e-post, og booking kan stenges til tidene er fordelt.</span></li>
+          <li><b>Lagene ønsker</b><span>Antall økter i uka, og dag, tid, bane og del av banen for hver prioritet.</span></li>
+          <li><b>Forslag</b><span>Etter prioritet, eller med AI (Claude) som veier ønskene mot hverandre. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger.</span></li>
+          <li><b>Juster og lagre</b><span>Kollisjoner vises med en gang. Alle tidene blir ukentlige serier i kalenderen.</span></li>
+        </ol>
+        <figure class="solo"><img class="shot" src="bilder/treningsonsker.jpg" width="1280" height="800" loading="lazy" alt="Fordeling av treningstider: hvert lag har fått dag, tid, bane og del av banen, og en melding viser hvilke lag som ikke fikk alt de ønsket."><figcaption>Forslaget til fordeling kan endres før det lagres.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad">
+    <div class="wrap sec">
+      <p class="lab">Ellers<span>det klubben også holder styr på</span></p>
+      <dl class="dl">
+        <div><dt>Lagsider</dt><dd>Treningstider, kamper, datoer og lenker for hvert lag, delt med foreldrene uten innlogging.</dd></div>
+        <div><dt>Utleie</dt><dd>Forespørsler om å leie klubbhus og møterom, med prispakker og leievilkår. Godkjent leie havner i kalenderen.</dd></div>
+        <div><dt>Spillerlister</dt><dd>Lim inn fra FIKS. Lagleder melder fra om nye spillere og krysser av for drakt, depositum og avgift.</dd></div>
+        <div><dt>Dommerhonorar</dt><dd>Lagleder registrerer hvem som dømte. Klubben godkjenner og laster ned fil til nettbanken.</dd></div>
+        <div><dt>Eksterne lag</dt><dd>Lag fra andre klubber søker om tid. Banebruken telles per periode, som grunnlag for faktura.</dd></div>
+        <div><dt>Garderober og infoskjerm</dt><dd>Fordel garderober per booking, og vis dagens bruk på TV-en i klubbhuset.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="pad" id="personvern">
+    <div class="wrap sec">
+      <p class="lab">Personvern<span>barn og foreldre</span></p>
+      <div class="body">
+        <p class="lead">En idrettsklubb behandler opplysninger om barn og foreldre. Lagtid samler inn så lite som mulig, og hver klubb har sine data for seg.</p>
+        <dl class="dl">
+          <div><dt>Data i EU</dt><dd>Lagres i Google Cloud i Europa, og hver klubbs data er skilt fra de andre.</dd></div>
+          <div><dt>Minst mulig</dt><dd>Bookinger inneholder lagnavn, ikke personer. Påmelding til dugnad krever bare navn.</dd></div>
+          <div><dt>Rett tilgang</dt><dd>Lagledere ser sine lag. Bare baneansvarlig ser kontonumre og forespørsler om leie.</dd></div>
+          <div><dt>Rydder etter seg</dt><dd>Påmeldinger og forespørsler slettes automatisk etter en tid klubben velger.</dd></div>
+          <div><dt>Avtale</dt><dd>Klubben er behandlingsansvarlig, og leverandøren er databehandler med egen avtale.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact pad" id="kontakt">
+    <div class="wrap sec">
+      <p class="lab">Kontakt</p>
+      <div class="body">
+        <p class="big">Vi setter opp klubben med baner, lag og lagledere fra deres egne lister. Ta kontakt for pris og en gjennomgang.</p>
+        <p>E-post: <a href="mailto:kontakt@example.no?subject=Lagtid">kontakt@example.no</a> <span class="muted">(eksempeladresse)</span></p>
+        <p><a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="pad">
+  <div class="wrap">
+    <span>Lagtid – banebooking og dugnader for idrettslag</span>
+    <span>Fungerer i nettleseren på mobil, nettbrett og PC</span>
+  </div>
+</footer>
+
+</body>
+</html>

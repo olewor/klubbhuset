@@ -1,6 +1,6 @@
 {
-  "name": "Klubbhuset – banebooking",
-  "short_name": "Klubbhuset",
+  "name": "Lagtid – banebooking",
+  "short_name": "Lagtid",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F4F5F1",

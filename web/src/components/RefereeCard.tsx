@@ -139,7 +139,7 @@ function PayoutForm({ match, teamIds, onDone }: { match?: WithId<Booking>; teamI
               <select value={team} onChange={(e) => setTeam(e.target.value)}>{teamIds.map((t) => <option key={t} value={t}>{teamById.get(t)?.name ?? t}</option>)}</select>
             </label>
           )}
-          <label className="field" style={{ flex: 2, minWidth: 180 }}>Kamp<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="For eksempel Hønefoss G12 – Jevnaker" /></label>
+          <label className="field" style={{ flex: 2, minWidth: 180 }}>Kamp<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="For eksempel G12 – Nabo IL" /></label>
           <label className="field" style={{ flex: 1, minWidth: 140 }}>Dato<input type="date" value={day} max={osloDay(Date.now())} onChange={(e) => e.target.value && setDay(e.target.value)} /></label>
         </div>
       )}

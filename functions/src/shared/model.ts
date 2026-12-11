@@ -1,4 +1,4 @@
-// Delte typer for Klubbhuset. Brukes av både Cloud Functions og webappen.
+// Delte typer for Lagtid. Brukes av både Cloud Functions og webappen.
 // Ingen Firebase-importer her: filen må kunne kjøres i nettleser og i Node.
 
 /** Alle tider lagres som epoch-millisekunder (UTC). Visning skjer i Europe/Oslo. */
@@ -478,7 +478,7 @@ export type PayoutStatus = 'new' | 'approved' | 'paid' | 'rejected';
 export interface RefereePayout {
   teamId: string;
   bookingId?: string;
-  /** Kampen, f.eks. «Hønefoss G12 – Jevnaker G12» */
+  /** Kampen, f.eks. «Eksempel G12 – Nabo IL G12» */
   match: string;
   day: string;
   refereeId?: string;

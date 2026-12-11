@@ -56,8 +56,8 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Secret | `ANTHROPIC_API_KEY` | Valgfri, for «Forslag fra Claude» ved fordeling av treningstider. Lag nøkkelen i Claude Console (console.anthropic.com → API Keys). Uten den virker alt annet, også det vanlige forslaget. |
 | Variable | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Fra web-appen i Firebase |
 | Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
-| Variable | `VITE_APP_NAME` | For eksempel `Klubbhuset` |
-| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Klubbhuset <varsel@klubbhuset.io>` og `https://klubbhuset.io` |
+| Variable | `VITE_APP_NAME` | For eksempel `Lagtid` |
+| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://lagtid.no` |
 
 ### E-post med Resend
 

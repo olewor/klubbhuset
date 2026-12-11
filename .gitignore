@@ -12,3 +12,6 @@ ui-debug.log*
 .DS_Store
 service-account*.json
 web/dist-demo/
+web/dist-demo-hbk/
+site/verktoy/clips/
+site/verktoy/film.mp4

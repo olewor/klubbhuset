@@ -1,5 +1,6 @@
 // Enkel Firestore-etterligning i minnet, bare for visuell forhåndsvisning (npm run preview:demo).
-import { seed } from './seed.js';
+// Hvilken demoklubb som brukes, velges i vite.demo.config.ts (DEMO_CLUB=hbk gir HBK-demoen).
+import { seed } from '@demo-seed';
 
 const store = new Map(Object.entries(seed()));
 const listeners = new Set();

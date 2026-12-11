@@ -77,7 +77,7 @@ export function ClubProvider({ clubId, children }: { clubId: string; children: R
   // Bruk klubbens farge i hele appen.
   useEffect(() => {
     if (club?.primaryColor) document.documentElement.style.setProperty('--brand', club.primaryColor);
-    document.title = club ? `${club.shortName ?? club.name} · Banebooking` : 'Klubbhuset';
+    document.title = club ? `${club.shortName ?? club.name} · Banebooking` : 'Lagtid';
   }, [club]);
 
   const value = useMemo<ClubState>(() => {
