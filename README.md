@@ -67,7 +67,7 @@ Da blir du baneansvarlig i testklubben.
 Vil du bare se hvordan appen ser ut, uten Firebase og emulatorer:
 
 ```bash
-npm run demo --prefix web                  # http://localhost:5174/c/hbk, testdata i minnet
+npm run demo --prefix web                  # http://localhost:5174/c/demo, testdata i minnet
 ```
 
 Statisk demo til å vise frem eller sende videre (kan legges på hvilken som helst statisk vert):
@@ -76,7 +76,13 @@ Statisk demo til å vise frem eller sende videre (kan legges på hvilken som hel
 cd web && npx vite build --config vite.demo-static.config.ts   # → web/dist-demo/
 ```
 
-I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder eller ikke innlogget.
+Demoen viser den oppdiktede klubben «Eksempel IL» (`web/preview/seed-demo.js`), og kan vises til hvem som helst.
+Med `DEMO_CLUB=hbk` foran kommandoen brukes HBK-testdataene (`web/preview/seed.js`) i stedet, og den statiske
+demoen havner i `web/dist-demo-hbk/`.
+
+I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder, ekstern klubb eller ikke innlogget.
+
+`site/` er en enkel produktside for Klubbhuset (én HTML-fil). Skjermbildene i `site/bilder/` er tatt fra den nøytrale demoen.
 
 Tester og typesjekk:
 

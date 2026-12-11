@@ -18,14 +18,14 @@ export interface PeopleParse {
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** Gjør et lagnavn sammenlignbart: små bokstaver, uten mellomrom og tegn. «G 14 (HBK)» → «g14hbk». */
+/** Gjør et lagnavn sammenlignbart: små bokstaver, uten mellomrom og tegn. «G 14 (EIL)» → «g14eil». */
 export function normTeam(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9æøå]/g, '');
 }
 
 /**
  * Finner lag ut fra tekst. Godtar hele navnet, ID-en, eller navnet uten klubbens kortnavn
- * (f.eks. «G14» for «G14 HBK» når kortnavnet er HBK). Flere lag skilles med komma, «/» eller «;»… men
+ * (f.eks. «G14» for «G14 EIL» når kortnavnet er EIL). Flere lag skilles med komma, «/» eller «;»… men
  * bare hvis hele teksten ikke selv er et lagnavn (f.eks. «U13/14»).
  */
 export function matchTeams(text: string, teams: { id: string; name: string }[], clubShort = ''): { ids: string[]; unknown: string[] } {

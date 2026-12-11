@@ -30,9 +30,9 @@ const btn = (on) => ({
 });
 
 const ROLES = [
-  ['admin', 'Baneansvarlig', 'Kari Nordmann: admin, og lagleder for G2014 HBK'],
-  ['leder', 'Lagleder', 'Ola Hansen: lagleder for U16 HBK og J15 HBK'],
-  ['ekstern', 'Ekstern klubb', 'Eva Berg: kontaktperson for HIF J12 og HIF G16, som leier tid hos HBK'],
+  ['admin', 'Baneansvarlig', 'Kari Nordmann: baneansvarlig, og lagleder for ett lag'],
+  ['leder', 'Lagleder', 'Ola Hansen: lagleder for to lag'],
+  ['ekstern', 'Ekstern klubb', 'Eva Berg: kontaktperson for to lag fra en annen klubb, som leier tid'],
   [null, 'Ikke innlogget', 'Spiller, forelder eller publikum'],
 ];
 
@@ -49,7 +49,7 @@ function DemoStrip() {
         <span>Se som:</span>
         {ROLES.map(([key, label, title]) => (
           <button key={label} type="button" style={btn(role === key)} aria-pressed={role === key} title={title}
-            onClick={() => { setDemoUser(key); navigate(key === 'leder' || key === 'ekstern' ? '/c/hbk/mine' : '/c/hbk'); }}>{label}</button>
+            onClick={() => { setDemoUser(key); navigate(key === 'leder' || key === 'ekstern' ? `/c/${__DEMO_CLUB__}/mine` : `/c/${__DEMO_CLUB__}`); }}>{label}</button>
         ))}
       </span>
     </div>
@@ -75,7 +75,7 @@ function InternalLinks() {
   return null;
 }
 
-// Startside: #/c/hbk/skjerm i adressen åpner en bestemt side, ellers kalenderen.
+// Startside: #/c/<klubb>/skjerm i adressen åpner en bestemt side, ellers kalenderen.
 const start = location.hash.startsWith('#/c/') ? location.hash.slice(1) : __DEMO_START__;
 
 export function BrowserRouter({ children }) {

@@ -478,7 +478,7 @@ export type PayoutStatus = 'new' | 'approved' | 'paid' | 'rejected';
 export interface RefereePayout {
   teamId: string;
   bookingId?: string;
-  /** Kampen, f.eks. «Hønefoss G12 – Jevnaker G12» */
+  /** Kampen, f.eks. «Eksempel G12 – Nabo IL G12» */
   match: string;
   day: string;
   refereeId?: string;

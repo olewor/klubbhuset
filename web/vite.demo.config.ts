@@ -7,6 +7,10 @@ import { readFileSync } from 'node:fs';
 
 const p = (f: string) => fileURLToPath(new URL(`./preview/${f}`, import.meta.url));
 
+// Standard er den oppdiktede klubben «Eksempel IL» (seed-demo.js), som kan vises til hvem som helst.
+// DEMO_CLUB=hbk gir demoen med HBKs baner og lag (seed.js).
+export const DEMO_CLUB = process.env.DEMO_CLUB === 'hbk' ? 'hbk' : 'demo';
+
 export default mergeConfig(base, defineConfig({
   resolve: {
     alias: {
@@ -15,8 +19,10 @@ export default mergeConfig(base, defineConfig({
       'firebase/functions': p('fake-functions.js'),
       'firebase/messaging': p('fake-misc.js'),
       'firebase/app': p('fake-misc.js'),
+      '@demo-seed': p(DEMO_CLUB === 'hbk' ? 'seed.js' : 'seed-demo.js'),
     },
   },
+  define: { __DEMO_CLUB__: JSON.stringify(DEMO_CLUB), __DEMO_START__: JSON.stringify(`/c/${DEMO_CLUB}`) },
   publicDir: 'public',
   server: { port: 5174 },
   plugins: [{

@@ -234,7 +234,7 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
       </div>
       <label className="field">Navn
         <input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })}
-          placeholder={d.kind === 'sale' ? 'Salg av dopapir og kaffe' : d.kind === 'match' ? 'Kampdugnad: HBK – Lyn' : 'Rydding rundt banene'} />
+          placeholder={d.kind === 'sale' ? 'Salg av dopapir og kaffe' : d.kind === 'match' ? 'Kampdugnad: A-lag – Nabo IL' : 'Rydding rundt banene'} />
       </label>
       <div className="grid-3">
         <label className="field">{d.kind === 'sale' ? 'Dato / frist' : 'Dato'}<input type="date" value={d.day} onChange={(e) => setD({ ...d, day: e.target.value })} /></label>

@@ -109,6 +109,13 @@ td.got{color:light-dark(#1c4a14,#9fd890);font-weight:600}
 @media (max-width:860px){.matches .wrap{grid-template-columns:1fr}}
 
 /* Alt i ett */
+.shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:36px;align-items:start}
+.shots figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.shots img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(18,20,18,.10);background:var(--card)}
+.shots .phone img{border-radius:22px;border:6px solid var(--night)}
+.shots figcaption{font-size:14px;color:var(--ink2)}
+.shots .wide{grid-column:1/-1;max-width:860px}
+@media (max-width:860px){.shots{grid-template-columns:1fr 1fr}.shots .desk{grid-column:1/-1}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:36px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .grid div{background:var(--card);padding:22px}
 .grid h3{font-size:22px;margin-bottom:6px}
@@ -160,7 +167,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
         <h1>Banebooking for idrettslag</h1>
         <p class="lead">Lagledere booker selv, kampene fra fotball.no legges inn automatisk, og alle får beskjed når noe endres. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
         <div class="cta">
-          <a class="btn main" id="demo-link" href="https://claude.ai/artifact/SmhiENdENUoVND1k3pFiR3">Prøv demoen</a>
+          <a class="btn main" id="demo-link" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
           <a class="btn ghost" href="#funksjoner">Se hva den gjør</a>
         </div>
         <div class="facts"><span>Fungerer på mobil</span><span>Klubbens logo og farger</span><span>Data lagret i EU</span></div>
@@ -246,6 +253,20 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
           </ul>
         </article>
       </div>
+    </div>
+  </section>
+
+  <section class="band" id="skjermbilder">
+    <div class="wrap">
+      <h2>Slik ser det ut</h2>
+      <p class="lead" style="margin-top:14px">Skjermbildene er fra demoen, med en oppdiktet klubb og oppdiktede lag. Klubben får sin egen logo, sine farger og sine baner.</p>
+      <div class="shots">
+        <figure class="desk"><img src="bilder/kalender-uke.jpg" width="1280" height="800" loading="lazy" alt="Ukekalender for Kunstgress 1 med treninger for barne-, ungdoms- og voksenlag, kamper og stengte tider i ulike farger."><figcaption>Uka for alle baner, fargelagt etter barn, ungdom, voksen og kamp.</figcaption></figure>
+        <figure class="phone"><img src="bilder/kalender-mobil.jpg" width="390" height="664" loading="lazy" alt="Dagvisning på mobil: Kunstgress 1 delt i fire, med treninger fra 17:00 til 21:15."><figcaption>Dagvisning på mobil, med banen delt opp.</figcaption></figure>
+        <figure class="phone"><img src="bilder/min-side-mobil.jpg" width="390" height="664" loading="lazy" alt="Min side for en lagleder med frist for treningsønsker og knapper for å sende eller endre ønsker."><figcaption>Lagleders side: send treningsønsker før fristen.</figcaption></figure>
+        <figure class="wide"><img src="bilder/treningsonsker.jpg" width="1280" height="800" loading="lazy" alt="Fordeling av treningstider: hvert lag har fått dag, tid, bane og del av banen, og en melding viser hvilke lag som ikke fikk alt."><figcaption>Fordeling av treningstider ut fra lagenes ønsker. Alt kan justeres før det lagres.</figcaption></figure>
+      </div>
+      <p class="note">Alle navn og lag er oppdiktet.</p>
     </div>
   </section>
 
@@ -336,7 +357,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
       <p class="lead">Vi setter opp klubben med baner, lag og lagledere fra deres egne lister. Ta kontakt for pris og en gjennomgang.</p>
       <div class="cta">
         <a class="btn main" id="mail-link" href="mailto:kontakt@example.no?subject=Klubbhuset">Ta kontakt</a>
-        <a class="btn ghost" href="https://claude.ai/artifact/SmhiENdENUoVND1k3pFiR3">Prøv demoen</a>
+        <a class="btn ghost" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
       </div>
       <p class="addr">E-post: <span id="mail-text">kontakt@example.no</span> (eksempeladresse)</p>
     </div>

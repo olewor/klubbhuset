@@ -591,7 +591,7 @@ function Settings() {
       <h2>Innstillinger for klubben</h2>
       <div className="grid-2">
         <label className="field">Navn<input value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></label>
-        <label className="field">Kortnavn<input value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder="HBK" /></label>
+        <label className="field">Kortnavn<input value={s.shortName} onChange={(e) => setS({ ...s, shortName: e.target.value })} placeholder="F.eks. EIL" /></label>
         <label className="field">Hovedfarge<input type="color" value={s.primaryColor} onChange={(e) => setS({ ...s, primaryColor: e.target.value })} style={{ padding: 4 }} /></label>
       </div>
       <div className="field">
