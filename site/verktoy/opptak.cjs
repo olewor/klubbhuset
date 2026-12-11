@@ -5,6 +5,7 @@ const OUT = __dirname + '/clips/';
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const BASE = 'http://localhost:4599';
 const FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">';
+const LOGO = require('fs').readFileSync(__dirname + '/../logo/klubbhuset-logo-negativ.svg', 'utf8').replace(/#111111/g, '#1f5a17').replace('<svg ', '<svg style="height:54px;width:auto;display:block" ');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const OVERLAY_CSS = `
@@ -83,10 +84,10 @@ h1{font-size:104px;line-height:.95;font-weight:800;font-stretch:72%;margin:0;let
 p{font-size:30px;line-height:1.3;margin:22px 0 0;max-width:900px}
 small{display:block;font-size:20px;color:#bcd8b0;margin-top:28px}
 hr{position:absolute;left:96px;right:96px;top:96px;border:0;border-top:2px solid #f6f8f2;margin:0}
-span{position:absolute;left:96px;top:116px;font-size:22px;font-weight:700}
+span{position:absolute;left:96px;top:124px}
 .a{opacity:0;animation:in .6s ease forwards}.b{animation-delay:.35s}.c{animation-delay:.8s}
 @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-</style></head><body><hr><span>Klubbhuset</span><main><h1 class="a">${h}</h1><p class="a b">${sub}</p>${small ? `<small class="a c">${small}</small>` : ''}</main></body></html>`;
+</style></head><body><hr><span>${LOGO}</span><main><h1 class="a">${h}</h1><p class="a b">${sub}</p>${small ? `<small class="a c">${small}</small>` : ''}</main></body></html>`;
 
 (async () => {
   const b = await chromium.launch({ args: ['--lang=nb-NO', '--force-device-scale-factor=1.5'], env: { ...process.env, LANG: 'nb_NO.UTF-8', LANGUAGE: 'nb_NO' } });
