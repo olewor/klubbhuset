@@ -21,7 +21,7 @@ async function fetchCalendar(url: string): Promise<string> {
   const httpsUrl = url.trim().replace(/^webcal:\/\//i, 'https://');
   if (!/^https:\/\//i.test(httpsUrl)) throw new Error('Kalenderlenken må starte med https:// eller webcal://');
   const res = await fetch(httpsUrl, {
-    headers: { 'User-Agent': 'Klubbhuset-banebooking/1.0', Accept: 'text/calendar, */*' },
+    headers: { 'User-Agent': 'Lagtid-banebooking/1.0', Accept: 'text/calendar, */*' },
     signal: AbortSignal.timeout(20000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

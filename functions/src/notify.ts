@@ -107,7 +107,7 @@ async function sendEmail(uids: string[], n: NotifyInput) {
         body: JSON.stringify({
           from,
           to: [user.email],
-          subject: `${club?.shortName ?? club?.name ?? 'Klubbhuset'}: ${n.title}`,
+          subject: `${club?.shortName ?? club?.name ?? 'Lagtid'}: ${n.title}`,
           text: `${n.body}\n\n${link ? `Åpne: ${link}\n\n` : ''}Du får denne e-posten fordi du er lagleder eller baneansvarlig. Du kan skru av e-post i appen under «Mine».`,
         }),
         signal: AbortSignal.timeout(10000),

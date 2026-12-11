@@ -5,7 +5,7 @@ const OUT = __dirname + '/clips/';
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const BASE = 'http://localhost:4599';
 const FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">';
-const LOGO = require('fs').readFileSync(__dirname + '/../logo/klubbhuset-logo-negativ.svg', 'utf8').replace(/#111111/g, '#1f5a17').replace('<svg ', '<svg style="height:54px;width:auto;display:block" ');
+const LOGO = require('fs').readFileSync(__dirname + '/../logo/lagtid-logo-negativ.svg', 'utf8').replace(/#111111/g, '#1f5a17').replace('<svg ', '<svg style="height:54px;width:auto;display:block" ');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const OVERLAY_CSS = `
@@ -93,7 +93,7 @@ span{position:absolute;left:96px;top:124px}
   const b = await chromium.launch({ args: ['--lang=nb-NO', '--force-device-scale-factor=1.5'], env: { ...process.env, LANG: 'nb_NO.UTF-8', LANGUAGE: 'nb_NO' } });
 
   await clip(b, '00-tittel', null, null, async (p) => {
-    await p.setContent(CARD('Banebooking og dugnader<br>for idrettslag', 'Slik bruker klubben Klubbhuset. Opptaket er fra demoen, med den oppdiktede klubben Eksempel IL.'));
+    await p.setContent(CARD('Banebooking og dugnader<br>for idrettslag', 'Slik bruker klubben Lagtid. Opptaket er fra demoen, med den oppdiktede klubben Eksempel IL.'));
     await p.evaluate(() => document.fonts.ready);
     marks.pending = true; await wait(4200);
   });

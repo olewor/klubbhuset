@@ -1,13 +1,13 @@
-# Klubbhuset-logoen
+# Lagtid-logoen
 
 Merket er et klubbhus med midtlinjen og midtsirkelen fra en fotballbane. Alt er tegnet som vektorgrafikk.
 
 | Fil | Bruk |
 |---|---|
-| `klubbhuset-logo.svg` | Hovedlogo på lys bakgrunn (grønt merke, svart navn) |
-| `klubbhuset-logo-negativ.svg` | På mørk eller grønn bakgrunn (hvitt) |
-| `klubbhuset-logo-svart.svg` | Én farge, for trykk og stempler |
-| `klubbhuset-merke*.svg`, `klubbhuset-merke-1024.png` | Bare merket, f.eks. profilbilde |
+| `lagtid-logo.svg` | Hovedlogo på lys bakgrunn (grønt merke, svart navn) |
+| `lagtid-logo-negativ.svg` | På mørk eller grønn bakgrunn (hvitt) |
+| `lagtid-logo-svart.svg` | Én farge, for trykk og stempler |
+| `lagtid-merke*.svg`, `lagtid-merke-1024.png` | Bare merket, f.eks. profilbilde |
 | `favicon.svg`, `favicon-32.png` | Fane i nettleseren (litt tykkere streker for små størrelser) |
 | `app-ikon.svg`, `icon-512.png`, `apple-touch-icon.png` | App-ikon (hvitt hus på grønt) |
 

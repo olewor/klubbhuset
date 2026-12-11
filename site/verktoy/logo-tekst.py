@@ -1,4 +1,4 @@
-# Lager «Klubbhuset» som SVG-stier fra Archivo (OFL), smal og ekstra fet.
+# Lager navnet i logoen som SVG-stier fra Archivo (OFL), smal og ekstra fet.
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -6,7 +6,7 @@ from fontTools.pens.transformPen import TransformPen
 f = TTFont('font/Archivo.ttf')
 inst = instancer.instantiateVariableFont(f, {'wdth': 72, 'wght': 800})
 gs = inst.getGlyphSet(); cmap = inst.getBestCmap(); upm = inst['head'].unitsPerEm
-text = 'Klubbhuset'; track = -8
+text = 'Lagtid'; track = -8
 x = 0; paths = []
 for ch in text:
     g = cmap[ord(ch)]

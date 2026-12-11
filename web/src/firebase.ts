@@ -14,7 +14,7 @@ export const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID,
 };
 
-export const APP_NAME = env.VITE_APP_NAME || 'Klubbhuset';
+export const APP_NAME = env.VITE_APP_NAME || 'Lagtid';
 export const VAPID_KEY = env.VITE_FIREBASE_VAPID_KEY || '';
 export const USE_EMULATORS = env.VITE_USE_EMULATORS === 'true';
 

@@ -1,6 +1,6 @@
-# Klubbhuset – retningslinjer for utvikling
+# Lagtid – retningslinjer for utvikling
 
-Klubbhuset utvikles i dette repoet. Første kunde er **Hønefoss BK (HBK)**, men løsningen
+Lagtid (tidligere kalt Klubbhuset) utvikles i dette repoet. Første kunde er **Hønefoss BK (HBK)**, men løsningen
 skal kunne **selges til andre klubber**. Alle endringer skal ta hensyn til det.
 
 ## Produktprinsipper

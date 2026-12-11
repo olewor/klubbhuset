@@ -1,4 +1,6 @@
-# Klubbhuset – banebooking for idrettslag
+# Lagtid – banebooking og dugnader for idrettslag
+
+Produktet het tidligere Klubbhuset. Repoet og Firebase-prosjektet beholder det gamle navnet.
 
 Lagledere booker baner selv, kamper fra fotball.no legges inn automatisk, og alle får varsel når noe endres.
 Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging) og React.
@@ -82,7 +84,7 @@ demoen havner i `web/dist-demo-hbk/`.
 
 I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder, ekstern klubb eller ikke innlogget.
 
-`site/` er en enkel produktside for Klubbhuset (én HTML-fil). Skjermbildene i `site/bilder/` er tatt fra den nøytrale demoen.
+`site/` er en enkel produktside for Lagtid (én HTML-fil). Skjermbildene i `site/bilder/` er tatt fra den nøytrale demoen.
 
 Tester og typesjekk:
 
@@ -106,6 +108,6 @@ Se [docs/DRIFT.md](docs/DRIFT.md). Kortversjon:
 
 Proprietær. Alle rettigheter forbeholdt.
 
-`site/video/klubbhuset-gjennomgang.mp4` er et opptak av den nøytrale demoen med teksting, og `site/video.html` viser det.
+`site/video/lagtid-gjennomgang.mp4` er et opptak av den nøytrale demoen med teksting, og `site/video.html` viser det.
 Opptaket lages med `site/verktoy/opptak.cjs` (Playwright, mot `web/dist-demo` servert på port 4599) og settes sammen med
 `site/verktoy/sett-sammen.py` (ffmpeg).

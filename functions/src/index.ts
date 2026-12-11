@@ -1,4 +1,4 @@
-// Inngang for alle Cloud Functions i Klubbhuset.
+// Inngang for alle Cloud Functions i Lagtid.
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { REGION } from './core';
 

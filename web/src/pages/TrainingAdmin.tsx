@@ -177,7 +177,7 @@ function RoundDetail({ round, onEdit }: { round: WithId<TrainingRound>; onEdit: 
     await run(async () => {
       const res = await api.notifyTrainingRound({ clubId, roundId: round.id, onlyMissing });
       const without = res.withoutLeader.map((t) => teamById.get(t)?.name ?? t);
-      toast(`Sendt til ${res.recipients} lagledere.${without.length ? ` Uten lagleder i Klubbhuset: ${without.join(', ')}.` : ''}`);
+      toast(`Sendt til ${res.recipients} lagledere.${without.length ? ` Uten lagleder i Lagtid: ${without.join(', ')}.` : ''}`);
     });
   }
 

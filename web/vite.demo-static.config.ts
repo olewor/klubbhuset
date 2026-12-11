@@ -21,7 +21,7 @@ export default mergeConfig(demo, defineConfig({
       if (id === 'react-router' && importer && !importer.endsWith('demo-router.jsx')) return p('demo-router.jsx');
     },
     transformIndexHtml(html) {
-      return html.replace('</title>', '</title>\n    <meta name="claude:search" content="Demo av Klubbhuset, en app for banebooking i idrettslag. Viser banekalender med hel, halv og kvart bane, booking for lagledere, kamper fra fotball.no, garderober, varsler, infoskjerm og admin. Testdata i minnet.">');
+      return html.replace('</title>', '</title>\n    <meta name="claude:search" content="Demo av Lagtid, en app for banebooking i idrettslag. Viser banekalender med hel, halv og kvart bane, booking for lagledere, kamper fra fotball.no, garderober, varsler, infoskjerm og admin. Testdata i minnet.">');
     },
     // HBK-logoen trengs bare i HBK-demoen.
     writeBundle(o) { if (DEMO_CLUB === 'hbk') copyFileSync(p('demo-logo.png'), `${o.dir}/demo-logo.png`); },
