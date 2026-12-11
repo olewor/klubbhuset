@@ -107,6 +107,29 @@ header p{margin:6px 0 0;color:var(--ink2);max-width:66ch}
 .m.warn{border:2px solid var(--accent);background:#fff8f3}
 .m.fix{border:2px solid #3d8b2f;background:#f2faef}
 
+/* Dugnad */
+.dcol{display:flex;gap:34px;align-items:center}
+.dc{width:400px;background:#fff;border:1px solid #dfe3da;border-radius:16px;padding:20px 22px;box-shadow:0 12px 34px rgba(18,20,18,.12);display:flex;flex-direction:column;gap:12px}
+.dc .mt{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px}
+.dc .mt b{font-size:19px}
+.dk{font:700 13px/1 Inter,sans-serif;background:#ff7a45;color:#1b0d06;border-radius:6px;padding:6px 8px}
+.rl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:18px}
+.rl b{font-weight:600}
+.cnt{position:relative;width:86px;height:24px;text-align:right;font-size:16px;color:#4b5249}
+.cnt span{position:absolute;right:0;top:0}
+.cnt .done{color:#1d4a14;font-weight:700}
+.mtr{grid-column:1/-1;height:9px;border-radius:99px;background:#eceee8;overflow:hidden}
+.mtr i{display:block;height:100%;width:var(--w0,0%);background:#2b6e1f;border-radius:99px;animation:grow var(--t,.8s) ease var(--d,0s) forwards}
+@keyframes grow{to{width:var(--w)}}
+.paused .mtr i{animation-play-state:paused}
+.lagb{font-size:16px;color:#4b5249}
+.pr{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #dfe3da;border-radius:12px;padding:10px 12px;font-size:16px}
+.pr span{background:#1f5a17;color:#fff;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px}
+.inp{border:1px solid #cfd5c8;background:#fff;border-radius:10px;padding:12px;font-size:16px;position:relative;height:46px}
+.inp span{position:absolute;left:12px;top:12px}
+.inp .ph{color:#8a9186}
+@media (prefers-reduced-motion:reduce){.mtr i{animation:none;width:var(--w)}}
+
 /* Ønsker og fordeling */
 .wishes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;width:760px}
 .wish{background:#fff;border:1px solid #dfe3da;border-radius:14px;padding:14px 16px;font-size:16px}
@@ -170,18 +193,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
   <div class="frame" id="frame">
     <div class="stage" id="stage">
 
-      <section class="scene" data-t="5" data-name="Klubbhuset" aria-label="Klubbhuset">
+      <section class="scene" data-t="4" data-name="Klubbhuset" aria-label="Klubbhuset">
         <div class="full"><div>
           <svg class="mark a pop" style="--d:.1s" viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="20" width="108" height="80" rx="10" fill="#2b6e1f" stroke="#f6f8f2" stroke-width="5"/><line x1="60" y1="20" x2="60" y2="100" stroke="#f6f8f2" stroke-width="4"/><circle cx="60" cy="60" r="14" fill="none" stroke="#f6f8f2" stroke-width="4"/><rect x="66" y="63" width="44" height="33" rx="4" fill="#ff7a45"/></svg>
           <h2 class="a up" style="--d:.4s">Klubbhuset</h2>
-          <p class="a up" style="--d:.9s">Banebooking for idrettslag</p>
+          <p class="a up" style="--d:.9s">Baner, kamper og dugnader for idrettslag</p>
           <p class="small a" style="--d:1.6s">Slik fungerer det, på ett minutt</p>
         </div></div>
       </section>
 
-      <section class="scene" data-t="9" data-name="Kalender" aria-label="Kalender">
+      <section class="scene" data-t="8" data-name="Kalender" aria-label="Kalender">
         <div class="cap">
-          <span class="n a" style="--d:.1s">1 av 6</span>
+          <span class="n a" style="--d:.1s">1 av 7</span>
           <h2 class="a up" style="--d:.2s">Hele klubben i én kalender</h2>
           <p class="a up" style="--d:.5s">Alle baner og haller, delt i hel, halv og kvart bane. Barn, ungdom, voksne og kamper får hver sin farge.</p>
         </div>
@@ -194,9 +217,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div></div>
       </section>
 
-      <section class="scene" data-t="11" data-name="Lagleder booker" aria-label="Lagleder booker">
+      <section class="scene" data-t="10" data-name="Lagleder booker" aria-label="Lagleder booker">
         <div class="cap">
-          <span class="n a" style="--d:.1s">2 av 6</span>
+          <span class="n a" style="--d:.1s">2 av 7</span>
           <h2 class="a up" style="--d:.2s">Lagleder booker selv</h2>
           <p class="a up" style="--d:.5s">Velg dag, tid og en ledig del av banen på mobilen. Baneansvarlig godkjenner med ett trykk, eller lar bookingen gå rett inn.</p>
         </div>
@@ -233,9 +256,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div></div>
       </section>
 
-      <section class="scene" data-t="10" data-name="Kamper" aria-label="Kamper">
+      <section class="scene" data-t="9" data-name="Kamper" aria-label="Kamper">
         <div class="cap">
-          <span class="n a" style="--d:.1s">3 av 6</span>
+          <span class="n a" style="--d:.1s">3 av 7</span>
           <h2 class="a up" style="--d:.2s">Kampene kommer av seg selv</h2>
           <p class="a up" style="--d:.5s">Terminlisten hentes fra fotball.no og legges i kalenderen. Krasjer en kamp med en trening, får laget beskjed om å flytte.</p>
         </div>
@@ -249,9 +272,46 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div></div>
       </section>
 
-      <section class="scene" data-t="11" data-name="Sesongstart" aria-label="Sesongstart">
+      <section class="scene" data-t="11" data-name="Dugnader" aria-label="Dugnader">
         <div class="cap">
-          <span class="n a" style="--d:.1s">4 av 6</span>
+          <span class="n a" style="--d:.1s">4 av 7</span>
+          <h2 class="a up" style="--d:.2s">Dugnader med full oversikt</h2>
+          <p class="a up" style="--d:.5s">Lag en kampdugnad fra hjemmekampen med ett trykk. Foreldrene melder seg på fra lagsiden, uten å logge inn, og alle ser hva som mangler.</p>
+        </div>
+        <div class="pic"><div class="dcol">
+          <div class="dc a left" style="--d:.4s">
+            <div class="mt"><span>Lør 12:00 · Hjemmekamp</span><span class="dk">Kampdugnad</span></div>
+            <b style="font-size:24px">A-lag – Nabo IL</b>
+            <span class="lagb a" style="--d:1.9s">Gitt til G2014 og J2014</span>
+            <div class="rl a up" style="--d:2.1s"><b>Kiosk</b>
+              <div class="cnt"><span class="a o" style="--d:2.1s;--o:5.4s">1 av 3</span><span class="a o" style="--d:5.5s;--o:7.4s">2 av 3</span><span class="done a" style="--d:7.5s">3 av 3 ✓</span></div>
+              <div class="mtr"><i style="--w0:33%;--w:100%;--d:5.4s;--t:2.1s"></i></div></div>
+            <div class="rl a up" style="--d:2.3s"><b>Billettsalg</b><div class="cnt"><span>1 av 2</span></div><div class="mtr"><i style="--w0:50%;--w:50%"></i></div></div>
+            <div class="rl a up" style="--d:2.5s"><b>Rigging og rydding</b><div class="cnt"><span class="a o" style="--d:2.5s;--o:8.3s">0 av 4</span><span class="a" style="--d:8.4s">2 av 4</span></div><div class="mtr"><i style="--w:50%;--d:8.3s"></i></div></div>
+          </div>
+          <div class="phone a pop" style="--d:1s"><div class="screen">
+            <div class="bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="#1D4F91" stroke="#fff" stroke-width="1.5"/></svg>G2014 · lagside</div>
+            <div class="sc">
+              <h3 style="font-size:26px">Dugnader fra klubben</h3>
+              <span class="lbl">Kampdugnad lørdag 12:00</span>
+              <div class="inp"><span class="ph a o" style="--d:1.2s;--o:3.4s">Navnet ditt</span><span class="a" style="--d:3.5s">Line Berg</span></div>
+              <div class="pr">Kiosk<span>Meld på</span></div>
+              <div class="pr">Billettsalg<span>Meld på</span></div>
+              <div class="pr">Rigging<span>Meld på</span></div>
+              <span class="pill ok a pop" style="--d:5.4s">✓ Du er påmeldt kiosk</span>
+              <span class="lbl a" style="--d:5.8s">Du kan melde deg av med lenken du fikk.</span>
+            </div>
+            <div class="tap a o" style="--d:2.8s;--o:3.5s;left:110px;top:214px"></div>
+            <div class="tap a o" style="--d:4.6s;--o:5.4s;left:236px;top:278px"></div>
+          </div></div>
+        </div>
+        <div class="badge a pop" style="--d:8.8s;left:52px;top:572px"><i></i>Lagleder krysser av for oppmøte etterpå</div>
+        </div>
+      </section>
+
+      <section class="scene" data-t="10" data-name="Sesongstart" aria-label="Sesongstart">
+        <div class="cap">
+          <span class="n a" style="--d:.1s">5 av 7</span>
           <h2 class="a up" style="--d:.2s">Treningstider for hele sesongen</h2>
           <p class="a up" style="--d:.5s">Lagene sender ønsker i prioritert rekkefølge. Klubben lager et forslag med ett trykk, justerer og lagrer alle treningene på én gang.</p>
         </div>
@@ -272,9 +332,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div></div>
       </section>
 
-      <section class="scene" data-t="9" data-name="Varsler" aria-label="Varsler">
+      <section class="scene" data-t="8" data-name="Varsler" aria-label="Varsler">
         <div class="cap">
-          <span class="n a" style="--d:.1s">5 av 6</span>
+          <span class="n a" style="--d:.1s">6 av 7</span>
           <h2 class="a up" style="--d:.2s">Alle får beskjed</h2>
           <p class="a up" style="--d:.5s">Når en bane stenges, en kamp flyttes eller noe venter på svar, får de det gjelder varsel på mobilen eller e-post.</p>
         </div>
@@ -290,14 +350,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div>
       </section>
 
-      <section class="scene" data-t="9" data-name="Resten" aria-label="Resten av klubbhverdagen">
+      <section class="scene" data-t="7" data-name="Resten" aria-label="Resten av klubbhverdagen">
         <div class="cap">
-          <span class="n a" style="--d:.1s">6 av 6</span>
+          <span class="n a" style="--d:.1s">7 av 7</span>
           <h2 class="a up" style="--d:.2s">Og resten av klubbhverdagen</h2>
           <p class="a up" style="--d:.5s">Alt på samme sted, med klubbens logo og farger.</p>
         </div>
         <div class="pic"><div class="tiles">
-          <div class="tile a pop" style="--d:.6s"><h3>Dugnader</h3><p>Foreldre melder seg på oppgaver uten å logge inn.</p></div>
+          <div class="tile a pop" style="--d:.6s"><h3>Lagsider</h3><p>Treningstider, kamper og datoer, delt med foreldrene.</p></div>
           <div class="tile a pop" style="--d:1s"><h3>Utleie</h3><p>Møterom og festsal kan leies ut til andre.</p></div>
           <div class="tile a pop" style="--d:1.4s"><h3>Eksterne lag</h3><p>Andre klubber sender forespørsler om tid.</p></div>
           <div class="tile a pop" style="--d:1.8s"><h3>Dommerhonorar</h3><p>Oversikt over kamper og hva som skal utbetales.</p></div>
@@ -306,7 +366,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-off
         </div></div>
       </section>
 
-      <section class="scene" data-t="8" data-name="Prøv selv" aria-label="Prøv demoen">
+      <section class="scene" data-t="7" data-name="Prøv selv" aria-label="Prøv demoen">
         <div class="full"><div>
           <h2 class="a up" style="--d:.2s;font-size:96px">Prøv demoen selv</h2>
           <p class="a up" style="--d:.7s">Bytt rolle øverst: baneansvarlig, lagleder eller ekstern klubb.</p>

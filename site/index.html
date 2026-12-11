@@ -116,6 +116,32 @@ td.got{color:light-dark(#1c4a14,#9fd890);font-weight:600}
 .shots figcaption{font-size:14px;color:var(--ink2)}
 .shots .wide{grid-column:1/-1;max-width:860px}
 @media (max-width:860px){.shots{grid-template-columns:1fr 1fr}.shots .desk{grid-column:1/-1}}
+.dug{background:var(--accent);color:#1b0d06}
+.dug .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
+.dug .lead{color:#3a1708;margin-top:14px}
+.dug ul{margin:22px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.dug li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:17px}
+.dug li::before{content:'✓';display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1b0d06;color:var(--accent);font-weight:700;font-size:15px}
+.dug .btn{margin-top:26px;background:#1b0d06;color:#fff}
+.dcard{background:#fff;color:#121412;border-radius:20px;padding:22px;box-shadow:0 18px 50px rgba(27,13,6,.25);display:flex;flex-direction:column;gap:14px}
+.dcard header{all:unset;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
+.dcard h3{font-size:28px}
+.dcard .k{font:700 12px/1 Inter,sans-serif;background:#121412;color:#fff;border-radius:6px;padding:6px 8px;white-space:nowrap}
+.dcard .meta{color:#4b5249;font-size:15px;margin-top:4px}
+.role2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid #eceee8}
+.role2 b{font-size:17px}
+.role2 span{font-size:14px;color:#4b5249}
+.role2 .full{color:#1d4a14;font-weight:600}
+.meter{grid-column:1/-1;height:8px;border-radius:99px;background:#eceee8;overflow:hidden}
+.meter i{display:block;height:100%;background:#2b6e1f;border-radius:99px}
+.join{display:flex;gap:8px;flex-wrap:wrap}
+.join span{flex:1 1 160px;border:1px solid #cfd5c8;border-radius:10px;padding:12px;color:#6b7368;font-size:16px}
+.join b{background:#1f5a17;color:#fff;border-radius:10px;padding:12px 16px;font-size:16px}
+.teams{display:grid;gap:8px;font-size:15px}
+.teams>div{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.teams .meter{grid-column:auto}
+.teams em{font-style:normal;text-align:right;color:#4b5249}
+@media (max-width:860px){.dug .wrap{grid-template-columns:1fr}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:36px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .grid div{background:var(--card);padding:22px}
 .grid h3{font-size:22px;margin-bottom:6px}
@@ -153,6 +179,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
       <a href="#funksjoner">Funksjoner</a>
       <a href="#sesongstart">Sesongstart</a>
       <a href="#kamper">Kamper</a>
+      <a href="#dugnader">Dugnader</a>
       <a href="#personvern">Personvern</a>
       <a href="#kontakt">Kontakt</a>
     </nav>
@@ -164,8 +191,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
   <section class="hero band">
     <div class="wrap">
       <div>
-        <h1>Banebooking for idrettslag</h1>
-        <p class="lead">Lagledere booker selv, kampene fra fotball.no legges inn automatisk, og alle får beskjed når noe endres. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
+        <h1>Banebooking og dugnader for idrettslag</h1>
+        <p class="lead">Lagledere booker selv, kampene fra fotball.no legges inn automatisk, foreldre melder seg på dugnader fra mobilen, og alle får beskjed når noe endres. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
         <div class="cta">
           <a class="btn main" id="demo-link" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
           <a class="btn ghost" href="#funksjoner">Se hva den gjør</a>
@@ -210,7 +237,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
           </g>
         </svg>
         <div class="float b"><b><span class="ok"></span>Banen er booket</b><small>G2014 · tirsdag 17:00–18:30, hver uke til 30. april</small></div>
-        <div class="float a"><b><span class="warn"></span>Må flyttes</b><small>Hjemmekamp mot Jevnaker lagt inn fra fotball.no. G15 har fått varsel.</small></div>
+        <div class="float a"><b><span class="warn"></span>Må flyttes</b><small>Hjemmekamp mot Nabo IL lagt inn fra fotball.no. G15 har fått varsel.</small></div>
       </div>
     </div>
   </section>
@@ -313,10 +340,41 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
         <p class="lead">Kampsynken er bygget som én kilde blant flere, så andre idretter og forbund kan kobles på.</p>
       </div>
       <div class="feed" aria-label="Eksempel på kamper hentet fra fotball.no">
-        <div><time>Lør 12</time><span>G16 – Jevnaker<small>Hovedbanen · hel bane · 11:30–13:15</small></span><em>Hentet i natt</em></div>
-        <div><time>Lør 12</time><span>J15 – Hole/Tyrifjord<small>Kunstgress · halv bane · 13:30–15:00</small></span><em>Hentet i natt</em></div>
+        <div><time>Lør 12</time><span>G16 – Nabo IL<small>Hovedbanen · hel bane · 11:30–13:15</small></span><em>Hentet i natt</em></div>
+        <div><time>Lør 12</time><span>J15 – Nabo IL 2<small>Kunstgress · halv bane · 13:30–15:00</small></span><em>Hentet i natt</em></div>
         <div><time>Tir 15</time><span>G15 trening<small>Kollisjon med hjemmekamp kl. 18:00</small></span><em class="move">Må flyttes</em></div>
         <p class="note" style="color:#9aa397">Eksempel med oppdiktede kamper.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dug band" id="dugnader">
+    <div class="wrap">
+      <div>
+        <h2>Dugnader med full oversikt</h2>
+        <p class="lead">Slutt på lister i chatten og purringer i garderoben. Klubben fordeler dugnadene, foreldrene melder seg på selv, og alle ser hva som mangler.</p>
+        <ul>
+          <li>Gi en dugnad til alle lag eller noen få, med hvor mange hvert lag skal stille og hvilke oppgaver som trengs.</li>
+          <li>Kampdugnader lages med ett trykk fra hjemmekampene i kalenderen.</li>
+          <li>Foreldre melder seg på fra lagsiden på mobilen, uten å lage bruker, og kan melde seg av selv.</li>
+          <li>Lagleder ser hvem som kommer og krysser av for oppmøte. Klubben ser hvor mye hvert lag har stilt med.</li>
+          <li>Bare navnet til den voksne lagres, og påmeldingene slettes automatisk etter en tid klubben velger.</li>
+        </ul>
+        <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Se dugnadene i demoen</a>
+      </div>
+      <div class="dcard" aria-label="Eksempel på en dugnad slik foreldrene ser den på lagsiden">
+        <header><div><h3>A-lag – Nabo IL</h3><div class="meta">Lørdag 12:00–15:00 · Kunstgress 1</div></div><span class="k">Kampdugnad</span></header>
+        <div>
+          <div class="role2"><b>Kiosk</b><span class="full">3 av 3 ✓</span><div class="meter"><i style="width:100%"></i></div></div>
+          <div class="role2"><b>Billettsalg</b><span>1 av 2</span><div class="meter"><i style="width:50%"></i></div></div>
+          <div class="role2"><b>Rigging og rydding</b><span>2 av 4</span><div class="meter"><i style="width:50%"></i></div></div>
+        </div>
+        <div class="join"><span>Navnet ditt</span><b>Meld meg på</b></div>
+        <div class="teams" aria-label="Påmeldte per lag">
+          <div><b>G2014</b><div class="meter"><i style="width:100%"></i></div><em>4 av 4</em></div>
+          <div><b>J2014</b><div class="meter"><i style="width:50%"></i></div><em>2 av 4</em></div>
+        </div>
+        <p class="note" style="margin:0">Eksempel med oppdiktet kamp og lag.</p>
       </div>
     </div>
   </section>
@@ -325,7 +383,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-bet
     <div class="wrap">
       <h2>Alt det andre klubben holder styr på</h2>
       <div class="grid">
-        <div><h3>Dugnader</h3><p>Gi dugnader til alle lag eller enkeltlag. Kampdugnader lages fra hjemmekampene. Foreldre melder seg på uten å logge inn, og klubben får oppmøte per lag.</p></div>
+        <div><h3>Lagsider for foreldre</h3><p>Hvert lag får en egen side med treningstider, kamper, viktige datoer og lenker. Den deles med foreldrene uten innlogging.</p></div>
         <div><h3>Utleie</h3><p>Hvem som helst kan be om å leie klubbhus og møterom, med prispakker, medlemsrabatt og leievilkår. Godkjent leie havner i kalenderen.</p></div>
         <div><h3>Spillerlister</h3><p>Lim inn fra FIKS. Lagleder melder fra om nye spillere og krysser av for drakt, depositum og avgift.</p></div>
         <div><h3>Dommerhonorar</h3><p>Lagleder registrerer hvem som dømte. Klubben godkjenner, skriver ut kvitteringer og laster ned fil til nettbanken.</p></div>
