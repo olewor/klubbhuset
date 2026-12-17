@@ -1,5 +1,5 @@
 import { useEffect, useState, ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
@@ -115,6 +115,38 @@ export function AdminPage() {
 
 // ---------------- Oversikt ----------------
 
+/** «Kom i gang» øverst på oversikten til klubben har det viktigste på plass. */
+function GettingStarted() {
+  const { clubId, club, fields, teams } = useClub();
+  const [members, setMembers] = useState<number | null>(null);
+  useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'members'), (s) => setMembers(s.size), () => {}), [clubId]);
+  const [invites, setInvites] = useState(0);
+  useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'invites'), (s) => setInvites(s.size), () => {}), [clubId]);
+  const own = teams.filter((t) => t.data.active && !t.data.external);
+  const items: Array<[boolean, string, string]> = [
+    [!!club?.logoUrl, 'Logo og farge', '/oppstart?steg=klubb'],
+    [fields.some((f) => f.data.active && !f.data.resource), 'Baner og haller', '/oppstart?steg=baner'],
+    [own.length > 0, 'Lag', '/oppstart?steg=lag'],
+    [own.some((t) => t.data.icalUrl), 'Kamper fra fotball.no', '/admin?fane=lag'],
+    [(members ?? 0) + invites > 1, 'Lagledere invitert', '/oppstart?steg=personer'],
+  ];
+  const done = items.filter(([ok]) => ok).length;
+  if (members === null || done === items.length) return null;
+  return (
+    <section className="card getting-started">
+      <div className="spread" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <h2 style={{ margin: 0 }}>Kom i gang ({done} av {items.length})</h2>
+        <Link className="btn small primary" to={`/c/${clubId}/oppstart`}>Åpne veiviseren</Link>
+      </div>
+      <ul className="checklist">
+        {items.map(([ok, label, to]) => (
+          <li key={label} className={ok ? 'ok' : ''}><span aria-hidden>{ok ? '✓' : '○'}</span>{ok ? label : <Link to={`/c/${clubId}${to}`}>{label}</Link>}<span className="sr-only">{ok ? ' (ferdig)' : ' (ikke gjort)'}</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Overview() {
   const { clubId } = useClub();
   const today = useTodayStart();
@@ -130,6 +162,7 @@ function Overview() {
   return (
     <div className="cal-layout">
       <div className="cal-main stack" style={{ gap: 18 }}>
+        <GettingStarted />
         <div className="grid-3">
           <Stat label="Venter på godkjenning" value={pending.length} warn={pending.length > 0} />
           <Stat label="Må flyttes" value={conflicts.length} warn={conflicts.length > 0} />
@@ -280,7 +313,7 @@ function Closures() {
 
 // ---------------- Baner ----------------
 
-async function freeId(col: string, base: string): Promise<string> {
+export async function freeId(col: string, base: string): Promise<string> {
   for (let i = 1; i < 50; i++) {
     const id = i === 1 ? base : `${base}-${i}`;
     if (!(await getDoc(doc(db, col, id))).exists()) return id;
@@ -288,7 +321,7 @@ async function freeId(col: string, base: string): Promise<string> {
   return `${base}-${Date.now()}`;
 }
 
-const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || `id-${Date.now()}`;
+export const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || `id-${Date.now()}`;
 
 function Fields() {
   const { clubId, fields } = useClub();

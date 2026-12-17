@@ -42,6 +42,8 @@ const handlers = {
     notify();
     return { ok: true, teams: teams.filter((t) => teamIds.includes(t.id)).map((t) => t.name) };
   },
+  sendInvite: (d) => { const p = `clubs/${d.clubId}/invites/${d.email}`; const i = store.get(p); if (i) store.set(p, { ...i, sentAt: Date.now() }); notify(); return { emailed: true }; },
+  platformJoinClub: () => ({ ok: true, already: false }),
   remindKeys: () => ({ notified: 2, withoutUser: 1 }),
   // Bestilling i salgsdugnad, som functions/src/shop.ts.
   placeOrder: (d) => {

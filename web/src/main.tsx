@@ -18,6 +18,7 @@ import { RentalPage } from './pages/RentalPage';
 import { listenForeground } from './push';
 import { PlatformPage } from './pages/PlatformPage';
 import { RegisterClubPage } from './pages/RegisterClubPage';
+import { SetupPage } from './pages/SetupPage';
 import { ShopPage } from './pages/ShopPage';
 import { TrialPage } from './pages/TrialPage';
 import { firebaseConfig } from './firebase';
@@ -50,6 +51,7 @@ function ClubRoutes() {
           <Route path="book" element={<NewBookingPage />} />
           <Route path="mine" element={<MinePage />} />
           <Route path="admin" element={<AdminPage />} />
+          <Route path="oppstart" element={<SetupPage />} />
           <Route path="skjerm" element={<ScreenPage />} />
           <Route path="lag" element={<TeamsPage />} />
           <Route path="lag/:teamId" element={<TeamPage />} />
