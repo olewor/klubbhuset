@@ -547,3 +547,30 @@ a.sponsor-logo:hover, a.sponsor-logo:focus-visible { border-color: var(--brand);
 .ride-need .pill { background: #fdf0d8; color: #7a4b00; }
 .ride .ghost { margin-left: auto; }
 .ride-form { padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+
+/* Oppstartsveiviser */
+.setup-card { gap: 18px; }
+.setup-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-steps button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 600; color: var(--ink-2); }
+.setup-steps .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); font-size: 13px; }
+.setup-steps .now button { border-color: var(--brand); color: var(--brand-ink); }
+.setup-steps .now .n { background: var(--brand); color: #fff; }
+.setup-steps .done .n { background: var(--brand-tint); color: var(--brand-ink); }
+.setup-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+.setup-add .setup-wide { grid-column: 1 / -1; }
+.setup-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.setup-list li { padding: 8px 12px; background: var(--bg); border-radius: 10px; }
+.setup-list li::before { content: '✓ '; color: var(--brand); font-weight: 700; }
+.setup-choice { border: 0; padding: 0; margin: 0; }
+.setup-choice legend { font-weight: 600; margin-bottom: 4px; }
+.setup-nav { justify-content: flex-end; }
+.setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.setup-next { gap: 4px; text-decoration: none; color: inherit; border: 1px solid var(--line); }
+.setup-next:hover, .setup-next:focus-visible { border-color: var(--brand); }
+.getting-started { border: 2px solid var(--brand-tint); }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.checklist li { display: flex; gap: 6px; align-items: center; }
+.checklist li.ok { color: var(--ink-3); }
+.checklist li.ok span:first-child { color: var(--brand); font-weight: 700; }
+@media (max-width: 600px) { .setup-steps button { padding-right: 10px; font-size: 14px; } .setup-nav button { width: 100%; } }
+.start-steps { margin: 4px 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

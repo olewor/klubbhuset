@@ -85,6 +85,18 @@ export function MinePage() {
         </div>
       </div>
 
+      {member?.role === 'leader' && myTeamList.length > 0 && (
+        <PageIntro id="mine-start">
+          <p><strong>Slik kommer du i gang som lagleder</strong></p>
+          <ol className="start-steps">
+            <li><Link to={`/c/${clubId}/book`}>Book bane</Link> for en trening, én gang eller hver uke. Du ser med en gang om tiden er ledig.</li>
+            <li>Se <Link to={`/c/${clubId}/lag/${myTeamList[0].id}`}>lagsiden</Link>. Der står faste tider, kamper og dugnader. Legg inn info til foreldrene og del lenken.</li>
+            <li>Velg varsler lenger ned på denne siden, så får du beskjed hvis en kamp kolliderer med treningen.</li>
+            <li>Legg lagets kalender inn på mobilen med «Abonner i egen kalender».</li>
+          </ol>
+          <p className="small muted">Trykk «Hjelp» øverst hvis du lurer på noe.</p>
+        </PageIntro>
+      )}
       <PageIntro id="mine">
         <p>Dette er din side. Her ser du kommende bookinger, kamper og dugnader for lagene dine, og varsler om endringer. Har du flere lag, ser du alt samlet, og kan velge ett lag øverst. Står en booking under «Må flyttes», kolliderer den med en kamp fra fotball.no. Trykk «Finn ny tid» for å flytte den.</p>
         <p>Bruker dere ikke banen likevel, trykker du «Vi bruker ikke banen», så kan andre lag booke tiden. Her velger du også hvilke varsler du vil ha, og du kan abonnere på lagets kalender på mobilen.</p>

@@ -48,7 +48,7 @@ export function RegisterClubPage() {
     setBusy(true);
     try {
       const r = await api.registerClub({ name, shortName, id: id || slug(name), orgNumber, contactName: contactName || user.displayName || '', acceptTerms: accept });
-      navigate(`/c/${r.id}/admin?fane=baner`, { replace: true });
+      navigate(`/c/${r.id}/oppstart`, { replace: true });
     } catch (err) {
       setError(errorText(err));
       setBusy(false);

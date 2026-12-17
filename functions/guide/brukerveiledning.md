@@ -46,6 +46,18 @@ Er klubben ikke i Lagtid ennå, kan hvem som helst med lov til å registrere klu
 
 Samme organisasjonsnummer kan bare registreres én gang. Er klubben allerede registrert, be baneansvarlig der om å invitere deg.
 
+### Kom i gang som ny klubb
+
+Når klubben er registrert, åpnes veiviseren «Kom i gang». Den har fem steg, og hvert steg kan hoppes over:
+
+1. **Klubben:** navn, kortnavn, farge, logo, og om bookinger bekreftes med en gang eller må godkjennes.
+2. **Baner:** legg inn baner, haller, rom og utstyr, og hvor mange deler banen kan deles i.
+3. **Lag:** legg inn lagene, med gruppe og eventuelt kalenderlenken fra fotball.no.
+4. **Lagledere:** skriv e-post, navn og lag. De får en invitasjon på e-post.
+5. **Ferdig:** hent kamper fra fotball.no, og gå videre til treningstider, kalenderen, infoskjermen eller innstillingene.
+
+Til det viktigste er på plass, står «Kom i gang» øverst under «Admin» → «Oversikt», med det som gjenstår og knappen «Åpne veiviseren». Lagledere får en kort «Slik kommer du i gang» på Min side.
+
 ### Invitasjoner og tilgang
 
 Du kan ikke registrere deg selv i en klubb. Baneansvarlig legger deg til med e-postadressen din under «Admin» → «Personer». Første gang du logger inn med den e-postadressen, blir invitasjonen gjort om til tilgang automatisk, med de lagene baneansvarlig har valgt for deg.
