@@ -18,14 +18,16 @@ interface AuthState {
   user: User | null;
   userDoc: UserDoc | null;
   loading: boolean;
+  /** Driftsansvarlig for hele Lagtid (driftssiden /drift) */
+  platformAdmin: boolean;
 }
 
-const Ctx = createContext<AuthState>({ user: null, userDoc: null, loading: true });
+const Ctx = createContext<AuthState>({ user: null, userDoc: null, loading: true, platformAdmin: false });
 
 const EMAIL_KEY = 'klubbhuset.emailForSignIn';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ user: null, userDoc: null, loading: true });
+  const [state, setState] = useState<AuthState>({ user: null, userDoc: null, loading: true, platformAdmin: false });
 
   useEffect(() => {
     let unsubDoc: (() => void) | null = null;
@@ -33,20 +35,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       unsubDoc?.();
       unsubDoc = null;
       if (!user) {
-        setState({ user: null, userDoc: null, loading: false });
+        setState({ user: null, userDoc: null, loading: false, platformAdmin: false });
         return;
       }
       setState((s) => ({ ...s, user, loading: s.userDoc === null }));
       // Gjør eventuelle invitasjoner om til medlemskap før vi viser appen.
+      let platformAdmin = false;
       try {
-        await api.acceptInvites({});
+        const r = await api.acceptInvites({});
+        platformAdmin = r.platformAdmin === true;
+        // Tilgangen til driftssiden ligger i innloggingen. Hent den på nytt hvis den er endret.
+        const token = await user.getIdTokenResult();
+        if ((token.claims.platformAdmin === true) !== platformAdmin) await user.getIdToken(true);
       } catch (e) {
         console.warn('Kunne ikke hente invitasjoner', e);
       }
       unsubDoc = onSnapshot(
         doc(db, 'users', user.uid),
-        (snap) => setState({ user, userDoc: (snap.data() as UserDoc) ?? {}, loading: false }),
-        () => setState({ user, userDoc: {}, loading: false }),
+        (snap) => setState({ user, userDoc: (snap.data() as UserDoc) ?? {}, loading: false, platformAdmin }),
+        () => setState({ user, userDoc: {}, loading: false, platformAdmin }),
       );
     });
     return () => {

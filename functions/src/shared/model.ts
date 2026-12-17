@@ -62,7 +62,7 @@ export interface Field {
   parts: PartCount;
   /** Rekkefølge i kalenderen */
   order: number;
-  /** Tekster som kan stå i «sted» i kampoppsettet fra fotball.no, f.eks. ["AKA Arena", "Kunstgress 1"] */
+  /** Tekster som kan stå i «sted» i kampoppsettet fra fotball.no, f.eks. ["Eksempel stadion", "Kunstgress 1"] */
   matchNames: string[];
   active: boolean;
   /** Favoritt: de mest brukte banene. Vises i kalenderen og på infoskjermen som standard. */
@@ -193,7 +193,7 @@ export interface Team {
    * søke om baner med Field.externalBooking.
    */
   external?: boolean;
-  /** Klubben et eksternt lag hører til, f.eks. «Haugsbygd IF» */
+  /** Klubben et eksternt lag hører til, f.eks. «Nabo IL» */
   org?: string;
 }
 
@@ -222,7 +222,7 @@ export interface Booking {
   fieldId: string;
   parts: number[];
   teamId: string | null;
-  /** Visningsnavn, f.eks. «G14» eller «G16 – Jevnaker» */
+  /** Visningsnavn, f.eks. «G14» eller «G16 – Nabo IL» */
   title: string;
   kind: BookingKind;
   source: BookingSource;

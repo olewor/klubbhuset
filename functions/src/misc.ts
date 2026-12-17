@@ -8,6 +8,7 @@ import { logger } from 'firebase-functions';
 import { db, paths, REGION, requireAuth } from './core';
 import { displaceForClosure } from './bookings';
 import { notify } from './notify';
+import { syncPlatformAdmin } from './platform';
 import type { Booking, Closure, Dugnad, Field, Invite, Member, Team } from './shared/model';
 import { buildIcal } from './shared/ical';
 import { partsLabelLower } from './shared/slots';
@@ -21,8 +22,9 @@ import { DUGNAD_KIND_LABEL } from './shared/dugnad';
 export const acceptInvites = onCall({ region: REGION }, async (req) => {
   const me = requireAuth(req);
   const verified = req.auth?.token.email_verified === true;
-  if (!me.email || !verified) return { clubs: [] as string[] };
+  if (!me.email || !verified) return { clubs: [] as string[], platformAdmin: false };
   const email = me.email.toLowerCase();
+  const platformAdmin = await syncPlatformAdmin(me.uid, email, req.auth?.token.platformAdmin);
 
   await paths.user(me.uid).set({ email, name: me.name || email, updatedAt: Date.now() }, { merge: true });
 
@@ -47,7 +49,7 @@ export const acceptInvites = onCall({ region: REGION }, async (req) => {
     });
     joined.push(clubId);
   }
-  return { clubs: joined };
+  return { clubs: joined, platformAdmin };
 });
 
 /** Holder users/{uid}.clubs i takt med medlemskapene, så appen vet hvilke klubber brukeren har. */

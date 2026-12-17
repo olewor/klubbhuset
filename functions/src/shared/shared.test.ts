@@ -536,3 +536,45 @@ describe('kontaktskjema', () => {
     expect(r.ok === true && r.value.message.length).toBe(4000);
   });
 });
+
+import { parseAdminList, parseNewClub, parseTicket, cleanChat, chatWindow, nextUsage, HELP_MAX_TURNS } from './platform';
+
+describe('plattform', () => {
+  it('leser listen over driftsansvarlige', () => {
+    expect(parseAdminList(' A@Eksempel.no, b@eksempel.no;ikke-epost ')).toEqual(['a@eksempel.no', 'b@eksempel.no']);
+    expect(parseAdminList(undefined)).toEqual([]);
+  });
+  it('sjekker ny klubb', () => {
+    const ok = parseNewClub({ id: 'EIL', name: 'Eksempel IL', adminEmail: 'Leder@Eksempel.no' });
+    expect(ok).toEqual({ ok: true, value: { id: 'eil', name: 'Eksempel IL', shortName: 'Eksempel IL', primaryColor: '#2B6E1F', adminEmail: 'leder@eksempel.no', adminName: '' } });
+    expect(parseNewClub({ id: 'e', name: 'X', adminEmail: 'a@b.no' })).toMatchObject({ ok: false });
+    expect(parseNewClub({ id: 'eil', name: '', adminEmail: 'a@b.no' })).toMatchObject({ ok: false });
+    expect(parseNewClub({ id: 'eil', name: 'X', adminEmail: 'a@b.no', primaryColor: 'rød' })).toMatchObject({ ok: false });
+    expect(parseNewClub({ id: 'eil', name: 'X', adminEmail: 'nei' })).toMatchObject({ ok: false });
+  });
+  it('bruker innlogget e-post på supportsaker', () => {
+    const r = parseTicket({ email: 'annen@b.no', message: 'Får ikke booket' }, 'Meg@b.no');
+    expect(r.ok && r.value.email).toBe('meg@b.no');
+    expect(parseTicket({ message: 'Får ikke booket' }, null)).toMatchObject({ ok: false });
+    expect(parseTicket({ email: 'a@b.no', message: 'x' }, null)).toMatchObject({ ok: false });
+  });
+  it('rydder samtalen fra klienten', () => {
+    const chat = cleanChat([{ role: 'user', content: 'Hei' }, { role: 'system', content: 'x' }, { role: 'assistant', content: 1 }, null]);
+    expect(chat).toEqual([{ role: 'user', content: 'Hei' }]);
+    expect(cleanChat('nei')).toEqual([]);
+  });
+  it('lager et gyldig utdrag av samtalen til modellen', () => {
+    const h = [{ role: 'assistant' as const, content: 'a' }, { role: 'user' as const, content: 'b' }, { role: 'user' as const, content: 'c' }];
+    expect(chatWindow(h, 'd')).toEqual([{ role: 'user', content: 'b\n\nc\n\nd' }]);
+    const long = Array.from({ length: 60 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: String(i) }));
+    const w = chatWindow(long, 'siste');
+    expect(w[0].role).toBe('user');
+    expect(w.length).toBeLessThanOrEqual(HELP_MAX_TURNS * 2);
+    expect(w[w.length - 1].content.endsWith('siste')).toBe(true);
+  });
+  it('teller spørsmål per dag', () => {
+    expect(nextUsage(undefined, '2026-12-17')).toEqual({ day: '2026-12-17', count: 1 });
+    expect(nextUsage({ day: '2026-12-16', count: 40 }, '2026-12-17')).toEqual({ day: '2026-12-17', count: 1 });
+    expect(nextUsage({ day: '2026-12-17', count: 40 }, '2026-12-17')).toBeNull();
+  });
+});

@@ -59,6 +59,7 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_APP_NAME` | For eksempel `Lagtid` |
 | Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://lagtid.no` |
 | Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
+| Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser og AI-samtaler. Tilgangen settes ved neste innlogging. |
 
 ### E-post med Resend
 
@@ -172,3 +173,16 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 - **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
 - **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication. Dugnadspåmeldinger og oppmøte slettes automatisk når klubbens lagringstid er ute (standard 30 dager etter dugnaden; klubben kan velge opptil 400, f.eks. 365 for å rapportere for hele året). Forespørsler om leie slettes 90 dager etter leiedatoen. Spillere slettes når baneansvarlig kvitterer for at de er fjernet i FIKS, eller når hele listen slettes (Admin → Spillere). Dommerutbetalinger er regnskapsbilag og beholdes i 5 år. De slettes ikke automatisk. Jobben `cleanupDugnadSignups` går mandager kl. 03:20. Påmeldingene slettes også med en gang når dugnaden slettes. Skal klubben lagre oppmøte i et år, bør det stå i personvernerklæringen hvorfor (rapportering). Forelderen kan melde seg av selv fra samme nettleser; ellers kan lagleder fjerne påmeldingen.
 - **Misbruk:** Påmelding og forespørsel om leie krever ikke innlogging. Antallet er begrenset av plassene på dugnaden, og lagleder kan fjerne useriøse påmeldinger. Skulle det bli et problem, kan App Check slås på for funksjonene.
+
+## Driftssiden, support og AI-hjelp
+
+- **Driftssiden** (`/drift`) er for leverandøren av Lagtid, ikke for klubbene. Den som står i `PLATFORM_ADMINS`, får
+  egenskapen `platformAdmin` på innloggingen (settes av `acceptInvites`). Firestore-reglene og funksjonene sjekker den.
+  Herfra opprettes nye klubber (samme standardoppsett som `scripts/create-club.mjs`).
+- **AI-hjelpen** (knappen «Hjelp» i toppmenyen) er for innloggede brukere og svarer bare ut fra
+  `functions/guide/brukerveiledning.md`. Den får ingen data fra klubben. Krever hemmeligheten `ANTHROPIC_API_KEY`.
+  Hver bruker kan stille 40 spørsmål i døgnet. Samtalene lagres i `helpChats` uten navn eller e-post og slettes etter 90 dager.
+  **Oppdater brukerveiledningen når appen endres**, ellers svarer hjelpen feil.
+- **Supportsaker** (`supportTickets`) kommer fra «Send til support» i hjelpen, også fra folk som ikke er logget inn.
+  De og henvendelsene fra nettsiden (`contactMessages`) besvares på driftssiden, og svaret går på e-post.
+  Avsluttede saker slettes etter ett år (`cleanupPlatform`, hver natt).

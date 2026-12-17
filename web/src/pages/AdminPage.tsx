@@ -336,7 +336,7 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
         {item.id && <span className="muted" style={{ fontWeight: 400 }}>Kan ikke endres etter at banen er opprettet.</span>}
       </label>
       <label className="field">Navn i kampoppsettet på fotball.no
-        <input value={names} onChange={(e) => setNames(e.target.value)} placeholder="AKA Arena, Kunstgress 1" />
+        <input value={names} onChange={(e) => setNames(e.target.value)} placeholder="Eksempel stadion, Kunstgress 1" />
         <span className="muted" style={{ fontWeight: 400 }}>Kommaseparert. Kamper der «sted» inneholder ett av navnene legges på denne banen.</span>
       </label>
       <div className="grid-2">
@@ -415,7 +415,7 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
       <label className="check"><input type="checkbox" checked={!!t.external} onChange={(e) => setT({ ...t, external: e.target.checked })} />Eksternt lag (fra en annen klubb)</label>
       {t.external && (
         <label className="field">Klubb
-          <input value={t.org ?? ''} maxLength={120} onChange={(e) => setT({ ...t, org: e.target.value })} placeholder="For eksempel Haugsbygd IF" />
+          <input value={t.org ?? ''} maxLength={120} onChange={(e) => setT({ ...t, org: e.target.value })} placeholder="For eksempel Nabo IL" />
           <span className="small muted">Eksterne lag kan bare søke om baner som er åpnet for dem, og søknaden må alltid godkjennes. Gi kontaktpersonen i klubben tilgang under Personer, som lagleder for laget.</span>
         </label>
       )}

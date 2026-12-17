@@ -1,6 +1,7 @@
 // Kall til Cloud Functions. Typene speiler functions/src/*.ts.
 import { callable } from './firebase';
 import type { BookingKind, PlanSlot, SyncStatus } from '@shared/model';
+import type { HelpMessage } from '@shared/platform';
 
 export interface OccurrenceResult {
   day: string;
@@ -28,7 +29,7 @@ export const api = {
   cancelBooking: callable<{ clubId: string; bookingId: string; series?: boolean }, { released: number }>('cancelBooking'),
   reviewBooking: callable<{ clubId: string; bookingId: string; approve: boolean; reason?: string; series?: boolean }, { count: number }>('reviewBooking'),
   updateBookingInfo: callable<{ clubId: string; bookingId: string; lockerRooms?: string[]; note?: string }, { ok: boolean }>('updateBookingInfo'),
-  acceptInvites: callable<Record<string, never>, { clubs: string[] }>('acceptInvites'),
+  acceptInvites: callable<Record<string, never>, { clubs: string[]; platformAdmin?: boolean }>('acceptInvites'),
   dugnadSignup: callable<{ clubId: string; dugnadId: string; teamId: string; role: string; name: string; attended?: boolean }, { signupId: string; token: string }>('dugnadSignup'),
   dugnadCancel: callable<{ clubId: string; signupId: string; token?: string }, { ok: boolean }>('dugnadCancel'),
   rentalRequest: callable<{ clubId: string; fieldId: string; start: number; end: number; name: string; email: string; phone?: string; organization?: string; purpose: string; acceptTerms: boolean; optionId?: string; member?: boolean }, { id: string }>('rentalRequest'),
@@ -36,4 +37,20 @@ export const api = {
   notifyTrainingRound: callable<{ clubId: string; roundId: string; onlyMissing?: boolean }, { recipients: number; teams: number; withoutLeader: string[] }>('notifyTrainingRound'),
   suggestTrainingPlanAI: callable<{ clubId: string; roundId: string }, { plan: Record<string, PlanSlot[]>; note: string }>('suggestTrainingPlanAI', 300_000),
   syncMatchesNow: callable<{ clubId: string }, SyncStatus>('syncMatchesNow', 300_000),
+  askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
+  createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
+  platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
+  platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
 };
+
+export interface ClubOverview {
+  id: string;
+  name: string;
+  createdAt: number | null;
+  teams: number;
+  members: number;
+  invites: number;
+  bookings30: number;
+  lastActivity: number | null;
+}

@@ -35,6 +35,10 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
+contactMessages/{id}                   Henvendelse fra kontaktskjemaet på nettsiden (bare driftssiden)
+supportTickets/{id}                    Supportsak fra appen, med eventuell samtale med AI-hjelpen (bare driftssiden)
+helpChats/{id}                         Samtale med AI-hjelpen: klubb, rolle og meldinger, ingen navn (slettes etter 90 dager)
+helpUsage/{uid}                        Antall spørsmål til AI-hjelpen i dag (bare funksjoner)
 users/{uid}                            E-post, navn, clubs-kart (vedlikeholdes av funksjon)
   notifications/{id}                   Varsler i appen
   tokens/{fcmToken}                    Enheter for push-varsler
