@@ -124,8 +124,8 @@ export const onDugnadDeleted = onDocumentDeleted({ document: 'clubs/{clubId}/dug
  */
 export const cleanupDugnadSignups = onSchedule({ schedule: '20 3 * * 1', timeZone: 'Europe/Oslo', region: REGION }, async () => {
   const today = osloDay(Date.now());
-  // Utleieforespørsler (med kontaktinfo) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
-  for (const group of ['dugnadSignups', 'rentalRequests']) {
+  // Utleieforespørsler og bestillinger fra salgsdugnader (med kontaktinfo) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
+  for (const group of ['dugnadSignups', 'rentalRequests', 'dugnadOrders']) {
     let total = 0;
     for (;;) {
       const snap = await db.collectionGroup(group).where('deleteAfter', '<', today).limit(400).get();

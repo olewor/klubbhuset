@@ -1,10 +1,13 @@
 import { Fragment, ReactNode, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { doc, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
 import { useDugnadSignups, useDugnads, useTeamBookings, useTeamPage, useTodayStart } from '../hooks';
 import { DugnadView, dugnadTime } from '../components/DugnadView';
+import { SalesPanel } from '../components/SalesPanel';
+import { DugnadForm, emptyDraft, toDraft } from './DugnadAdmin';
+import { shopIsOpen } from '@shared/dugnadShop';
 import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
 import { Roster } from '../components/Roster';
@@ -78,6 +81,7 @@ export function TeamPage() {
   // Lagleder og baneansvarlig ser hvem som har meldt seg på.
   const signups = useDugnadSignups(clubId, { teamIds: [teamId], fromDay: today }, canEdit && !!dugnads?.length);
   const [editing, setEditing] = useState(false);
+  const [dugnadEdit, setDugnadEdit] = useState<{ key: number; id?: string; draft: ReturnType<typeof emptyDraft> } | null>(null);
 
   const sections = useMemo(() => mergeSections(page.pub, page.internal), [page.pub, page.internal]);
   const active = useMemo(() => (bookings ?? []).filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending' || (canEdit && b.data.status === 'conflict')), [bookings, canEdit]);
@@ -186,17 +190,43 @@ export function TeamPage() {
               )}
             </div>
 
-            {dugnads && dugnads.length > 0 && (
+            {dugnadEdit && (
+              <DugnadForm key={dugnadEdit.key} id={dugnadEdit.id} initial={dugnadEdit.draft} onDone={() => setDugnadEdit(null)} />
+            )}
+            {((dugnads && dugnads.length > 0) || canEdit) && !dugnadEdit && (
               <div className="card">
-                <h2>Dugnader fra klubben</h2>
-                <p className="small muted" style={{ margin: 0 }}>Foreldre kan melde seg på oppgavene her, uten å logge inn.</p>
-                <ul className="list">
-                  {dugnads.map((d) => (
-                    <li key={d.id}>
-                      <DugnadView d={d.data} id={d.id} teamId={teamId} signup signups={canEdit ? signups?.filter((x) => x.data.dugnadId === d.id) : undefined} />
-                    </li>
-                  ))}
-                </ul>
+                <div className="spread">
+                  <h2>Dugnader</h2>
+                  {canEdit && (
+                    <button className="small primary" onClick={() => setDugnadEdit({ key: Date.now(), draft: emptyDraft('sale', addDays(today, 14), teamId) })}>+ Ny dugnad</button>
+                  )}
+                </div>
+                <p className="small muted" style={{ margin: 0 }}>
+                  {canEdit
+                    ? 'Dugnader fra klubben, og dugnader laget legger inn selv, for eksempel et salg med egen bestillingsside. Foreldre melder seg på uten å logge inn.'
+                    : 'Foreldre kan melde seg på oppgavene her, uten å logge inn.'}
+                </p>
+                {dugnads && dugnads.length > 0 ? (
+                  <ul className="list">
+                    {dugnads.map((d) => (
+                      <li key={d.id} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                        <DugnadView d={d.data} id={d.id} teamId={teamId} signup signups={canEdit ? signups?.filter((x) => x.data.dugnadId === d.id) : undefined} />
+                        {!canEdit && d.data.shop && d.data.teamIds.length === 1 && shopIsOpen(d.data, today) && (
+                          <div><Link className="btn small primary" to={`/c/${clubId}/salg/${d.id}`}>Bestill</Link></div>
+                        )}
+                        {canEdit && d.data.ownerTeamId === teamId && (
+                          <div className="row">
+                            <button className="small" onClick={() => setDugnadEdit({ key: Date.now(), id: d.id, draft: toDraft(d.data) })}>Endre</button>
+                            <button className="small danger" onClick={() => {
+                              if (confirm(`Slette «${d.data.title}»?`)) void deleteDoc(doc(db, 'clubs', clubId, 'dugnads', d.id)).catch((e) => toast(errorText(e)));
+                            }}>Slett</button>
+                          </div>
+                        )}
+                        {canEdit && d.data.shop && <SalesPanel clubId={clubId} dugnadId={d.id} d={d.data} teamId={teamId} />}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="muted" style={{ margin: 0 }}>Ingen kommende dugnader.</p>}
               </div>
             )}
 

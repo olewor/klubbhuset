@@ -9,7 +9,8 @@ import { db } from '../firebase';
 import { groupTeams } from '../components/TeamOptions';
 import { DugnadView } from '../components/DugnadView';
 import { Spinner } from '../components/ui';
-import type { Booking, Dugnad, DugnadKind, DugnadRole, DugnadTemplate } from '@shared/model';
+import type { Booking, Dugnad, DugnadKind, DugnadRole, DugnadShop, DugnadTemplate } from '@shared/model';
+import { validateShop } from '@shared/dugnadShop';
 import { DUGNAD_KEEP_DAYS_MAX, DUGNAD_MAX_TEMPLATES } from '@shared/model';
 import { DUGNAD_KIND_LABEL, attendanceByTeam, keepDays, hasSignup, dugnadFromMatch, splitCount, templateFor, totalNeeded, validateDugnad } from '@shared/dugnad';
 import { addDays, formatDayShort, formatRange, osloDay } from '@shared/time';
@@ -27,19 +28,25 @@ type Draft = {
   roles: DugnadRole[];
   matchBookingId?: string;
   templateId?: string;
+  ownerTeamId?: string;
+  /** Bestillingsside for salgsdugnad */
+  shop: DugnadShop | null;
   /** Hvem som opprettet dugnaden; beholdes når den endres */
   createdBy?: string;
   createdAt?: number;
 };
 
-const emptyDraft = (kind: DugnadKind, day: string): Draft => ({
-  kind, title: '', day, from: '', to: '', place: '', note: '', teamIds: [], perTeam: {}, roles: [],
+export const emptyDraft = (kind: DugnadKind, day: string, ownerTeamId?: string): Draft => ({
+  kind, title: '', day, from: '', to: '', place: '', note: '', teamIds: ownerTeamId ? [ownerTeamId] : [], perTeam: {}, roles: [],
+  shop: null, ...(ownerTeamId ? { ownerTeamId } : {}),
 });
 
-const toDraft = (d: Dugnad): Draft => ({
+export const toDraft = (d: Dugnad): Draft => ({
   kind: d.kind, title: d.title, day: d.day, from: d.from ?? '', to: d.to ?? '', place: d.place ?? '', note: d.note ?? '',
   teamIds: [...d.teamIds], perTeam: { ...(d.perTeam ?? {}) }, roles: (d.roles ?? []).map((r) => ({ ...r })),
   matchBookingId: d.matchBookingId, templateId: d.templateId, createdBy: d.createdBy, createdAt: d.createdAt,
+  shop: d.shop ? { ...d.shop, products: d.shop.products.map((p) => ({ ...p })) } : null,
+  ...(d.ownerTeamId ? { ownerTeamId: d.ownerTeamId } : {}),
 });
 
 export function DugnadAdmin() {
@@ -166,7 +173,8 @@ export function DugnadAdmin() {
 
 /* ---------- Skjema ---------- */
 
-function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDone: () => void }) {
+/** Skjema for dugnad. Med ownerTeamId i utkastet er det lagets egen dugnad: laget er fast, og kampdugnad er ikke et valg. */
+export function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDone: () => void }) {
   const { clubId, teams, teamGroupColors } = useClub();
   const { user } = useAuth();
   const { busy, run } = useRun();
@@ -191,7 +199,8 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
     const perTeam = Object.fromEntries(Object.entries(d.perTeam).filter(([k, v]) => d.teamIds.includes(k) && v > 0));
     const roles = d.roles.map((r) => ({ label: r.label.trim(), count: r.count })).filter((r) => r.label || r.count);
     const check = { ...d, title: d.title.trim(), roles, perTeam };
-    const e = validateDugnad(check);
+    const shop = d.kind === 'sale' && d.shop ? cleanShop(d.shop) : null;
+    const e = [...validateDugnad(check), ...(shop ? validateShop(shop) : [])];
     setErrors(e);
     if (e.length) return;
     const now = Date.now();
@@ -207,6 +216,8 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
     if (roles.length) data.roles = roles;
     if (d.matchBookingId) data.matchBookingId = d.matchBookingId;
     if (d.templateId) data.templateId = d.templateId;
+    if (d.ownerTeamId) data.ownerTeamId = d.ownerTeamId;
+    if (shop) data.shop = shop;
     const ok = await run(async () => {
       if (id) {
         // Tellerne for påmeldte holdes av Cloud Functions; ta med det som står nå.
@@ -214,15 +225,15 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
         await runTransaction(db, async (tx) => {
           const cur = await tx.get(ref);
           if (!cur.exists()) throw new Error('Dugnaden er slettet i mellomtiden.');
-          const { taken, takenByTeam } = cur.data() as Dugnad;
+          const { taken, takenByTeam, sold, soldTotal } = cur.data() as Dugnad;
           const removed = Object.keys(takenByTeam ?? {}).filter((t) => !d.teamIds.includes(t));
           if (removed.length) throw new Error('Et lag du har tatt bort, har påmeldte. Fjern påmeldingene først (under «Påmeldte»).');
-          tx.set(ref, { ...data, ...(taken ? { taken } : {}), ...(takenByTeam ? { takenByTeam } : {}) });
+          tx.set(ref, { ...data, ...(taken ? { taken } : {}), ...(takenByTeam ? { takenByTeam } : {}), ...(sold ? { sold } : {}), ...(soldTotal !== undefined ? { soldTotal } : {}) });
         });
       } else {
         await addDoc(collection(db, 'clubs', clubId, 'dugnads'), data);
       }
-    }, id ? 'Dugnaden er lagret' : `Dugnaden er sendt til ${d.teamIds.length === 1 ? '1 lag' : `${d.teamIds.length} lag`}`);
+    }, id ? 'Dugnaden er lagret' : d.ownerTeamId ? 'Dugnaden er lagt inn' : `Dugnaden er sendt til ${d.teamIds.length === 1 ? '1 lag' : `${d.teamIds.length} lag`}`);
     if (ok) onDone();
   };
 
@@ -230,18 +241,18 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
     <div className="card stack" style={{ gap: 12 }}>
       <h2>{id ? 'Endre dugnad' : `Ny ${DUGNAD_KIND_LABEL[d.kind].toLowerCase()}`}</h2>
       <div className="segmented" role="group" aria-label="Type dugnad">
-        {(['sale', 'match', 'other'] as const).map((k) => <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => setD({ ...d, kind: k })}>{DUGNAD_KIND_LABEL[k]}</button>)}
+        {(d.ownerTeamId ? (['sale', 'other'] as const) : (['sale', 'match', 'other'] as const)).map((k) => <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => setD({ ...d, kind: k })}>{DUGNAD_KIND_LABEL[k]}</button>)}
       </div>
       <label className="field">Navn
         <input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })}
-          placeholder={d.kind === 'sale' ? 'Salg av dopapir og kaffe' : d.kind === 'match' ? 'Kampdugnad: A-lag – Nabo IL' : 'Rydding rundt banene'} />
+          placeholder={d.kind === 'sale' ? 'Salg av tennbriketter' : d.kind === 'match' ? 'Kampdugnad: A-lag – Nabo IL' : 'Rydding rundt banene'} />
       </label>
       <div className="grid-3">
         <label className="field">{d.kind === 'sale' ? 'Dato / frist' : 'Dato'}<input type="date" value={d.day} onChange={(e) => setD({ ...d, day: e.target.value })} /></label>
         <label className="field">Fra<input type="time" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} /></label>
         <label className="field">Til<input type="time" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })} /></label>
       </div>
-      <label className="field">Sted<input value={d.place} onChange={(e) => setD({ ...d, place: e.target.value })} placeholder="Aka Arena, kiosken" /></label>
+      <label className="field">Sted<input value={d.place} onChange={(e) => setD({ ...d, place: e.target.value })} placeholder="Klubbhuset, kiosken" /></label>
 
       <fieldset className="fieldset">
         <legend>Oppgaver og antall</legend>
@@ -259,7 +270,9 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
         </div>
       </fieldset>
 
-      <fieldset className="fieldset">
+      {d.kind === 'sale' && <ShopEditor shop={d.shop} onChange={(shop) => setD({ ...d, shop })} />}
+
+      {!d.ownerTeamId && <fieldset className="fieldset">
         <legend>Lag ({d.teamIds.length} valgt)</legend>
         <div className="row">
           <button type="button" className="small" onClick={() => setTeams(d.teamIds.length === active.length ? [] : active.map((t) => t.id))}>
@@ -294,19 +307,76 @@ function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draft; onDo
             {total > 0 && <button type="button" className="small" onClick={() => setD({ ...d, perTeam: splitCount(total, d.teamIds) })}>Fordel {total} på lagene</button>}
           </div>
         )}
-      </fieldset>
+      </fieldset>}
 
-      <label className="field">Beskjed til lagene
+      <label className="field">{d.ownerTeamId ? 'Beskjed' : 'Beskjed til lagene'}
         <textarea rows={4} value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} placeholder="Hva skal gjøres, hvem man melder seg til, oppmøtested …" />
         <span className="small muted">Vises på lagsidene, som er åpne for alle. Ikke skriv navn eller telefonnummer her.</span>
       </label>
 
       {errors.length > 0 && <div className="alert err" role="alert"><div>{errors.map((e) => <div key={e}>{e}</div>)}</div></div>}
       <div className="row">
-        <button className="primary" disabled={busy} onClick={save}>{id ? 'Lagre' : 'Send til lagene'}</button>
+        <button className="primary" disabled={busy} onClick={save}>{id ? 'Lagre' : d.ownerTeamId ? 'Legg inn dugnaden' : 'Send til lagene'}</button>
         <button onClick={onDone}>Avbryt</button>
       </div>
     </div>
+  );
+}
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+function cleanShop(shop: DugnadShop): DugnadShop {
+  const out: DugnadShop = {
+    open: shop.open,
+    payment: shop.payment.trim(),
+    products: shop.products.map((p) => ({ id: p.id, name: p.name.trim(), price: Math.round(p.price) })).filter((p) => p.name || p.price),
+  };
+  if (shop.delivery?.trim()) out.delivery = shop.delivery.trim();
+  if (shop.closesDay) out.closesDay = shop.closesDay;
+  return out;
+}
+
+/** Produkter, betaling og levering for bestillingssiden til en salgsdugnad. */
+function ShopEditor({ shop, onChange }: { shop: DugnadShop | null; onChange: (s: DugnadShop | null) => void }) {
+  if (!shop) {
+    return (
+      <fieldset className="fieldset">
+        <legend>Bestillingsside</legend>
+        <p className="small muted" style={{ margin: 0 }}>
+          Lag en enkel bestillingsside med produkter og pris. Hver selger får sin egen lenke å dele med familie og naboer,
+          og salget telles på selgeren. Betaling og levering skjer utenfor Lagtid.
+        </p>
+        <div><button type="button" className="small" onClick={() => onChange({ open: true, payment: '', products: [{ id: newId(), name: '', price: 0 }] })}>Lag bestillingsside</button></div>
+      </fieldset>
+    );
+  }
+  const set = (p: Partial<DugnadShop>) => onChange({ ...shop, ...p });
+  return (
+    <fieldset className="fieldset">
+      <legend>Bestillingsside</legend>
+      {shop.products.map((p, i) => (
+        <div key={p.id} className="row" style={{ flexWrap: 'nowrap' }}>
+          <input aria-label="Produkt" value={p.name} placeholder="Tennbriketter, 10 pk" maxLength={80}
+            onChange={(e) => set({ products: shop.products.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
+          <input aria-label={`Pris for ${p.name || 'produktet'} i kroner`} type="number" min={1} max={100000} value={p.price || ''} placeholder="kr" style={{ width: 100 }}
+            onChange={(e) => set({ products: shop.products.map((x, j) => j === i ? { ...x, price: Math.round(Number(e.target.value)) } : x) })} />
+          <button type="button" className="small" aria-label={`Fjern ${p.name || 'produktet'}`} onClick={() => set({ products: shop.products.filter((_, j) => j !== i) })}>✕</button>
+        </div>
+      ))}
+      <div><button type="button" className="small" onClick={() => set({ products: [...shop.products, { id: newId(), name: '', price: 0 }] })}>+ Produkt</button></div>
+      <label className="field">Betaling
+        <textarea rows={2} maxLength={1000} value={shop.payment} onChange={(e) => set({ payment: e.target.value })} placeholder="Vipps til laget på nummer …, merk med navnet ditt" />
+      </label>
+      <label className="field">Levering (valgfritt)
+        <input maxLength={300} value={shop.delivery ?? ''} onChange={(e) => set({ delivery: e.target.value })} placeholder="Selgeren leverer i uke 12" />
+      </label>
+      <div className="grid-2">
+        <label className="field">Siste dag for bestilling (valgfritt)<input type="date" value={shop.closesDay ?? ''} onChange={(e) => set({ closesDay: e.target.value })} /></label>
+        <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={shop.open} onChange={(e) => set({ open: e.target.checked })} />Bestillingssiden er åpen</label>
+      </div>
+      <span className="small muted">Prisene er det kjøperen betaler. Selgerne legges inn etter at dugnaden er lagret.</span>
+      <div><button type="button" className="small danger" onClick={() => onChange(null)}>Fjern bestillingssiden</button></div>
+    </fieldset>
   );
 }
 

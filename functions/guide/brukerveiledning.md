@@ -35,6 +35,17 @@ Viktig: Bruk samme e-postadresse som klubben har registrert på deg. Tilgangen e
 
 Lagledere havner rett på «Min side» etter innlogging. Baneansvarlige og andre havner i kalenderen.
 
+### Registrere en ny klubb
+
+Er klubben ikke i Lagtid ennå, kan hvem som helst med lov til å registrere klubben gjøre det selv:
+
+1. Gå til «Start gratis» på nettsiden, eller adressen /ny-klubb i appen.
+2. Logg inn med Google eller e-postlenke.
+3. Fyll inn klubbens navn, organisasjonsnummer (9 siffer) og navnet ditt, godta vilkårene og trykk «Registrer klubben».
+4. Du blir baneansvarlig og kommer rett til «Admin», der du legger inn baner, lag og lagledere.
+
+Samme organisasjonsnummer kan bare registreres én gang. Er klubben allerede registrert, be baneansvarlig der om å invitere deg.
+
 ### Invitasjoner og tilgang
 
 Du kan ikke registrere deg selv i en klubb. Baneansvarlig legger deg til med e-postadressen din under «Admin» → «Personer». Første gang du logger inn med den e-postadressen, blir invitasjonen gjort om til tilgang automatisk, med de lagene baneansvarlig har valgt for deg.
@@ -115,6 +126,10 @@ Kalenderprogrammet bestemmer selv hvor ofte det henter oppdateringer, så det ka
 Infoskjermen er laget for en TV i klubbhuset. Den viser klubbens navn og logo, dato, klokke og dagens bookinger per bane, med banedel og garderobe. Stengte baner vises som «Stengt». Skjermen oppdaterer seg selv. Har klubben favorittbaner, vises favorittene og andre baner som har noe den dagen.
 
 Adressen til infoskjermen finner baneansvarlig under «Admin» → «Oversikt» i boksen «Infoskjerm». Den slutter på /skjerm.
+
+### Bestille fra et salg
+
+Har du fått en lenke til en bestillingsside (for eksempel fra en spiller som selger for laget sitt), trenger du ikke å logge inn. Velg antall av hvert produkt, skriv navn, telefon og e-post, og trykk «Bestill for … kr». Du får kvittering på skjermen og på e-post. Betaling og levering står på siden og skjer utenfor Lagtid, for eksempel med Vipps til laget. Står det at salget er stengt, er siste bestillingsdag passert. Ta da kontakt med selgeren.
 
 ### Melde seg på dugnad uten å logge inn
 
@@ -273,6 +288,24 @@ Før en sesong kan klubben be lagene sende ønsker om faste treningstider. Du f�
 6. Trykk «Send ønsker». Du kan endre ønskene fram til fristen med «Send oppdaterte ønsker».
 
 Når tidene er fordelt, viser runden «Tildelte tider for …», og tidene ligger i kalenderen og på «Min side».
+
+### Lagets egne dugnader og salg
+
+Lagleder kan legge inn dugnader for laget sitt selv, uten at klubben har gitt dem.
+
+1. Gå til lagsiden («Lag» → laget) og trykk «+ Ny dugnad».
+2. Velg «Salgsdugnad» eller «Annen dugnad», og skriv navn, dato og eventuelt oppgaver.
+3. Trykk «Legg inn dugnaden». Den vises på lagsiden og i kalenderen, og kan endres eller slettes med «Endre» og «Slett».
+
+**Salg med bestillingsside** (for eksempel tennbriketter eller dopapir):
+
+1. Velg «Salgsdugnad» og trykk «Lag bestillingsside».
+2. Legg inn produktene med pris i kroner («+ Produkt»), hvordan kjøperne betaler (for eksempel Vipps-nummeret til laget) og eventuelt levering og siste dag for bestilling.
+3. Lagre. Åpne «Salg og bestillinger» under dugnaden, og legg inn selgerne med fornavn (flere kan skilles med komma).
+4. Trykk «Kopier lenke» ved hver selger og send lenken til selgeren eller foreldrene. Kjøpere bestiller fra lenken uten å logge inn, og salget telles på selgeren.
+5. Under «Salg og bestillinger» ser du oppsummering per produkt (til innkjøp), hver bestilling med kontaktinfo, og kan sette status «Betalt» eller «Levert». «Last ned bestillingene (CSV)» gir en fil for regneark.
+
+Betaling og levering skjer utenfor Lagtid. Bestillingene slettes automatisk en stund etter salget. Når klubben gir en salgsdugnad med bestillingsside til flere lag, legger hver lagleder inn sine selgere på sin lagside.
 
 ### Dugnader: påmeldte og oppmøte
 
@@ -453,6 +486,16 @@ Bare navn og fødselsår lagres.
 
 «Farger på grupper»: velg farge for hver gruppe av lag og baner. Valget lagres med en gang. Trykk på valgt farge igjen for å gå tilbake til automatisk farge.
 
+### Abonnement
+
+Under «Innstillinger» øverst står klubbens abonnement: status (Prøveperiode, Aktiv eller Oppsagt), hvor lenge klubben har gratis bruk, og betaling.
+
+- Prisen er 249 kr i måneden, eller 1.245 kr for et halvår (betal for fem måneder, få seks). Alle priser er inkludert mva, og alle funksjoner er med.
+- Klubber som starter nå, har gratis bruk til og med 30. juni 2027. Vil dere ikke fortsette, si opp senest 15. juni 2027. Dere får e-post en måned før gratisperioden slutter.
+- «Si opp»: månedlig betaling løper ut måneden. Halvår løper ut perioden hvis det sies opp senest én måned før den slutter, ellers neste periode. Etterpå kan dere se alt, men ikke gjøre endringer. Ingenting slettes.
+- «Angre oppsigelsen» virker så lenge perioden ikke er ute.
+- Under «Faktura» endrer du kontaktperson, e-post for faktura og organisasjonsnummer. Faktura sendes forskuddsvis på e-post. Det finnes ingen kortbetaling i appen.
+
 ### Logg
 
 Viser de 100 siste endringene med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.
@@ -518,6 +561,10 @@ Handlingen krever en annen rolle. Kontakt baneansvarlig.
 
 **«Fant ikke klubben. Sjekk lenken.»**
 Adressen er feil eller ufullstendig. Bruk lenken klubben har delt.
+
+### «Klubben har sagt opp Lagtid. Dere kan se alt, men ikke gjøre endringer.»
+
+Klubbens abonnement er sagt opp og perioden er ute. Alt er fortsatt der og kan ses, men ingen kan gjøre endringer, bookinger eller dugnadspåmeldinger. Baneansvarlig kan ta kontakt via «Hjelp» for å starte abonnementet igjen.
 
 ## 6. Personvern i korte trekk
 

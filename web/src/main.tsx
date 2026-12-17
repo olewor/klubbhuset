@@ -18,6 +18,7 @@ import { RentalPage } from './pages/RentalPage';
 import { listenForeground } from './push';
 import { PlatformPage } from './pages/PlatformPage';
 import { RegisterClubPage } from './pages/RegisterClubPage';
+import { ShopPage } from './pages/ShopPage';
 
 function ClubRoutes() {
   const { clubId = '' } = useParams();
@@ -37,6 +38,8 @@ function ClubRoutes() {
           <Route path="lag/:teamId" element={<TeamPage />} />
           <Route path="leie" element={<RentalPage />} />
           <Route path="onsker/:roundId" element={<WishPage />} />
+          <Route path="salg/:dugnadId" element={<ShopPage />} />
+          <Route path="salg/:dugnadId/:sellerId" element={<ShopPage />} />
         </Routes>
       </ClubGate>
     </ClubProvider>

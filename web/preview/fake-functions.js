@@ -5,6 +5,7 @@ import { demoUserKey } from './fake-auth.js';
 import { addDays, atLocal, osloDay, osloTime } from '@shared/time';
 import { isLockedDay, lockMessage, suggestPlan } from '@shared/allocation';
 import { displayOrder, partsOverlap } from '@shared/slots';
+import { parseOrder, shopIsOpen } from '@shared/dugnadShop';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
@@ -16,6 +17,21 @@ const handlers = {
     answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
   }),
   createSupportTicket: () => ({ id: 'demo' }),
+  // Bestilling i salgsdugnad, som functions/src/shop.ts.
+  placeOrder: (d) => {
+    const dug = store.get(`clubs/${d.clubId}/dugnads/${d.dugnadId}`);
+    if (!dug?.shop || !shopIsOpen(dug, osloDay(Date.now()))) fail('Salget er avsluttet, og bestillingssiden er stengt.');
+    const seller = d.sellerId ? store.get(`clubs/${d.clubId}/dugnadSellers/${d.sellerId}`) : null;
+    if (d.sellerId && !seller) fail('Fant ikke selgeren. Sjekk lenken.');
+    const r = parseOrder(d, dug.shop);
+    if (!r.ok) fail(r.error);
+    const id = `ordre${Date.now()}`;
+    const qty = r.value.lines.reduce((a, l) => a + l.qty, 0);
+    store.set(`clubs/${d.clubId}/dugnadOrders/${id}`, { dugnadId: d.dugnadId, teamId: seller?.teamId ?? dug.ownerTeamId ?? dug.teamIds[0], sellerId: d.sellerId, sellerName: seller?.name ?? '', ...r.value, status: 'new', deleteAfter: addDays(dug.day, 60), createdAt: Date.now(), updatedAt: Date.now() });
+    if (seller) store.set(`clubs/${d.clubId}/dugnadSellers/${d.sellerId}`, { ...seller, sold: (seller.sold ?? 0) + qty, total: (seller.total ?? 0) + r.value.total });
+    notify();
+    return { id, total: r.value.total, lines: r.value.lines, sellerName: seller?.name ?? '', payment: dug.shop.payment, delivery: dug.shop.delivery ?? '' };
+  },
   createBooking: (d) => {
     const day = osloDay(d.start);
     // Eksterne lag kan bare søke om baner som er åpnet for dem, og må alltid godkjennes (som functions/src/bookings.ts).

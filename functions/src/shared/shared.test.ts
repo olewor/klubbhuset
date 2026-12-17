@@ -627,3 +627,44 @@ describe('abonnement', () => {
     expect(firstBillingMonth('2027-06-30')).toBe('2027-07');
   });
 });
+
+import { validateShop, parseOrder, shopIsOpen, summarizeOrders, ordersCsv } from './dugnadShop';
+import type { DugnadShop } from './model';
+
+describe('salgsdugnad', () => {
+  const shop: DugnadShop = { open: true, payment: 'Vipps til laget', products: [{ id: 'a', name: 'Tennbriketter', price: 150 }, { id: 'b', name: 'Dopapir', price: 300 }] };
+  it('sjekker oppsettet', () => {
+    expect(validateShop(shop)).toEqual([]);
+    expect(validateShop({ ...shop, products: [] }).length).toBe(1);
+    expect(validateShop({ ...shop, payment: ' ', products: [{ id: 'x', name: '', price: 1.5 }] }).length).toBe(3);
+  });
+  it('tar prisen fra dugnaden og sjekker kjøperen', () => {
+    const r = parseOrder({ buyerName: 'Nabo', buyerPhone: '400 00 000', qty: { a: 2, b: 0, zz: 5 }, price: 1 }, shop);
+    expect(r).toEqual({ ok: true, value: { buyerName: 'Nabo', buyerPhone: '400 00 000', buyerEmail: '', comment: '', lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 2 }], total: 300 } });
+    expect(parseOrder({ buyerName: 'Nabo', qty: { a: 1 } }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: {} }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: { a: 1.5 } }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: { a: 100 } }, shop)).toMatchObject({ ok: false });
+  });
+  it('er åpen til fristen', () => {
+    const d = { kind: 'sale' as const, day: '2027-03-01', shop };
+    expect(shopIsOpen(d, '2027-03-01')).toBe(true);
+    expect(shopIsOpen(d, '2027-03-02')).toBe(false);
+    expect(shopIsOpen({ ...d, shop: { ...shop, closesDay: '2027-03-10' } }, '2027-03-05')).toBe(true);
+    expect(shopIsOpen({ ...d, shop: { ...shop, open: false } }, '2027-02-01')).toBe(false);
+  });
+  it('summerer per produkt og selger', () => {
+    const orders = [
+      { sellerId: 's1', sellerName: 'Emma', status: 'new' as const, total: 450, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 1 }, { productId: 'b', name: 'Dopapir', price: 300, qty: 1 }] },
+      { sellerId: 's1', sellerName: 'Emma', status: 'paid' as const, total: 300, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 2 }] },
+      { sellerId: null, sellerName: '', status: 'new' as const, total: 150, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 1 }] },
+    ];
+    const s = summarizeOrders(orders);
+    expect(s).toMatchObject({ orders: 3, total: 900, unpaid: 600 });
+    expect(s.byProduct).toEqual([{ productId: 'a', name: 'Tennbriketter', qty: 4, total: 600 }, { productId: 'b', name: 'Dopapir', qty: 1, total: 300 }]);
+    expect(s.bySeller[0]).toEqual({ sellerId: 's1', name: 'Emma', qty: 4, total: 750 });
+    expect(s.bySeller[1].name).toBe('Uten selger');
+    const csv = ordersCsv(orders.map((o) => ({ ...o, createdAt: 0, buyerName: 'K', buyerPhone: '', buyerEmail: '', comment: 'Ring; på' })), shop.products);
+    expect(csv.split('\r\n')[1]).toContain('"Ring; på"');
+  });
+});

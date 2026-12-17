@@ -33,6 +33,8 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   refereePayouts/{id}                  Dommer på en kamp til utbetaling: sats, beløp, status
   trainingRounds/{id}                  Runde med treningsønsker: periode, frist, lag, baner, status, fordeling (plan)
   trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
+  dugnadSellers/{id}                   Selger i salgsdugnad: fornavn, lag, solgt antall (lenken bruker ID-en)
+  dugnadOrders/{id}                    Bestilling fra bestillingssiden: kjøper, produkter, sum, status (slettes etter salget)
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
 billing/{clubId}                       Abonnement og fakturakontakt (baneansvarlig og driftssiden leser, bare funksjoner skriver)
@@ -199,3 +201,15 @@ Alt lagres i UTC. `shared/time.ts` regner til og fra Europe/Oslo med `Intl`. Uke
 ## Flere klubber
 
 Alle data ligger under `clubs/{clubId}`, og reglene sjekker medlemskap per klubb. En person kan være med i flere klubber. Nye klubber opprettes med `scripts/create-club.mjs`.
+
+## Lagets egne dugnader og salgsdugnad
+
+- Lagleder kan lage dugnader for eget lag (`ownerTeamId`, og bare det laget i `teamIds`). Reglene (`ownTeamDugnad`) sjekker at
+  lagleder har laget, også ved endring og sletting.
+- En salgsdugnad kan ha `shop`: produkter med pris, betaling, levering og siste dag. Laget legger inn selgere (bare fornavn) i
+  `dugnadSellers`. Hver selger har lenken `/c/{klubb}/salg/{dugnad}/{selger}`; uten selger virker lenken bare når dugnaden
+  gjelder ett lag.
+- Kjøpere bestiller uten innlogging via Cloud Function `placeOrder`, som henter prisene fra dugnaden, lagrer bestillingen i
+  `dugnadOrders` og teller opp per produkt (`sold`, `soldTotal`) og per selger. Laget ser bestillingene, setter status
+  (ny, betalt, levert) og laster ned CSV. Logikken ligger i `shared/dugnadShop.ts`.
+- Bestillingene slettes i den ukentlige ryddejobben, etter klubbens frist for dugnader regnet fra siste bestillingsdag.

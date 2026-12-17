@@ -14,3 +14,4 @@ export { contact } from './contact';
 export { platformCreateClub, platformOverview, platformReply, cleanupPlatform } from './platform';
 export { askHelp, createSupportTicket } from './help';
 export { registerClub, cancelSubscription, updateBillingContact, platformUpdateBilling, subscriptionDaily } from './subscription';
+export { placeOrder } from './shop';
