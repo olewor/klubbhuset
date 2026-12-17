@@ -17,6 +17,7 @@ import { DugnadAdmin } from './DugnadAdmin';
 import { RentalAdmin } from './RentalAdmin';
 import { UsageReport } from './UsageReport';
 import { KeysAdmin } from './KeysAdmin';
+import { MunicipalReport } from './MunicipalReport';
 import { TrialList } from '../components/TrialList';
 import { parseBirthYears } from '@shared/trial';
 import { PlayersAdmin } from './PlayersAdmin';
@@ -42,6 +43,7 @@ const INTROS: Record<string, string> = {
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   provetrening: 'Et åpent skjema der foreldre melder at barnet vil prøve å trene. Forespørselen går til lagleder for lagene med riktig årskull (sett årskull under Lag), ellers hit. Kontaktinfoen slettes automatisk etter 90 dager.',
+  rapport: 'Tall til kommunen, idrettsrådet og søknader om anleggsmidler: antall lag og spillere, treninger, kamper og banetimer per bane i en periode. Hentet fra det som allerede ligger i Lagtid. Last ned som CSV eller skriv ut.',
   nokler: 'Hvem som har nøkkel eller brikke til hvilken garderobe, bod eller dør, når de fikk den, og fristen for å levere den tilbake. Marker som levert når nøkkelen kommer inn. Ved sesongslutt kan du minne alle som har nøkler, og laste ned listen.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
@@ -60,6 +62,7 @@ const TABS = [
   ['dugnader', 'Dugnader'],
   ['utleie', 'Utleie'],
   ['banebruk', 'Banebruk'],
+  ['rapport', 'Rapport'],
   ['spillere', 'Spillere'],
   ['dommere', 'Dommere'],
   ['provetrening', 'Prøvetrening'],
@@ -93,6 +96,7 @@ export function AdminPage() {
       {tab === 'dugnader' && <DugnadAdmin />}
       {tab === 'utleie' && <RentalAdmin />}
       {tab === 'banebruk' && <UsageReport />}
+      {tab === 'rapport' && <MunicipalReport />}
       {tab === 'nokler' && <KeysAdmin />}
       {tab === 'provetrening' && <TrialAdmin />}
       {tab === 'spillere' && <PlayersAdmin />}

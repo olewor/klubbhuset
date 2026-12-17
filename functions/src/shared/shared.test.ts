@@ -810,3 +810,34 @@ describe('prøvetrening', () => {
     expect(parseBirthYears('2016, 2015 2015 x')).toEqual([2015, 2016]);
   });
 });
+
+describe('rapport til kommunen', () => {
+  it('regner aktivitet per bane og skiller ut eksterne lag', async () => {
+    const { activityReport } = await import('./report');
+    const { atLocal } = await import('./time');
+    const b = (day: string, kind: 'training' | 'match' | 'event', teamId: string, parts: number[], status = 'confirmed') =>
+      ({ fieldId: 'k1', parts, start: atLocal(day, '17:00'), end: atLocal(day, '18:30'), day, status: status as 'confirmed', kind, teamId });
+    const r = activityReport([
+      b('2026-03-02', 'training', 'g14', [0, 1]),
+      b('2026-03-03', 'match', 'g14', [0, 1, 2, 3]),
+      b('2026-03-04', 'training', 'ext', [0]),
+      b('2026-03-05', 'training', 'g14', [0], 'cancelled'),
+      b('2027-01-01', 'training', 'g14', [0]),
+    ], [{ id: 'k1', name: 'Kunstgress', parts: 4 }], new Set(['ext']), '2026-01-01', '2026-12-31');
+    expect(r.total.training).toEqual({ count: 1, hours: 1.5, fieldHours: 0.75 });
+    expect(r.total.match).toEqual({ count: 1, hours: 1.5, fieldHours: 1.5 });
+    expect(r.total.external.count).toBe(1);
+    expect(r.activeTeams).toBe(1);
+  });
+  it('teller spillere per aldersgruppe', async () => {
+    const { playerStats, ageGroup } = await import('./report');
+    expect(ageGroup(2014, 2026)).toBe('6–12');
+    expect(ageGroup(2013, 2026)).toBe('13–19');
+    const s = playerStats([{ teamId: 'a', birthYear: 2015 }, { teamId: 'a', birthYear: 2008 }, { teamId: 'b' }, { teamId: 'b', birthYear: 2015, request: 'remove' }], 2026);
+    expect(s.total).toBe(3);
+    expect(s.unknownAge).toBe(1);
+    expect(s.byAge['6–12']).toBe(1);
+    expect(s.byAge['13–19']).toBe(1);
+    expect(s.byTeam).toEqual([{ teamId: 'a', count: 2 }, { teamId: 'b', count: 1 }]);
+  });
+});
