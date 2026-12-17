@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { doc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub } from '../club';
 import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTodayStart, useTrainingRounds, useWish } from '../hooks';
 import { DugnadView } from '../components/DugnadView';
 import { hasSignup } from '@shared/dugnad';
+import { keyState, type ClubKey } from '@shared/keys';
 import type { Booking, Dugnad, DugnadSignup } from '@shared/model';
 import type { WithId } from '../club';
 import { PageIntro } from '../components/PageIntro';
@@ -105,6 +106,8 @@ export function MinePage() {
           )}
 
           <WishRounds teamIds={teamIds} />
+
+          <MyKeys />
 
           {dugnads && dugnads.length > 0 && (
             <div className="card">
@@ -305,5 +308,33 @@ function WishStatus({ roundId, teamId, teamName, open }: { roundId: string; team
       <span>{teamName}: {w === undefined ? '…' : open ? (w ? <span className="muted">ønsker sendt</span> : <strong>ikke sendt</strong>) : 'se tildelte tider'}</span>
       <Link className={`btn small${open && w === null ? ' primary' : ''}`} to={to}>{open ? (w ? 'Endre ønsker' : 'Send ønsker') : 'Vis'}</Link>
     </li>
+  );
+}
+
+/** Nøkler brukeren har fått utlevert (Admin → Nøkler). */
+function MyKeys() {
+  const { clubId } = useClub();
+  const { user } = useAuth();
+  const [keys, setKeys] = useState<ClubKey[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    return onSnapshot(query(collection(db, 'clubs', clubId, 'keys'), where('holderUid', '==', user.uid), where('returnedDay', '==', null)),
+      (s) => setKeys(s.docs.map((d) => d.data() as ClubKey)), () => setKeys([]));
+  }, [clubId, user]);
+  if (keys.length === 0) return null;
+  const today = osloDay(Date.now());
+  return (
+    <div className="card">
+      <h2>Nøkler du har</h2>
+      <ul className="list">
+        {keys.map((k, i) => (
+          <li key={i} className="spread">
+            <span><strong>{k.label}</strong>{k.code ? <span className="muted"> · nr. {k.code}</span> : null}</span>
+            <span className={`small ${keyState(k, today) === 'overdue' ? '' : 'muted'}`}>{k.dueDay ? `Lever innen ${formatDayShort(k.dueDay)}` : `Fra ${formatDayShort(k.issuedDay)}`}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted" style={{ margin: 0 }}>Lever nøklene til baneansvarlig når du ikke trenger dem lenger.</p>
+    </div>
   );
 }

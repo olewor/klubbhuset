@@ -770,3 +770,17 @@ describe('AI-verktøy', () => {
     expect(cleanUsageSummary({ summary: ' Kort. ', points: ['a', '', 3, 'b'] })).toEqual({ summary: 'Kort.', points: ['a', 'b'] });
   });
 });
+
+describe('nøkler', () => {
+  it('gir riktig status og sjekker skjemaet', async () => {
+    const { keyState, validateKey, keysCsv } = await import('./keys');
+    expect(keyState({ returnedDay: null, dueDay: '2027-01-01' }, '2027-02-01')).toBe('overdue');
+    expect(keyState({ returnedDay: null, dueDay: '2027-03-01' }, '2027-02-01')).toBe('out');
+    expect(keyState({ returnedDay: '2027-01-05', dueDay: '2027-01-01' }, '2027-02-01')).toBe('returned');
+    expect(validateKey({ label: 'Garderobe 3', holderName: 'Kari', issuedDay: '2027-01-01' })).toEqual([]);
+    expect(validateKey({ label: '', holderName: '', issuedDay: '' }).length).toBe(3);
+    expect(validateKey({ label: 'Bod', holderName: 'Ola', issuedDay: '2027-02-01', dueDay: '2027-01-01' })).toEqual(['Fristen må være etter utleveringen.']);
+    const csv = keysCsv([{ label: 'Bod; A', holderName: 'Ola', issuedDay: '2027-01-01', createdAt: 0, updatedAt: 0 }], () => '', '2027-01-02');
+    expect(csv.split('\r\n')[1]).toBe('"Bod; A";;Ola;;2027-01-01;;;Utlevert;');
+  });
+});

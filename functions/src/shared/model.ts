@@ -75,6 +75,11 @@ export interface Field {
   externalBooking?: boolean;
   /** Utleie til hvem som helst (f.eks. klubbhus og møterom). Tom = kan ikke leies. */
   rental?: FieldRental;
+  /**
+   * Utstyr eller ressurs (minibuss, ballmaskin, telt, kioskvogn, videokamera) som bookes som en bane.
+   * Vises ikke på infoskjermen og er ikke med i treningsønsker og belegg.
+   */
+  resource?: boolean;
 }
 
 /**

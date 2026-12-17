@@ -156,7 +156,8 @@ service cloud.firestore {
           && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
           && (!('group' in request.resource.data) || request.resource.data.group is string)
           && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool))
-          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool);
+          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool)
+          && (!('resource' in request.resource.data) || request.resource.data.resource is bool);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -299,6 +300,18 @@ service cloud.firestore {
         allow read: if isMember(clubId);
         allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
         allow delete: if canEditTeam(clubId, teamId);
+      }
+
+      // Nøkler og tilgang. Baneansvarlig fører registeret. Den som har en nøkkel, ser sine egne.
+      match /keys/{keyId} {
+        allow read: if isAdmin(clubId) || (signedIn() && resource.data.holderUid == request.auth.uid);
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 80
+          && request.resource.data.holderName is string && request.resource.data.holderName.size() <= 80
+          && request.resource.data.issuedDay is string
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+          && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 40));
+        allow delete: if isAdmin(clubId);
       }
 
       match /members/{uid} {

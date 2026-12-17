@@ -166,7 +166,7 @@ function UsageSettings({ initial }: { initial: UsageReportSettings }) {
       <h2>Oppsett</h2>
       <fieldset className="fieldset">
         <legend>Baner som telles</legend>
-        {fields.filter((f) => f.data.active || s.fieldIds.includes(f.id)).map((f) => (
+        {fields.filter((f) => (f.data.active && !f.data.resource) || s.fieldIds.includes(f.id)).map((f) => (
           <label key={f.id} className="check" style={{ margin: 0 }}>
             <input type="checkbox" checked={s.fieldIds.includes(f.id)} onChange={(e) => setS({ ...s, fieldIds: e.target.checked ? [...s.fieldIds, f.id] : s.fieldIds.filter((x) => x !== f.id) })} />
             {f.data.name}
