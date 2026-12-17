@@ -291,7 +291,7 @@ function PlanEditor({ round, wishes }: { round: WithId<TrainingRound>; wishes: M
     try {
       const res = await api.suggestTrainingPlanAI({ clubId, roundId: round.id });
       set(res.plan, res.note);
-      toast('Forslag fra Claude er klart. Se over og juster før du lagrer.');
+      toast('AI-forslaget er klart. Se over og juster før du lagrer.');
     } catch (e) {
       toast(errorText(e));
     } finally {
@@ -365,11 +365,11 @@ function PlanEditor({ round, wishes }: { round: WithId<TrainingRound>; wishes: M
         <h2 style={{ margin: 0 }}>Fordeling ({total} økter)</h2>
         <div className="row">
           <button className="small" disabled={busy || aiBusy || wishes.size === 0} onClick={() => (total === 0 || confirm('Erstatte fordelingen med et nytt forslag?')) && auto()}>Lag forslag</button>
-          <button className="small" disabled={busy || aiBusy || wishes.size === 0} onClick={() => (total === 0 || confirm('Erstatte fordelingen med forslag fra Claude?')) && ai()}>{aiBusy ? 'Claude tenker …' : 'Forslag fra Claude'}</button>
+          <button className="small" disabled={busy || aiBusy || wishes.size === 0} onClick={() => (total === 0 || confirm('Erstatte fordelingen med AI-forslaget?')) && ai()}>{aiBusy ? 'AI tenker …' : 'AI-forslag'}</button>
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        «Lag forslag» gir først alle lag 1. prioritet der det er plass, i lagrekkefølgen, så 2. prioritet for dem som ikke fikk plass, og så videre. «Forslag fra Claude» lar AI veie ønskene mot hverandre og forklare valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Begge forslagene kan justeres her før du lagrer.
+        «Lag forslag» gir først alle lag 1. prioritet der det er plass, i lagrekkefølgen, så 2. prioritet for dem som ikke fikk plass, og så videre. «AI-forslag» lar AI veie ønskene mot hverandre og forklare valgene. Det bruker klubbens egen nøkkel til Claude, ChatGPT eller Gemini (Admin → Innstillinger). Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Begge forslagene kan justeres her før du lagrer.
       </p>
       {note && <div className="card ok small" style={{ padding: 12, whiteSpace: 'pre-wrap' }}>{note}</div>}
       {conflicts.length > 0 && (

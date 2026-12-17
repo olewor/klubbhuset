@@ -8,6 +8,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { logger } from 'firebase-functions';
 import { db, paths, REGION, requireAuth, requireString } from './core';
 import { sendMail } from './notify';
+import { newBilling } from './subscription';
+import { cleanOrgNumber, validOrgNumber, DEFAULT_TRIAL_ENDS, type Billing } from './shared/subscription';
 import {
   parseAdminList, parseNewClub, newClubDoc, CASE_KEEP_DAYS, HELP_KEEP_DAYS,
   type CaseReply, type CaseStatus,
@@ -48,9 +50,13 @@ export const platformCreateClub = onCall({ region: REGION }, async (req) => {
   const v = parsed.value;
   const ref = paths.club(v.id);
   const now = Date.now();
+  const trialEnds = typeof req.data?.trialEnds === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.data.trialEnds) ? req.data.trialEnds : DEFAULT_TRIAL_ENDS;
+  const orgNumber = cleanOrgNumber(String(req.data?.orgNumber ?? ''));
+  if (orgNumber && !validOrgNumber(orgNumber)) throw new HttpsError('invalid-argument', 'Organisasjonsnummeret er ikke gyldig.');
   await db.runTransaction(async (tx) => {
     if ((await tx.get(ref)).exists) throw new HttpsError('already-exists', `Adressen /c/${v.id} er allerede i bruk. Velg et annet kortnavn.`);
     tx.set(ref, newClubDoc(v, now));
+    tx.set(db.doc(`billing/${v.id}`), newBilling(trialEnds, v.adminName, v.adminEmail, orgNumber, now, me.uid));
     tx.set(db.doc(`clubs/${v.id}/invites/${v.adminEmail}`), {
       email: v.adminEmail, role: 'admin', teamIds: [], name: v.adminName, createdAt: now, createdBy: me.uid,
     });
@@ -71,13 +77,15 @@ export const platformOverview = onCall({ region: REGION, timeoutSeconds: 120 }, 
   const since = Date.now() - 30 * DAY;
   const clubs = await db.collection('clubs').get();
   const rows = await Promise.all(clubs.docs.map(async (c) => {
-    const [teams, members, invites, bookings, last] = await Promise.all([
+    const [teams, members, invites, bookings, last, billing] = await Promise.all([
       paths.teams(c.id).count().get(),
       paths.members(c.id).count().get(),
       db.collection(`clubs/${c.id}/invites`).count().get(),
       paths.bookings(c.id).where('createdAt', '>=', since).count().get(),
       paths.log(c.id).orderBy('at', 'desc').limit(1).get(),
+      db.doc(`billing/${c.id}`).get(),
     ]);
+    const b = billing.exists ? (billing.data() as Billing) : null;
     return {
       id: c.id,
       name: (c.get('name') as string) ?? c.id,
@@ -87,6 +95,7 @@ export const platformOverview = onCall({ region: REGION, timeoutSeconds: 120 }, 
       invites: invites.data().count,
       bookings30: bookings.data().count,
       lastActivity: (last.docs[0]?.get('at') as number | undefined) ?? null,
+      billing: b,
     };
   }));
   return { clubs: rows.sort((a, b) => a.name.localeCompare(b.name, 'nb')) };

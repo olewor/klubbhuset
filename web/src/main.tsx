@@ -17,6 +17,24 @@ import { TeamsPage, TeamPage } from './pages/TeamPage';
 import { RentalPage } from './pages/RentalPage';
 import { listenForeground } from './push';
 import { PlatformPage } from './pages/PlatformPage';
+import { RegisterClubPage } from './pages/RegisterClubPage';
+import { ShopPage } from './pages/ShopPage';
+import { firebaseConfig } from './firebase';
+
+/**
+ * Når appen har eget domene (VITE_APP_HOST, f.eks. app.lagtid.no), sendes besøk på standardadressene
+ * til Firebase ({prosjekt}.web.app og .firebaseapp.com) videre dit, med samme sti. Gamle lenker
+ * i e-post og bokmerker virker da fortsatt. Forhåndsvisninger (prosjekt--kanal.web.app) berøres ikke.
+ */
+function redirectToAppHost(): boolean {
+  const target = import.meta.env.VITE_APP_HOST as string | undefined;
+  const p = firebaseConfig.projectId;
+  const h = location.hostname;
+  if (!target || h === target || (h !== `${p}.web.app` && h !== `${p}.firebaseapp.com`)) return false;
+  location.replace(`https://${target}${location.pathname}${location.search}${location.hash}`);
+  return true;
+}
+
 
 function ClubRoutes() {
   const { clubId = '' } = useParams();
@@ -36,6 +54,8 @@ function ClubRoutes() {
           <Route path="lag/:teamId" element={<TeamPage />} />
           <Route path="leie" element={<RentalPage />} />
           <Route path="onsker/:roundId" element={<WishPage />} />
+          <Route path="salg/:dugnadId" element={<ShopPage />} />
+          <Route path="salg/:dugnadId/:sellerId" element={<ShopPage />} />
         </Routes>
       </ClubGate>
     </ClubProvider>
@@ -58,7 +78,7 @@ function ForegroundPush() {
   return null;
 }
 
-createRoot(document.getElementById('root')!).render(
+if (!redirectToAppHost()) createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
       <ToastProvider>
@@ -68,6 +88,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<HomePage />} />
             <Route path="/logg-inn" element={<LoginPage />} />
             <Route path="/drift" element={<PlatformPage />} />
+            <Route path="/ny-klubb" element={<RegisterClubPage />} />
             <Route path="/c/:clubId/*" element={<ClubRoutes />} />
             <Route path="*" element={<div className="center-page"><div className="card">Siden finnes ikke.</div></div>} />
           </Routes>

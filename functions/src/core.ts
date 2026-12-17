@@ -47,14 +47,22 @@ export async function getMember(clubId: string, uid: string): Promise<Member | n
   return snap.exists ? (snap.data() as Member) : null;
 }
 
-export async function requireMember(clubId: string, uid: string): Promise<Member> {
-  const m = await getMember(clubId, uid);
+/** Stopper endringer når klubben har sagt opp og perioden er ute (bare lesetilgang). */
+export async function requireWritable(clubId: string): Promise<void> {
+  const club = await paths.club(clubId).get();
+  if (club.get('readOnly') === true) {
+    throw new HttpsError('failed-precondition', 'Klubben har sagt opp Lagtid, og perioden er ute. Dere kan se alt, men ikke gjøre endringer. Kontakt support for å starte igjen.');
+  }
+}
+
+export async function requireMember(clubId: string, uid: string, opts?: { allowReadOnly?: boolean }): Promise<Member> {
+  const [m] = await Promise.all([getMember(clubId, uid), opts?.allowReadOnly ? Promise.resolve() : requireWritable(clubId)]);
   if (!m) throw new HttpsError('permission-denied', 'Du har ikke tilgang til denne klubben.');
   return m;
 }
 
-export async function requireAdmin(clubId: string, uid: string): Promise<Member> {
-  const m = await requireMember(clubId, uid);
+export async function requireAdmin(clubId: string, uid: string, opts?: { allowReadOnly?: boolean }): Promise<Member> {
+  const m = await requireMember(clubId, uid, opts);
   if (m.role !== 'admin') throw new HttpsError('permission-denied', 'Bare baneansvarlig kan gjøre dette.');
   return m;
 }

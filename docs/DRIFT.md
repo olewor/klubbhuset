@@ -53,13 +53,25 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 |---|---|---|
 | Secret | `FIREBASE_SERVICE_ACCOUNT` | JSON-nøkkelen over |
 | Secret | `RESEND_API_KEY` | Valgfri, for e-postvarsler |
-| Secret | `ANTHROPIC_API_KEY` | Valgfri, for «Forslag fra Claude» ved fordeling av treningstider. Lag nøkkelen i Claude Console (console.anthropic.com → API Keys). Uten den virker alt annet, også det vanlige forslaget. |
+| Secret | `ANTHROPIC_API_KEY` | Brukes av AI-hjelpen (chatten) og av AI-forslag for klubber som har fått lov på driftssiden. Andre klubber legger inn egen nøkkel (Claude, ChatGPT eller Gemini) under Admin → Innstillinger. Lag nøkkelen i Claude Console (console.anthropic.com → API Keys). |
 | Variable | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Fra web-appen i Firebase |
 | Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
 | Variable | `VITE_APP_NAME` | For eksempel `Lagtid` |
-| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://lagtid.no` |
+| Variable | `VITE_APP_HOST` | Eget domene for appen, f.eks. `app.lagtid.no`. Når den er satt, sendes besøk på `{prosjekt}.web.app` og `.firebaseapp.com` videre dit. Sett den først når domenet virker. |
+| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://app.lagtid.no` |
 | Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
 | Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser og AI-samtaler. Tilgangen settes ved neste innlogging. |
+
+### Eget domene for appen (app.lagtid.no)
+
+Data ligger i Firestore og følger ikke adressen, så klubbene trenger ikke flyttes. Bare adressen byttes:
+
+1. Firebase → Hosting → nettstedet for appen (ikke produktsiden) → «Add custom domain» → `app.lagtid.no`.
+   Legg inn DNS-oppføringene Firebase viser hos domeneleverandøren, og vent til status er «Connected».
+2. Firebase → Authentication → Settings → Authorized domains → legg til `app.lagtid.no`.
+3. GitHub-miljøet: sett `APP_URL=https://app.lagtid.no` og `VITE_APP_HOST=app.lagtid.no`, og publiser på nytt.
+4. Gamle lenker til `.web.app` sendes videre med samme sti. Brukerne må logge inn én gang til på ny adresse,
+   og slå på varsler på nytt (innlogging og varsler hører til adressen i nettleseren).
 
 ### E-post med Resend
 
@@ -115,7 +127,7 @@ Baneansvarlig logger så inn på `https://<domene>/c/hbk`, legger inn kalenderle
 
 - **Lag:** Legg inn nye lag, og sett gamle lag til «ikke aktivt».
 - **Kalenderlenker:** Legg inn kalenderlenkene fra fotball.no for lagene (Admin → Lag), og trykk «Hent kamper nå».
-- **Treningstider:** Lag en runde under Admin → Treningsønsker, steng booking for lagledere i perioden og send den ut. Når fristen er ute: steng runden, lag forslag (eventuelt med Claude), juster og trykk «Opprett treningstider». Åpne booking igjen etterpå. Gamle serier som ikke skal videre, frigis først, ellers kolliderer de.
+- **Treningstider:** Lag en runde under Admin → Treningsønsker, steng booking for lagledere i perioden og send den ut. Når fristen er ute: steng runden, lag forslag (eventuelt AI-forslag), juster og trykk «Opprett treningstider». Åpne booking igjen etterpå. Gamle serier som ikke skal videre, frigis først, ellers kolliderer de.
 - **Lagledere:** Oppdater listen (Admin → Personer).
 - **Stengte baner:** Steng gressbanen for vinteren (Admin → Stengte baner).
 - **Eksterne lag:** Merk lag fra andre klubber som eksterne (Admin → Lag), og inviter kontaktpersonen som lagleder for lagene sine (Admin → Personer). Velg hvilke baner de kan søke om (Admin → Baner og rom).
@@ -146,7 +158,7 @@ Cloud Scheduler gir 3 gratis jobber per konto. Løsningen bruker 2 (kampsynk og 
 
 Resend har et gratisnivå for e-post. Push-varsler (FCM) er gratis.
 
-Forslag fra Claude betales per bruk hos Anthropic. Ett forslag for en klubb med rundt 50 lag koster typisk noen få kroner, og det brukes et par ganger i sesongen.
+AI-forslag betales av klubben selv hos leverandøren (egen nøkkel), unntatt klubber som har fått bruke Lagtids nøkkel. Ett forslag for en klubb med rundt 50 lag koster typisk noen få kroner, og det brukes et par ganger i sesongen.
 
 ## Vanlige problemer
 
@@ -169,7 +181,7 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 ## Personvern
 
 - **Hva lagres:** navn og e-post for lagledere og baneansvarlige, og hvilke lag de har ansvar for. Bookinger inneholder lagnavn, ikke personer. Påmeldinger til dugnad inneholder bare navnet forelderen selv skrev inn, lag, oppgave og oppmøte (ikke barnets navn). De kan bare ses av lagleder for laget og baneansvarlig. Forespørsler om leie inneholder navn, e-post, valgfri mobil og formål, og kan bare ses av baneansvarlig. Spillerlister har bare navn og fødselsår, og kan ses av lagleder for laget og baneansvarlig. Dommerlisten har navn, kontonummer og valgfri e-post, og bare baneansvarlig ser kontonumrene. Lagledere ser bare navnene.
-- **Treningsønsker:** inneholder bare lag, tider, baner og en valgfri kommentar, og kan ses av lagleder for laget og baneansvarlig. Bruker klubben «Forslag fra Claude», sendes lagnavn, banenavn og ønskede tider til Anthropic (USA). Ingen personopplysninger sendes, men be lagledere om ikke å skrive navn i kommentarfeltet. Kommentaren sendes ikke til Anthropic.
+- **Treningsønsker:** inneholder bare lag, tider, baner og en valgfri kommentar, og kan ses av lagleder for laget og baneansvarlig. Bruker klubben «AI-forslag», «Importer med AI» eller «Oppsummer med AI», sendes lagnavn, banenavn, ønskede tider, bruks-tall eller innlimt tekst (uten e-post og telefonnumre) til leverandøren klubben har valgt (Anthropic, OpenAI eller Google, alle i USA). Med egen nøkkel er klubben selv kunde hos leverandøren. Ingen personopplysninger sendes, men be lagledere om ikke å skrive navn i kommentarfeltet. Kommentaren sendes ikke til AI-leverandøren.
 - **Klubbens ansvar:** Klubben er behandlingsansvarlig. Leverandøren av løsningen er databehandler, og Google er underdatabehandler. Godta Googles databehandlervilkår i Firebase-konsollen (Prosjektinnstillinger → Personvern).
 - **Sletting:** Når en person fjernes under Admin → Personer, forsvinner tilgangen. Brukerkontoen kan slettes i Authentication. Dugnadspåmeldinger og oppmøte slettes automatisk når klubbens lagringstid er ute (standard 30 dager etter dugnaden; klubben kan velge opptil 400, f.eks. 365 for å rapportere for hele året). Forespørsler om leie slettes 90 dager etter leiedatoen. Spillere slettes når baneansvarlig kvitterer for at de er fjernet i FIKS, eller når hele listen slettes (Admin → Spillere). Dommerutbetalinger er regnskapsbilag og beholdes i 5 år. De slettes ikke automatisk. Jobben `cleanupDugnadSignups` går mandager kl. 03:20. Påmeldingene slettes også med en gang når dugnaden slettes. Skal klubben lagre oppmøte i et år, bør det stå i personvernerklæringen hvorfor (rapportering). Forelderen kan melde seg av selv fra samme nettleser; ellers kan lagleder fjerne påmeldingen.
 - **Misbruk:** Påmelding og forespørsel om leie krever ikke innlogging. Antallet er begrenset av plassene på dugnaden, og lagleder kan fjerne useriøse påmeldinger. Skulle det bli et problem, kan App Check slås på for funksjonene.
@@ -186,3 +198,29 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 - **Supportsaker** (`supportTickets`) kommer fra «Send til support» i hjelpen, også fra folk som ikke er logget inn.
   De og henvendelsene fra nettsiden (`contactMessages`) besvares på driftssiden, og svaret går på e-post.
   Avsluttede saker slettes etter ett år (`cleanupPlatform`, hver natt).
+
+## Abonnement og fakturering
+
+- Prisen er lik for alle: 249 kr i måneden eller 1.245 kr for et halvår, inkl. mva (`functions/src/shared/subscription.ts`).
+  Det står aldri «eks. mva» og ordet «binding» brukes ikke i appen.
+- Abonnementet ligger i `billing/{clubId}`: status (prøveperiode, aktiv, oppsagt), sluttdato for gratisperioden som fast dato,
+  betaling (månedlig eller halvår), første fakturamåned, kontaktperson, e-post og organisasjonsnummer.
+  Baneansvarlig ser det under Admin → Innstillinger, og kan si opp eller angre og endre fakturakontakt.
+- **Selvregistrering:** `/ny-klubb`. Brukeren logger inn først (bekreftet e-post), registrerer klubben med
+  organisasjonsnummer og blir baneansvarlig. Gratisperioden settes til `DEFAULT_TRIAL_ENDS` (30.06.2027).
+  Samme organisasjonsnummer kan bare registreres én gang, og én bruker kan registrere høyst tre klubber.
+- **Oppsigelse:** månedlig løper ut måneden. Halvår løper ut perioden hvis det sies opp senest én måned før periodeslutt,
+  ellers neste periode. I prøveperioden løper det ut gratisperioden. Deretter settes `clubs/{id}.readOnly`, og reglene og
+  funksjonene stopper alle endringer. Ingenting slettes. Prøveperioden alene sperrer aldri.
+- **Daglig jobb** (`subscriptionDaily`, kl. 07.17): e-post til kontaktperson og baneansvarlige 30 dager før gratisperioden
+  slutter, med pris og hva som skjer videre, og lesetilgang for oppsagte klubber der perioden er ute.
+- **Fakturagrunnlag:** driftssiden → «Fakturagrunnlag». Velg måned og last ned CSV (klubb, kontaktperson, e-post,
+  organisasjonsnummer, periode, beløp). Faktura sendes utenfor Lagtid, forskuddsvis. Halvår faktureres 1. mars og
+  1. september. Starter et halvår midt i en periode, faktureres resten av perioden med månedspris.
+- Når gratisperioden er ute, setter du klubben til «Aktiv» med betaling (eller «Oppsagt») på driftssiden.
+- **Gratis avtale:** status «Gratis avtale» gir varig gratis bruk (f.eks. for pilotklubben). Klubben faktureres aldri,
+  får ikke varsel om slutt på gratisperioden og kan ikke si opp selv. Settes per klubb på driftssiden, aldri i koden.
+  Klubber som ble opprettet før abonnement fantes, har ingen `billing`; åpne klubben på driftssiden og lagre for å lage det.
+- **Potensiell inntekt:** øverst på driftssiden → «Klubber». Viser per år inkl. mva hva aktive klubber betaler, og hva
+  klubbene i prøveperioden gir hvis alle fortsetter (spenn mellom halvår og månedlig når betaling ikke er valgt).
+  Gratis avtale og oppsagte regnes ikke med (`incomeForecast` i `shared/subscription.ts`).

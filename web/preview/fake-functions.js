@@ -5,6 +5,7 @@ import { demoUserKey } from './fake-auth.js';
 import { addDays, atLocal, osloDay, osloTime } from '@shared/time';
 import { isLockedDay, lockMessage, suggestPlan } from '@shared/allocation';
 import { displayOrder, partsOverlap } from '@shared/slots';
+import { parseOrder, shopIsOpen } from '@shared/dugnadShop';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
@@ -16,6 +17,21 @@ const handlers = {
     answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
   }),
   createSupportTicket: () => ({ id: 'demo' }),
+  // Bestilling i salgsdugnad, som functions/src/shop.ts.
+  placeOrder: (d) => {
+    const dug = store.get(`clubs/${d.clubId}/dugnads/${d.dugnadId}`);
+    if (!dug?.shop || !shopIsOpen(dug, osloDay(Date.now()))) fail('Salget er avsluttet, og bestillingssiden er stengt.');
+    const seller = d.sellerId ? store.get(`clubs/${d.clubId}/dugnadSellers/${d.sellerId}`) : null;
+    if (d.sellerId && !seller) fail('Fant ikke selgeren. Sjekk lenken.');
+    const r = parseOrder(d, dug.shop);
+    if (!r.ok) fail(r.error);
+    const id = `ordre${Date.now()}`;
+    const qty = r.value.lines.reduce((a, l) => a + l.qty, 0);
+    store.set(`clubs/${d.clubId}/dugnadOrders/${id}`, { dugnadId: d.dugnadId, teamId: seller?.teamId ?? dug.ownerTeamId ?? dug.teamIds[0], sellerId: d.sellerId, sellerName: seller?.name ?? '', ...r.value, status: 'new', deleteAfter: addDays(dug.day, 60), createdAt: Date.now(), updatedAt: Date.now() });
+    if (seller) store.set(`clubs/${d.clubId}/dugnadSellers/${d.sellerId}`, { ...seller, sold: (seller.sold ?? 0) + qty, total: (seller.total ?? 0) + r.value.total });
+    notify();
+    return { id, total: r.value.total, lines: r.value.lines, sellerName: seller?.name ?? '', payment: dug.shop.payment, delivery: dug.shop.delivery ?? '' };
+  },
   createBooking: (d) => {
     const day = osloDay(d.start);
     // Eksterne lag kan bare søke om baner som er åpnet for dem, og må alltid godkjennes (som functions/src/bookings.ts).
@@ -66,7 +82,46 @@ const handlers = {
     notify();
     return { recipients: uids.size, teams: teamIds.length, withoutLeader: teamIds.filter((t) => !withLeader.has(t)) };
   },
-  // I demoen spørres ikke Claude. Forslaget lages lokalt, med lagene som har færrest alternativer først.
+  // I demoen spørres ingen AI: hver linje blir ett lag eller én bane (første kolonne).
+  aiImport: async (d) => {
+    await new Promise((res) => setTimeout(res, 900));
+    const kind = d.kind === 'fields' ? 'fields' : 'teams';
+    const prefix = `clubs/${d.clubId}/${kind}/`;
+    const have = new Set([...store].filter(([k]) => k.startsWith(prefix) && !k.slice(prefix.length).includes('/')).map(([, v]) => (v.name ?? '').toLowerCase()));
+    let removed = 0;
+    const seen = new Set();
+    const rows = [];
+    for (const line of String(d.text).split(/\r?\n/)) {
+      const name = line.split(/[\t;,]/)[0].replace(/\S+@\S+/g, () => { removed++; return ''; }).trim();
+      if (!name || seen.has(name.toLowerCase()) || /^(lag|navn|bane)$/i.test(name)) continue;
+      seen.add(name.toLowerCase());
+      const ext = line.match(/\(([^)]+)\)/);
+      rows.push(kind === 'teams'
+        ? { name: name.replace(/\s*\(.*\)/, ''), group: /^[GJ]\d/.test(name) ? 'Ungdom' : '', external: !!ext, org: ext ? ext[1] : '', exists: have.has(name.toLowerCase()) }
+        : { name, group: /kunstgress/i.test(name) ? 'Kunstgress' : /gress/i.test(name) ? 'Gress' : /hall/i.test(name) ? 'Hall' : '', parts: /11|kunstgress/i.test(name) ? 4 : 1, exists: have.has(name.toLowerCase()) });
+    }
+    return { rows, note: 'Demo: i den ekte løsningen leser klubbens AI teksten, også rotete regneark og e-poster.', removed };
+  },
+  aiUsageSummary: async (d) => {
+    await new Promise((res) => setTimeout(res, 900));
+    const baner = d.data?.baner ?? [];
+    const sorted = [...baner].sort((a, b) => a.belegg_prosent - b.belegg_prosent);
+    const low = sorted[0], high = sorted.at(-1);
+    return {
+      summary: high ? `${high.bane} er mest brukt (${high.belegg_prosent} %), mens ${low.bane} har mest ledig tid (${low.belegg_prosent} %).` : 'Ingen baner valgt.',
+      points: ['Demo: i den ekte løsningen skriver klubbens AI oppsummeringen ut fra tallene i tabellen, med forslag til hvor lag kan flyttes.'],
+    };
+  },
+  // I demoen lagres ingen nøkkel, bare visningen.
+  setClubAiKey: async (d) => {
+    const p = `aiSettings/${d.clubId}`;
+    const hint = d.key ? `…${d.key.trim().slice(-4)}` : null;
+    if (d.key) store.set(p, { provider: d.provider ?? 'anthropic', keyHint: hint, model: d.model ?? null, updatedAt: Date.now() });
+    else store.delete(p);
+    notify();
+    return { hint };
+  },
+  // I demoen spørres ingen AI. Forslaget lages lokalt, med lagene som har færrest alternativer først.
   suggestTrainingPlanAI: async (d) => {
     await new Promise((res) => setTimeout(res, 1200));
     const r = store.get(`clubs/${d.clubId}/trainingRounds/${d.roundId}`);
@@ -76,7 +131,7 @@ const handlers = {
     const order = [...r.teamIds].sort((a, b) => (wishes.get(a)?.options.length ?? 9) - (wishes.get(b)?.options.length ?? 9));
     const name = (t) => store.get(`clubs/${d.clubId}/teams/${t}`)?.name ?? t;
     const sp = suggestPlan(order, wishes, fields, r.priorities, name);
-    return { plan: sp.plan, note: `Lagene med færrest alternativer fikk velge først, så de ikke står uten tid. ${sp.note} (Demo: i den ekte løsningen lager Claude forslaget og forklarer valgene.)` };
+    return { plan: sp.plan, note: `Lagene med færrest alternativer fikk velge først, så de ikke står uten tid. ${sp.note} (Demo: i den ekte løsningen lager klubbens egen AI – Claude, ChatGPT eller Gemini – forslaget og forklarer valgene.)` };
   },
   // Endre tid for én booking (som functions/src/bookings.ts moveBooking). Resten av serien røres ikke.
   moveBooking: (d) => {

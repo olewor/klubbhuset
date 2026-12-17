@@ -2,6 +2,7 @@
 import { callable } from './firebase';
 import type { BookingKind, PlanSlot, SyncStatus } from '@shared/model';
 import type { HelpMessage } from '@shared/platform';
+import type { Billing } from '@shared/subscription';
 
 export interface OccurrenceResult {
   day: string;
@@ -40,7 +41,18 @@ export const api = {
   askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
-  platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string; trialEnds?: string; orgNumber?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  placeOrder: callable<
+    { clubId: string; dugnadId: string; sellerId: string | null; qty: Record<string, number>; buyerName: string; buyerPhone: string; buyerEmail: string; comment: string },
+    { id: string; total: number; lines: { productId: string; name: string; price: number; qty: number }[]; sellerName: string; payment: string; delivery: string }
+  >('placeOrder'),
+  registerClub: callable<{ name: string; shortName?: string; id: string; orgNumber: string; contactName: string; acceptTerms: boolean }, { id: string; trialEnds: string }>('registerClub'),
+  cancelSubscription: callable<{ clubId: string; undo?: boolean }, { status: string; accessUntil: string | null }>('cancelSubscription'),
+  updateBillingContact: callable<{ clubId: string; contactName: string; contactEmail: string; orgNumber: string }, { ok: boolean }>('updateBillingContact'),
+  platformUpdateBilling: callable<{ clubId: string } & Partial<Pick<Billing, 'status' | 'plan' | 'trialEnds' | 'billingFrom' | 'accessUntil' | 'contactName' | 'contactEmail' | 'orgNumber' | 'note' | 'platformAi'>>, { ok: boolean }>('platformUpdateBilling'),
+  aiImport: callable<{ clubId: string; kind: 'teams' | 'fields'; text: string }, { rows: ({ name: string; group: string; external?: boolean; org?: string; parts?: 1 | 2 | 4; exists: boolean })[]; note: string; removed: number }>('aiImport'),
+  aiUsageSummary: callable<{ clubId: string; data: unknown }, { summary: string; points: string[] }>('aiUsageSummary'),
+  setClubAiKey: callable<{ clubId: string; provider?: string; key: string | null; model?: string | null }, { hint: string | null }>('setClubAiKey'),
   platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
 };
 
@@ -53,4 +65,5 @@ export interface ClubOverview {
   invites: number;
   bookings30: number;
   lastActivity: number | null;
+  billing: Billing | null;
 }

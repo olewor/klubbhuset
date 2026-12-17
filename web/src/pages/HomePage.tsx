@@ -37,6 +37,7 @@ export function HomePage() {
           <>
             <p style={{ margin: 0 }}>Du er logget inn som <strong>{user.email}</strong>, men har ikke tilgang til noen klubb ennå.</p>
             <p className="muted" style={{ margin: 0 }}>Be baneansvarlig i klubben om å legge deg til med denne e-postadressen. Logg så inn på nytt.</p>
+            <p style={{ margin: 0 }}>Er klubben ikke i Lagtid ennå? <Link to="/ny-klubb">Registrer klubben</Link>.</p>
             <button onClick={() => logout()}>Logg ut</button>
           </>
         ) : (

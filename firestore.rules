@@ -12,8 +12,14 @@ service cloud.firestore {
     function member(clubId) {
       return get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data;
     }
+    // Oppsagt klubb der perioden er ute (clubs/{id}.readOnly, settes av funksjon): alle kan lese, ingen kan endre.
+    function writable(clubId) {
+      return request.method in ['get', 'list']
+        || get(/databases/$(database)/documents/clubs/$(clubId)).data.get('readOnly', false) != true;
+    }
     function isMember(clubId) {
-      return signedIn() && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid));
+      return signedIn() && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid))
+        && writable(clubId);
     }
     function isAdmin(clubId) {
       return isMember(clubId) && member(clubId).role == 'admin';
@@ -36,7 +42,8 @@ service cloud.firestore {
     }
     function validDugnad() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['kind', 'title', 'day', 'from', 'to', 'place', 'note', 'teamIds', 'perTeam', 'roles', 'matchBookingId', 'templateId', 'taken', 'takenByTeam', 'createdBy', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['kind', 'title', 'day', 'from', 'to', 'place', 'note', 'teamIds', 'perTeam', 'roles', 'matchBookingId', 'templateId', 'taken', 'takenByTeam', 'ownerTeamId', 'shop', 'sold', 'soldTotal', 'createdBy', 'createdAt', 'updatedAt'])
+        && (!('shop' in d) || (d.shop is map && d.shop.products is list && d.shop.products.size() <= 20 && d.shop.payment is string && d.shop.payment.size() <= 1000 && d.shop.open is bool))
         && d.kind in ['sale', 'match', 'other']
         && d.title is string && d.title.size() > 0 && d.title.size() <= 200
         && d.day is string && d.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -45,6 +52,17 @@ service cloud.firestore {
         && (!('perTeam' in d) || d.perTeam is map)
         && (!('note' in d) || (d.note is string && d.note.size() <= 4000))
         && d.updatedAt is int;
+    }
+    // Dugnad som laget har laget selv: gjelder bare laget, og lagleder for laget kan endre den.
+    function ownTeamDugnad(clubId, d) {
+      return 'ownerTeamId' in d && d.ownerTeamId is string && d.teamIds == [d.ownerTeamId]
+        && canEditTeam(clubId, d.ownerTeamId);
+    }
+    function validSeller() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['dugnadId', 'teamId', 'name', 'sold', 'total', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 40
+        && d.dugnadId is string && d.teamId is string;
     }
     function validPlayer() {
       let d = request.resource.data;
@@ -162,12 +180,37 @@ service cloud.firestore {
       match /dugnads/{dugnadId} {
         allow read: if true;
         // Tellerne for påmeldte (taken, takenByTeam) skrives bare av Cloud Functions.
-        allow create: if isAdmin(clubId) && validDugnad()
-          && !('taken' in request.resource.data) && !('takenByTeam' in request.resource.data);
-        allow update: if isAdmin(clubId) && validDugnad()
+        // Lagleder kan lage egne dugnader for laget sitt (ownerTeamId, og bare det laget i teamIds).
+        allow create: if (isAdmin(clubId) || ownTeamDugnad(clubId, request.resource.data)) && validDugnad()
+          && !('taken' in request.resource.data) && !('takenByTeam' in request.resource.data)
+          && !('sold' in request.resource.data) && !('soldTotal' in request.resource.data);
+        allow update: if (isAdmin(clubId) || (ownTeamDugnad(clubId, request.resource.data) && ownTeamDugnad(clubId, resource.data)))
+          && validDugnad()
           && request.resource.data.get('taken', null) == resource.data.get('taken', null)
-          && request.resource.data.get('takenByTeam', null) == resource.data.get('takenByTeam', null);
-        allow delete: if isAdmin(clubId);
+          && request.resource.data.get('takenByTeam', null) == resource.data.get('takenByTeam', null)
+          && request.resource.data.get('sold', null) == resource.data.get('sold', null)
+          && request.resource.data.get('soldTotal', null) == resource.data.get('soldTotal', null);
+        allow delete: if isAdmin(clubId) || ownTeamDugnad(clubId, resource.data);
+      }
+
+      // Selgere i en salgsdugnad: bare fornavn. Hentes enkeltvis av bestillingssiden (lenken inneholder ID-en),
+      // men bare laget og baneansvarlig kan liste dem. Solgt antall skrives bare av Cloud Functions.
+      match /dugnadSellers/{sellerId} {
+        allow get: if true;
+        allow list: if canEditTeam(clubId, resource.data.teamId);
+        allow create: if canEditTeam(clubId, request.resource.data.teamId) && validSeller()
+          && !('sold' in request.resource.data) && !('total' in request.resource.data);
+        allow update: if canEditTeam(clubId, resource.data.teamId) && onlyChanges(['name']) && validSeller();
+        allow delete: if canEditTeam(clubId, resource.data.teamId);
+      }
+
+      // Bestillinger fra bestillingssiden, med kjøpers kontaktinfo. Lages via Cloud Function,
+      // leses og merkes betalt/levert av laget og baneansvarlig, og slettes automatisk etter salget.
+      match /dugnadOrders/{orderId} {
+        allow read: if canEditTeam(clubId, resource.data.teamId);
+        allow update: if canEditTeam(clubId, resource.data.teamId) && onlyChanges(['status', 'updatedAt'])
+          && request.resource.data.status in ['new', 'paid', 'delivered'];
+        allow delete: if canEditTeam(clubId, resource.data.teamId);
       }
 
       // Runder med treningsønsker. Alle medlemmer kan se rundene; bare admin lager og fordeler.
@@ -323,6 +366,20 @@ service cloud.firestore {
     }
     match /helpChats/{id} {
       allow read: if platformAdmin();
+    }
+    // Abonnement og fakturakontakt. Skrives bare av funksjoner. Baneansvarlig ser sin klubb.
+    match /billing/{clubId} {
+      allow read: if platformAdmin() || isAdmin(clubId);
+    }
+
+    // Hvilken AI-leverandør klubben bruker (uten selve nøkkelen). Skrives bare av Cloud Functions.
+    match /aiSettings/{clubId} {
+      allow read: if platformAdmin() || isAdmin(clubId);
+    }
+
+    // Klubbens egen AI-nøkkel (Claude, ChatGPT eller Gemini). Bare Cloud Functions leser og skriver.
+    match /clubSecrets/{clubId} {
+      allow read, write: if false;
     }
 
     match /users/{uid} {

@@ -35,6 +35,17 @@ Viktig: Bruk samme e-postadresse som klubben har registrert på deg. Tilgangen e
 
 Lagledere havner rett på «Min side» etter innlogging. Baneansvarlige og andre havner i kalenderen.
 
+### Registrere en ny klubb
+
+Er klubben ikke i Lagtid ennå, kan hvem som helst med lov til å registrere klubben gjøre det selv:
+
+1. Gå til «Start gratis» på nettsiden, eller adressen /ny-klubb i appen.
+2. Logg inn med Google eller e-postlenke.
+3. Fyll inn klubbens navn, organisasjonsnummer (9 siffer) og navnet ditt, godta vilkårene og trykk «Registrer klubben».
+4. Du blir baneansvarlig og kommer rett til «Admin», der du legger inn baner, lag og lagledere.
+
+Samme organisasjonsnummer kan bare registreres én gang. Er klubben allerede registrert, be baneansvarlig der om å invitere deg.
+
 ### Invitasjoner og tilgang
 
 Du kan ikke registrere deg selv i en klubb. Baneansvarlig legger deg til med e-postadressen din under «Admin» → «Personer». Første gang du logger inn med den e-postadressen, blir invitasjonen gjort om til tilgang automatisk, med de lagene baneansvarlig har valgt for deg.
@@ -115,6 +126,10 @@ Kalenderprogrammet bestemmer selv hvor ofte det henter oppdateringer, så det ka
 Infoskjermen er laget for en TV i klubbhuset. Den viser klubbens navn og logo, dato, klokke og dagens bookinger per bane, med banedel og garderobe. Stengte baner vises som «Stengt». Skjermen oppdaterer seg selv. Har klubben favorittbaner, vises favorittene og andre baner som har noe den dagen.
 
 Adressen til infoskjermen finner baneansvarlig under «Admin» → «Oversikt» i boksen «Infoskjerm». Den slutter på /skjerm.
+
+### Bestille fra et salg
+
+Har du fått en lenke til en bestillingsside (for eksempel fra en spiller som selger for laget sitt), trenger du ikke å logge inn. Velg antall av hvert produkt, skriv navn, telefon og e-post, og trykk «Bestill for … kr». Du får kvittering på skjermen og på e-post. Betaling og levering står på siden og skjer utenfor Lagtid, for eksempel med Vipps til laget. Står det at salget er stengt, er siste bestillingsdag passert. Ta da kontakt med selgeren.
 
 ### Melde seg på dugnad uten å logge inn
 
@@ -274,6 +289,24 @@ Før en sesong kan klubben be lagene sende ønsker om faste treningstider. Du f�
 
 Når tidene er fordelt, viser runden «Tildelte tider for …», og tidene ligger i kalenderen og på «Min side».
 
+### Lagets egne dugnader og salg
+
+Lagleder kan legge inn dugnader for laget sitt selv, uten at klubben har gitt dem.
+
+1. Gå til lagsiden («Lag» → laget) og trykk «+ Ny dugnad».
+2. Velg «Salgsdugnad» eller «Annen dugnad», og skriv navn, dato og eventuelt oppgaver.
+3. Trykk «Legg inn dugnaden». Den vises på lagsiden og i kalenderen, og kan endres eller slettes med «Endre» og «Slett».
+
+**Salg med bestillingsside** (for eksempel tennbriketter eller dopapir):
+
+1. Velg «Salgsdugnad» og trykk «Lag bestillingsside».
+2. Legg inn produktene med pris i kroner («+ Produkt»), hvordan kjøperne betaler (for eksempel Vipps-nummeret til laget) og eventuelt levering og siste dag for bestilling.
+3. Lagre. Åpne «Salg og bestillinger» under dugnaden, og legg inn selgerne med fornavn (flere kan skilles med komma).
+4. Trykk «Kopier lenke» ved hver selger og send lenken til selgeren eller foreldrene. Kjøpere bestiller fra lenken uten å logge inn, og salget telles på selgeren.
+5. Under «Salg og bestillinger» ser du oppsummering per produkt (til innkjøp), hver bestilling med kontaktinfo, og kan sette status «Betalt» eller «Levert». «Last ned bestillingene (CSV)» gir en fil for regneark.
+
+Betaling og levering skjer utenfor Lagtid. Bestillingene slettes automatisk en stund etter salget. Når klubben gir en salgsdugnad med bestillingsside til flere lag, legger hver lagleder inn sine selgere på sin lagside.
+
 ### Dugnader: påmeldte og oppmøte
 
 - Under «Dugnader» på «Min side» og på lagsiden ser du hvem som har meldt seg på hver oppgave, og hvor mange laget skal stille med («Laget: X av Y påmeldt»).
@@ -325,6 +358,8 @@ Feltene:
 
 Trykk «Lagre».
 
+**Importer med AI:** Har dere lag, baner eller rom i et regneark, en e-post eller på nettsiden, trykk «Importer med AI» til høyre (under listen på mobil). Lim inn teksten og trykk «Les teksten». AI lager en liste du ser over: fjern haken på det som ikke skal med. Det som finnes fra før, er merket og blir ikke lagt inn på nytt. Trykk «Legg til». Kampkalender, farger og andre detaljer legger du inn etterpå med «Endre». E-postadresser og telefonnumre fjernes før teksten sendes. Krever at klubben har lagt inn AI-nøkkel under Innstillinger.
+
 ### Lag
 
 - «+ Nytt lag» eller «Endre».
@@ -369,7 +404,8 @@ Brukes før en sesong for å fordele faste treningstider.
 **Fordeling:**
 
 - «Lag forslag»: gir først alle lag 1. prioritet der det er plass, i lagrekkefølgen, så 2. prioritet for dem som ikke fikk plass, og så videre.
-- «Forslag fra Claude»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Er AI ikke satt opp for installasjonen, får du beskjed om å bruke «Lag forslag».
+- «AI-forslag»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Klubben bruker sin egen konto hos Claude, ChatGPT eller Gemini: baneansvarlig legger inn API-nøkkelen under Admin → Innstillinger → «AI-forslag til treningstider». Samme nøkkel brukes til «Importer med AI» (lag og baner) og «Oppsummer med AI» (banebruk), og bruken betales av klubben hos leverandøren. Uten nøkkel får du beskjed om å legge den inn eller bruke «Lag forslag».
+- API-nøkkelen lages hos leverandøren (console.anthropic.com, platform.openai.com eller aistudio.google.com). Et vanlig abonnement som ChatGPT Plus eller Claude Pro gir ikke API-nøkkel. Modellfeltet kan stå tomt.
 - Juster økter for hvert lag (dag, fra, til, bane, banedel), legg til med «+ Legg til økt» og fjern med «Fjern». Kollisjoner mellom lag merkes og listes opp over fordelingen, og må rettes før tidene kan legges inn.
 - Trykk «Lagre fordeling».
 - Under «Legg tidene inn i kalenderen» trykker du «Opprett treningstider». Hver økt blir en ukentlig serie i perioden. Kryss av for «Åpne booking for lagledere igjen etterpå» hvis booking var stengt. Tider som kolliderer med noe som allerede er booket, listes opp etterpå, og må rettes for hånd.
@@ -416,6 +452,8 @@ Viser hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, f
 - «Bare eksterne lag» filtrerer listen.
 - «Last ned (CSV)» for regneark.
 
+
+**Belegg og oppsummering med AI:** Under tabellen viser «Belegg» hvor stor del av hver bane som er booket i åpningstiden, totalt og per ukedag. Mørkere farge betyr mer brukt. Trykk «Oppsummer med AI» for et kort sammendrag av hvilke baner og tider som står tomme, når det er trangest, og forslag. Bare banenavn, lagnavn og tallene sendes. Krever AI-nøkkel under Innstillinger.
 ### Spillere
 
 - «Endringer fra lagledere»: nye spillere og spillere som skal fjernes. Trykk «Lagt inn i FIKS» eller «Avvis» for nye, og «Fjernet i FIKS» eller «Behold» for dem som skal fjernes.
@@ -452,6 +490,17 @@ Bare navn og fødselsår lagres.
 - Trykk «Lagre».
 
 «Farger på grupper»: velg farge for hver gruppe av lag og baner. Valget lagres med en gang. Trykk på valgt farge igjen for å gå tilbake til automatisk farge.
+
+### Abonnement
+
+Under «Innstillinger» øverst står klubbens abonnement: status (Prøveperiode, Aktiv eller Oppsagt), hvor lenge klubben har gratis bruk, og betaling.
+
+- Prisen er 249 kr i måneden, eller 1.245 kr for et halvår (betal for fem måneder, få seks). Alle priser er inkludert mva, og alle funksjoner er med.
+- Klubber som starter nå, har gratis bruk til og med 30. juni 2027. Vil dere ikke fortsette, si opp senest 15. juni 2027. Dere får e-post en måned før gratisperioden slutter.
+- «Si opp»: månedlig betaling løper ut måneden. Halvår løper ut perioden hvis det sies opp senest én måned før den slutter, ellers neste periode. Etterpå kan dere se alt, men ikke gjøre endringer. Ingenting slettes.
+- «Angre oppsigelsen» virker så lenge perioden ikke er ute.
+- Noen klubber har «Gratis avtale». Da betaler klubben ikke, og det er ingen knapp for å si opp. Spørsmål om avtalen tas via «Hjelp».
+- Under «Faktura» endrer du kontaktperson, e-post for faktura og organisasjonsnummer. Faktura sendes forskuddsvis på e-post. Det finnes ingen kortbetaling i appen.
 
 ### Logg
 
@@ -518,6 +567,10 @@ Handlingen krever en annen rolle. Kontakt baneansvarlig.
 
 **«Fant ikke klubben. Sjekk lenken.»**
 Adressen er feil eller ufullstendig. Bruk lenken klubben har delt.
+
+### «Klubben har sagt opp Lagtid. Dere kan se alt, men ikke gjøre endringer.»
+
+Klubbens abonnement er sagt opp og perioden er ute. Alt er fortsatt der og kan ses, men ingen kan gjøre endringer, bookinger eller dugnadspåmeldinger. Baneansvarlig kan ta kontakt via «Hjelp» for å starte abonnementet igjen.
 
 ## 6. Personvern i korte trekk
 

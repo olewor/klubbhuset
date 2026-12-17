@@ -126,6 +126,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .status{font-weight:700;min-height:1.55em}
 .status.err{color:#c0262d}
+.price h2{margin:0 0 22px}
+.plist{margin:0 0 22px;padding:0;list-style:none;border-top:1px solid var(--hair)}
+.plist li{padding:12px 0 12px 30px;border-bottom:1px solid var(--hair);position:relative}
+.plist li::before{content:"";position:absolute;left:2px;top:19px;width:14px;height:8px;border-left:2.5px solid var(--green);border-bottom:2.5px solid var(--green);transform:rotate(-45deg)}
+.price .terms{color:var(--ink2);font-size:15px;margin:0 0 22px;max-width:62ch}
 </style>
 </head>
 <body>
@@ -139,6 +144,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <a href="#kamper">Kamper</a>
       <a href="#sesongstart">Sesongstart</a>
       <a href="#personvern">Personvern</a>
+      <a href="#pris">Pris</a>
       <a href="#kontakt">Kontakt</a>
     </nav>
     <a class="try" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen →</a>
@@ -152,7 +158,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <p class="lead">Lagledere booker selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
       <div class="acts">
         <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
-        <a href="#kontakt">Ta kontakt</a>
+        <a href="https://app.lagtid.no/ny-klubb">Start gratis</a>
       </div>
       <figure class="film">
         <video controls playsinline preload="metadata" poster="video/plakat.jpg" aria-label="Opptak av demoen: kalender, booking, godkjenning, kamper, dugnad og treningstider">
@@ -240,7 +246,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
         <ol class="steps">
           <li><b>Send ut</b><span>Velg periode, frist, lag og baner. Laglederne får e-post, og booking kan stenges til tidene er fordelt.</span></li>
           <li><b>Lagene ønsker</b><span>Antall økter i uka, og dag, tid, bane og del av banen for hver prioritet.</span></li>
-          <li><b>Forslag</b><span>Etter prioritet, eller med AI (Claude) som veier ønskene mot hverandre. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger.</span></li>
+          <li><b>Forslag</b><span>Etter prioritet, eller med klubbens egen AI (Claude, ChatGPT eller Gemini) som veier ønskene mot hverandre. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger.</span></li>
           <li><b>Juster og lagre</b><span>Kollisjoner vises med en gang. Alle tidene blir ukentlige serier i kalenderen.</span></li>
         </ol>
         <figure class="solo"><img class="shot" src="bilder/treningsonsker.jpg" width="1280" height="800" loading="lazy" alt="Fordeling av treningstider: hvert lag har fått dag, tid, bane og del av banen, og en melding viser hvilke lag som ikke fikk alt de ønsket."><figcaption>Forslaget til fordeling kan endres før det lagres.</figcaption></figure>
@@ -274,6 +280,24 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
           <div><dt>Rydder etter seg</dt><dd>Påmeldinger og forespørsler slettes automatisk etter en tid klubben velger.</dd></div>
           <div><dt>Avtale</dt><dd>Klubben er behandlingsansvarlig, og leverandøren er databehandler med egen avtale.</dd></div>
         </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="pad price" id="pris">
+    <div class="wrap sec">
+      <p class="lab">Pris<span>én pris for alle</span></p>
+      <div class="body">
+        <h2>249 kr i måneden. Det er hele prisen.</h2>
+        <ul class="plist">
+          <li>Alle funksjoner inkludert, uansett hvor stor klubben er</li>
+          <li>Ingen binding</li>
+          <li>Gratis til 30. juni 2027 for klubber som starter nå</li>
+          <li>Support i appen: AI-chat som svarer med en gang, og et menneske innen én virkedag når chatten ikke strekker til</li>
+          <li>Betal 1.245 kr for et halvår og få den sjette måneden gratis</li>
+        </ul>
+        <p class="terms">Alle beløp inkl. mva. Ingen nivåer, og ingen telling av baner, lag eller medlemmer. Faktura sendes forskuddsvis. Halvår følger sesongen: 1. mars–31. august og 1. september–28. februar. Vil dere ikke fortsette etter gratisperioden, si fra innen 15. juni 2027. Vi tar kontakt i juni og hører hvordan det går.</p>
+        <p><a class="btn" href="https://app.lagtid.no/ny-klubb">Start gratis</a></p>
       </div>
     </div>
   </section>

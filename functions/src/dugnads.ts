@@ -8,7 +8,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
-import { canManageTeam, db, getMember, paths, REGION, requireString } from './core';
+import { canManageTeam, db, getMember, paths, REGION, requireString, requireWritable } from './core';
 import type { Club, Dugnad, DugnadSignup } from './shared/model';
 import { keepDays, spotsLeft, validateSignup } from './shared/dugnad';
 import { addDays, osloDay } from './shared/time';
@@ -41,6 +41,7 @@ interface SignupInput {
 export const dugnadSignup = onCall<SignupInput>({ region: REGION }, async (req) => {
   const d = req.data ?? ({} as SignupInput);
   const clubId = requireString(d.clubId, 'klubb');
+  await requireWritable(clubId);
   const dugnadId = requireString(d.dugnadId, 'dugnad');
   const errors = validateSignup(d);
   if (errors.length) throw new HttpsError('invalid-argument', errors.join(' '));
@@ -123,8 +124,8 @@ export const onDugnadDeleted = onDocumentDeleted({ document: 'clubs/{clubId}/dug
  */
 export const cleanupDugnadSignups = onSchedule({ schedule: '20 3 * * 1', timeZone: 'Europe/Oslo', region: REGION }, async () => {
   const today = osloDay(Date.now());
-  // Utleieforespørsler (med kontaktinfo) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
-  for (const group of ['dugnadSignups', 'rentalRequests']) {
+  // Utleieforespørsler og bestillinger fra salgsdugnader (med kontaktinfo) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
+  for (const group of ['dugnadSignups', 'rentalRequests', 'dugnadOrders']) {
     let total = 0;
     for (;;) {
       const snap = await db.collectionGroup(group).where('deleteAfter', '<', today).limit(400).get();

@@ -47,6 +47,8 @@ export interface Club {
    * baneansvarlig booke. `to` mangler = ingen sluttdato.
    */
   bookingLock?: BookingLock | null;
+  /** Oppsagt og perioden er ute: alle kan se, ingen kan endre. Settes av funksjon fra billing/{clubId}. */
+  readOnly?: boolean;
   createdAt?: EpochMs;
 }
 
@@ -367,6 +369,13 @@ export interface Dugnad {
   taken?: Record<string, number>;
   /** Antall påmeldte per lag. Skrives bare av Cloud Functions. */
   takenByTeam?: Record<string, number>;
+  /** Laget som har laget dugnaden selv. Mangler når klubben har gitt den. Da gjelder den bare dette laget. */
+  ownerTeamId?: string;
+  /** Bestillingsside for salgsdugnad (produkter, betaling, levering) */
+  shop?: DugnadShop;
+  /** Solgt antall per produkt og sum i kroner. Skrives bare av Cloud Functions. */
+  sold?: Record<string, number>;
+  soldTotal?: number;
   createdBy: string;
   createdAt: EpochMs;
   updatedAt: EpochMs;
@@ -566,4 +575,59 @@ export interface TrainingWish {
   note?: string;
   updatedAt: number;
   updatedBy?: string;
+}
+
+/** Et produkt i en salgsdugnad, f.eks. «Tennbriketter, 10 pk» til 150 kr (inkl. mva). */
+export interface DugnadProduct {
+  id: string;
+  name: string;
+  price: number;
+}
+
+/** Bestillingsside for en salgsdugnad. Betaling og levering skjer utenfor Lagtid. */
+export interface DugnadShop {
+  products: DugnadProduct[];
+  /** Hvordan kjøper betaler, f.eks. «Vipps til laget, merk med navnet på selgeren» */
+  payment: string;
+  /** Når og hvordan varene leveres */
+  delivery?: string;
+  /** YYYY-MM-DD: siste dag for bestilling. Mangler = dugnadens dato. */
+  closesDay?: string;
+  /** Bestillingssiden er åpen */
+  open: boolean;
+}
+
+/**
+ * En selger i en salgsdugnad: clubs/{clubId}/dugnadSellers/{id}. Dokument-ID-en er en del av
+ * selgerens lenke. Bare fornavn (eller det laget velger) lagres, aldri etternavn eller kontaktinfo.
+ */
+export interface DugnadSeller {
+  dugnadId: string;
+  teamId: string;
+  name: string;
+  /** Solgt antall og sum i kroner. Skrives bare av Cloud Functions. */
+  sold?: number;
+  total?: number;
+  createdAt: EpochMs;
+}
+
+export type OrderStatus = 'new' | 'paid' | 'delivered';
+
+/** En bestilling fra bestillingssiden: clubs/{clubId}/dugnadOrders/{id}. Slettes etter dugnaden. */
+export interface DugnadOrder {
+  dugnadId: string;
+  teamId: string;
+  sellerId: string | null;
+  sellerName: string;
+  buyerName: string;
+  buyerPhone: string;
+  buyerEmail: string;
+  comment: string;
+  lines: { productId: string; name: string; price: number; qty: number }[];
+  total: number;
+  status: OrderStatus;
+  /** YYYY-MM-DD: slettes etter denne datoen */
+  deleteAfter: string;
+  createdAt: EpochMs;
+  updatedAt: EpochMs;
 }

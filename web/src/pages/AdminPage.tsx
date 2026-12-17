@@ -1,7 +1,7 @@
 import { useEffect, useState, ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where,
+  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub, WithId } from '../club';
@@ -20,6 +20,8 @@ import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
 import { TrainingAdmin } from './TrainingAdmin';
 import { PeopleImport } from './PeopleImport';
+import { SubscriptionCard } from '../components/SubscriptionCard';
+import { AiKeyCard } from '../components/AiKeyCard';
 import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
@@ -33,14 +35,14 @@ const INTROS: Record<string, string> = {
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
   baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker. Her velger du også om eksterne lag kan søke om tid, og om lokalet kan leies ut, med prispakker.',
   lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker. Lag fra andre klubber merkes som eksterne. Da må bookingene deres godkjennes, og de kan bare søke om baner som er åpnet for dem.',
-  treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med Claude, justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
+  treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med AI (klubbens egen Claude, ChatGPT eller Gemini), justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
   dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. Mange på en gang kan limes inn fra et regneark med navn, e-post og lag. De får tilgang første gang de logger inn med den e-postadressen.',
-  innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
+  innstillinger: 'Abonnementet til klubben, og klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
 };
 
@@ -297,7 +299,7 @@ function Fields() {
           ))}
         </ul>
       </div>
-      <aside>{edit && <FieldForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+      <aside>{edit ? <FieldForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} /> : <AiImport kind="fields" />}</aside>
     </div>
   );
 }
@@ -352,6 +354,106 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
   );
 }
 
+// ---------------- Import med AI ----------------
+
+type AiRow = Awaited<ReturnType<typeof api.aiImport>>['rows'][number] & { pick: boolean };
+
+/**
+ * Lim inn tekst (fra regneark, e-post eller nettside), la AI finne lagene eller banene, se over og legg dem til.
+ * E-post og telefonnumre fjernes på serveren før teksten sendes til AI. Ingenting lagres før man trykker «Legg til».
+ */
+function AiImport({ kind }: { kind: 'teams' | 'fields' }) {
+  const { clubId, teams, fields } = useClub();
+  const { busy, run } = useRun();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [res, setRes] = useState<{ rows: AiRow[]; note: string; removed: number } | null>(null);
+  const what = kind === 'teams' ? 'lag' : 'baner og rom';
+
+  const read = () => run(async () => {
+    const r = await api.aiImport({ clubId, kind, text });
+    setRes({ ...r, rows: r.rows.map((x) => ({ ...x, pick: !x.exists })) });
+  });
+  const picked = res?.rows.filter((r) => r.pick && !r.exists) ?? [];
+  const save = async () => {
+    const ok = await run(async () => {
+      const used = new Set<string>((kind === 'teams' ? teams : fields).map((x) => x.id));
+      const unique = (name: string) => { const base = slug(name); let id = base; for (let i = 2; used.has(id); i++) id = `${base}-${i}`; used.add(id); return id; };
+      const batch = writeBatch(db);
+      let order = (kind === 'teams' ? teams : fields).length;
+      for (const r of picked) {
+        order++;
+        if (kind === 'teams') {
+          const t: Team = { name: r.name, group: r.group, colorGroup: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order };
+          if (r.external) { t.external = true; if (r.org) t.org = r.org; }
+          batch.set(doc(db, 'clubs', clubId, 'teams', unique(r.name)), t);
+        } else {
+          const f: Field = { name: r.name, group: r.group, parts: (r.parts ?? 1) as PartCount, order, matchNames: [], active: true, favorite: false };
+          batch.set(doc(db, 'clubs', clubId, 'fields', unique(r.name)), f);
+        }
+      }
+      await batch.commit();
+    }, `${picked.length} ${what} er lagt til`);
+    if (ok) { setText(''); setRes(null); setOpen(false); }
+  };
+
+  if (!open) {
+    return (
+      <div className="card stack" style={{ gap: 8 }}>
+        <h2>Importer med AI</h2>
+        <p className="small muted" style={{ margin: 0 }}>Har dere {what} i et regneark, en e-post eller på nettsiden? Lim inn teksten, så lager AI en liste du kan se over før noe lagres.</p>
+        <button className="small" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>Importer med AI</button>
+      </div>
+    );
+  }
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <h2>Importer {what} med AI</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Lim inn rett fra Excel, en e-post eller en nettside. Navn på personer trengs ikke; e-post og telefonnumre fjernes før teksten sendes til klubbens AI (Admin → Innstillinger).
+      </p>
+      <label className="field">Tekst
+        <textarea rows={8} value={text} maxLength={20000} spellCheck={false} onChange={(e) => { setText(e.target.value); setRes(null); }}
+          placeholder={kind === 'teams' ? 'G2012\tUngdom\nJ14\nSenior herrer (Nabo IL)' : 'Kunstgress 1 (11er)\nGressbane 2\nKlubbhuset, møterom'} />
+      </label>
+      {!res && (
+        <div className="row">
+          <button className="primary small" disabled={busy || !text.trim()} onClick={read}>{busy ? 'AI leser …' : 'Les teksten'}</button>
+          <button className="small" onClick={() => { setOpen(false); setText(''); }}>Avbryt</button>
+        </div>
+      )}
+      {res && (
+        <>
+          {res.removed > 0 && <p className="small muted" style={{ margin: 0 }}>{res.removed} e-postadresser eller telefonnumre ble fjernet før teksten ble sendt.</p>}
+          {res.note && <div className="alert small">{res.note}</div>}
+          {res.rows.length === 0 ? <p className="small muted" style={{ margin: 0 }}>AI fant ingen {what} i teksten.</p> : (
+            <ul className="list">
+              {res.rows.map((r, i) => (
+                <li key={r.name}>
+                  <label className="check" style={{ margin: 0 }}>
+                    <input type="checkbox" disabled={r.exists} checked={r.pick && !r.exists} onChange={(e) => setRes({ ...res, rows: res.rows.map((x, j) => (j === i ? { ...x, pick: e.target.checked } : x)) })} />
+                    <span>
+                      <strong>{r.name}</strong>{' '}
+                      <span className="small muted">
+                        {[r.group, kind === 'fields' ? (r.parts === 4 ? 'hel, halv og kvart' : r.parts === 2 ? 'hel og halv' : 'bare hel') : '', r.external ? `eksternt${r.org ? `: ${r.org}` : ''}` : '', r.exists ? 'finnes fra før' : ''].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="small muted" style={{ margin: 0 }}>Kampkalender, farger og andre detaljer legger du inn etterpå med «Endre».</p>
+          <div className="row">
+            <button className="primary small" disabled={busy || picked.length === 0} onClick={save}>Legg til {picked.length} {what}</button>
+            <button className="small" onClick={() => setRes(null)}>Tilbake</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---------------- Lag ----------------
 
 function Teams() {
@@ -378,7 +480,7 @@ function Teams() {
           </div>
         ))}
       </div>
-      <aside>{edit && <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+      <aside>{edit ? <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} /> : <AiImport kind="teams" />}</aside>
     </div>
   );
 }
@@ -587,6 +689,8 @@ function Settings() {
   });
   return (
     <div className="stack" style={{ gap: 18 }}>
+    <SubscriptionCard clubId={clubId} />
+    <AiKeyCard clubId={clubId} />
     <div className="card" style={{ maxWidth: 640 }}>
       <h2>Innstillinger for klubben</h2>
       <div className="grid-2">

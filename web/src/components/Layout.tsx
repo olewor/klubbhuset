@@ -79,6 +79,9 @@ export function ClubLayout({ children, narrow }: { children: ReactNode; narrow?:
           </div>
         </div>
       </header>
+      {club?.readOnly && (
+        <div className="readonly-bar" role="status">Klubben har sagt opp Lagtid. Dere kan se alt, men ikke gjøre endringer.</div>
+      )}
       <main className={`page${narrow ? ' narrow' : ''}`}>{children}</main>
       <nav className="tabbar" aria-label="Meny" style={{ ['--tabs' as string]: tabs }}>
         <NavLink to={base} end><Icon.calendar />Kalender</NavLink>

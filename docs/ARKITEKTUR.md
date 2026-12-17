@@ -33,8 +33,11 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   refereePayouts/{id}                  Dommer på en kamp til utbetaling: sats, beløp, status
   trainingRounds/{id}                  Runde med treningsønsker: periode, frist, lag, baner, status, fordeling (plan)
   trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
+  dugnadSellers/{id}                   Selger i salgsdugnad: fornavn, lag, solgt antall (lenken bruker ID-en)
+  dugnadOrders/{id}                    Bestilling fra bestillingssiden: kjøper, produkter, sum, status (slettes etter salget)
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
+billing/{clubId}                       Abonnement og fakturakontakt (baneansvarlig og driftssiden leser, bare funksjoner skriver)
 contactMessages/{id}                   Henvendelse fra kontaktskjemaet på nettsiden (bare driftssiden)
 supportTickets/{id}                    Supportsak fra appen, med eventuell samtale med AI-hjelpen (bare driftssiden)
 helpChats/{id}                         Samtale med AI-hjelpen: klubb, rolle og meldinger, ingen navn (slettes etter 90 dager)
@@ -176,7 +179,8 @@ og til slutt delvis plass. `planConflicts` finner overlapp, og `seriesFor` regne
 Baneansvarlig justerer, lagrer (`plan` på runden) og trykker «Opprett treningstider», som kaller `createBooking`
 med `repeatWeeks` per økt. Tider som kolliderer med eksisterende bookinger, listes opp.
 
-**Forslag fra Claude (valgfritt):** `suggestTrainingPlanAI` sender lag-ID, lagnavn, bane-ID, banenavn og ønskede tider
+**AI-forslag (valgfritt):** Klubben legger inn egen API-nøkkel for Claude, ChatGPT eller Gemini (`setClubAiKey`). Nøkkelen ligger i `clubSecrets/{clubId}`, som reglene stenger for alle klienter, og `aiSettings/{clubId}` (lesbar for baneansvarlig) har bare leverandør, modell og de siste fire tegnene. Leverandørene ligger bak ett grensesnitt i `functions/src/aiProviders.ts` (`askJson`). Lagtids egen nøkkel brukes bare for klubber der driftssiden har krysset av for det (`billing.platformAi`).
+ `suggestTrainingPlanAI` sender lag-ID, lagnavn, bane-ID, banenavn og ønskede tider
 til Anthropic (modell `claude-opus-5-5`, strukturert JSON-svar, server-side fallback til annen modell ved overbelastning).
 Ingen personopplysninger sendes. Svaret kontrolleres før det vises: ukjente lag og baner, tider laget ikke har ønsket,
 ugyldige banedeler og kollisjoner fjernes. Funksjonen er av når `ANTHROPIC_API_KEY` ikke er satt.
@@ -198,3 +202,26 @@ Alt lagres i UTC. `shared/time.ts` regner til og fra Europe/Oslo med `Intl`. Uke
 ## Flere klubber
 
 Alle data ligger under `clubs/{clubId}`, og reglene sjekker medlemskap per klubb. En person kan være med i flere klubber. Nye klubber opprettes med `scripts/create-club.mjs`.
+
+## Lagets egne dugnader og salgsdugnad
+
+- Lagleder kan lage dugnader for eget lag (`ownerTeamId`, og bare det laget i `teamIds`). Reglene (`ownTeamDugnad`) sjekker at
+  lagleder har laget, også ved endring og sletting.
+- En salgsdugnad kan ha `shop`: produkter med pris, betaling, levering og siste dag. Laget legger inn selgere (bare fornavn) i
+  `dugnadSellers`. Hver selger har lenken `/c/{klubb}/salg/{dugnad}/{selger}`; uten selger virker lenken bare når dugnaden
+  gjelder ett lag.
+- Kjøpere bestiller uten innlogging via Cloud Function `placeOrder`, som henter prisene fra dugnaden, lagrer bestillingen i
+  `dugnadOrders` og teller opp per produkt (`sold`, `soldTotal`) og per selger. Laget ser bestillingene, setter status
+  (ny, betalt, levert) og laster ned CSV. Logikken ligger i `shared/dugnadShop.ts`.
+- Bestillingene slettes i den ukentlige ryddejobben, etter klubbens frist for dugnader regnet fra siste bestillingsdag.
+
+## AI-verktøy for baneansvarlig
+
+Bruker klubbens egen AI-nøkkel (se AI-forslag over), via `askJson` i `aiProviders.ts`.
+
+- **Importer med AI** (`aiImport`): lag eller baner fra innlimt tekst. E-post og telefonnumre fjernes på serveren
+  (`redactPersonal`) før teksten sendes. Svaret kontrolleres (`cleanTeamImport`, `cleanFieldImport`) og returneres;
+  ingenting lagres før baneansvarlig har sett over og trykket «Legg til» (vanlige klientskrivinger, samme regler som skjemaene).
+- **Belegg og oppsummering** (`aiUsageSummary`): belegg per bane, ukedag og time regnes ut i nettleseren (`occupancy`) fra
+  bookingene rapporten allerede har hentet, så det blir ingen ekstra lesinger. Bare banenavn, lagnavn og tall sendes til AI.
+- Bruken telles per klubb og dag i `aiUsage/{clubId}` (200 med egen nøkkel, 20 med Lagtids nøkkel). Alt ligger i `shared/aiTools.ts`.

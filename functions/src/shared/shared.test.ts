@@ -578,3 +578,195 @@ describe('plattform', () => {
     expect(nextUsage({ day: '2026-12-17', count: 40 }, '2026-12-17')).toBeNull();
   });
 });
+
+import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, incomeForecast, yearlyAmount, validAiKey, validModelName, aiKeyHint, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
+
+describe('abonnement', () => {
+  const base: Billing = {
+    status: 'active', trialEnds: '2027-06-30', plan: 'month', billingFrom: '2027-07', accessUntil: null, cancelledAt: null,
+    contactName: 'Kari', contactEmail: 'kari@eksempel.no', orgNumber: '974760673', createdAt: 0, updatedAt: 0,
+  };
+  it('sjekker organisasjonsnummer', () => {
+    expect(validOrgNumber('974 760 673')).toBe(true);
+    expect(validOrgNumber('974760674')).toBe(false);
+    expect(validOrgNumber('12345')).toBe(false);
+  });
+  it('finner halvåret etter sesongen', () => {
+    expect(halfYearOf('2027-05-10')).toEqual({ start: '2027-03-01', end: '2027-08-31' });
+    expect(halfYearOf('2027-11-02')).toEqual({ start: '2027-09-01', end: '2028-02-29' });
+    expect(halfYearOf('2027-01-15')).toEqual({ start: '2026-09-01', end: '2027-02-28' });
+  });
+  it('regner ut hvor lenge oppsagte klubber har full tilgang', () => {
+    expect(accessUntilOnCancel({ status: 'trial', plan: null, trialEnds: '2027-06-30' }, '2027-06-10')).toBe('2027-06-30');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'month', trialEnds: '2027-06-30' }, '2027-09-14')).toBe('2027-09-30');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'halfyear', trialEnds: '2027-06-30' }, '2027-07-31')).toBe('2027-08-31');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'halfyear', trialEnds: '2027-06-30' }, '2027-08-01')).toBe('2028-02-29');
+  });
+  it('sperrer aldri i prøveperioden, bare etter oppsagt periode', () => {
+    expect(isReadOnly({ status: 'trial', accessUntil: null }, '2030-01-01')).toBe(false);
+    expect(isReadOnly({ status: 'cancelled', accessUntil: '2027-09-30' }, '2027-09-30')).toBe(false);
+    expect(isReadOnly({ status: 'cancelled', accessUntil: '2027-09-30' }, '2027-10-01')).toBe(true);
+  });
+  it('lager fakturagrunnlag forskuddsvis', () => {
+    const clubs = [
+      { id: 'a', name: 'Alfa IL', billing: base },
+      { id: 'b', name: 'Beta IL', billing: { ...base, plan: 'halfyear' as const, billingFrom: '2027-07' } },
+      { id: 'c', name: 'Gamma IL', billing: { ...base, status: 'trial' as const } },
+      { id: 'd', name: 'Delta IL', billing: { ...base, status: 'cancelled' as const, accessUntil: '2027-07-31' } },
+    ];
+    const jul = invoiceLines(clubs, '2027-07');
+    expect(jul.map((l) => [l.clubId, l.amount, l.periodTo])).toEqual([['a', PRICE_MONTH, '2027-07-31'], ['b', 2 * PRICE_MONTH, '2027-08-31'], ['d', PRICE_MONTH, '2027-07-31']]);
+    expect(invoiceLines(clubs, '2027-08').map((l) => l.clubId)).toEqual(['a']);
+    const sep = invoiceLines(clubs, '2027-09');
+    expect(sep.find((l) => l.clubId === 'b')).toMatchObject({ amount: PRICE_HALFYEAR, periodFrom: '2027-09-01', periodTo: '2028-02-29' });
+    expect(invoiceLines(clubs, '2027-06')).toEqual([]);
+    expect(invoiceCsv(jul).split('\r\n')[0]).toBe('Klubb;Kontaktperson;E-post;Organisasjonsnummer;Periode fra;Periode til;Beløp inkl. mva');
+  });
+  it('frist og første fakturamåned etter gratisperioden', () => {
+    expect(trialNoticeDate('2027-06-30')).toBe('2027-06-15');
+    expect(firstBillingMonth('2027-06-30')).toBe('2027-07');
+  });
+});
+
+import { validateShop, parseOrder, shopIsOpen, summarizeOrders, ordersCsv } from './dugnadShop';
+import type { DugnadShop } from './model';
+
+describe('salgsdugnad', () => {
+  const shop: DugnadShop = { open: true, payment: 'Vipps til laget', products: [{ id: 'a', name: 'Tennbriketter', price: 150 }, { id: 'b', name: 'Dopapir', price: 300 }] };
+  it('sjekker oppsettet', () => {
+    expect(validateShop(shop)).toEqual([]);
+    expect(validateShop({ ...shop, products: [] }).length).toBe(1);
+    expect(validateShop({ ...shop, payment: ' ', products: [{ id: 'x', name: '', price: 1.5 }] }).length).toBe(3);
+  });
+  it('tar prisen fra dugnaden og sjekker kjøperen', () => {
+    const r = parseOrder({ buyerName: 'Nabo', buyerPhone: '400 00 000', qty: { a: 2, b: 0, zz: 5 }, price: 1 }, shop);
+    expect(r).toEqual({ ok: true, value: { buyerName: 'Nabo', buyerPhone: '400 00 000', buyerEmail: '', comment: '', lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 2 }], total: 300 } });
+    expect(parseOrder({ buyerName: 'Nabo', qty: { a: 1 } }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: {} }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: { a: 1.5 } }, shop)).toMatchObject({ ok: false });
+    expect(parseOrder({ buyerName: 'Nabo', buyerEmail: 'n@b.no', qty: { a: 100 } }, shop)).toMatchObject({ ok: false });
+  });
+  it('er åpen til fristen', () => {
+    const d = { kind: 'sale' as const, day: '2027-03-01', shop };
+    expect(shopIsOpen(d, '2027-03-01')).toBe(true);
+    expect(shopIsOpen(d, '2027-03-02')).toBe(false);
+    expect(shopIsOpen({ ...d, shop: { ...shop, closesDay: '2027-03-10' } }, '2027-03-05')).toBe(true);
+    expect(shopIsOpen({ ...d, shop: { ...shop, open: false } }, '2027-02-01')).toBe(false);
+  });
+  it('summerer per produkt og selger', () => {
+    const orders = [
+      { sellerId: 's1', sellerName: 'Emma', status: 'new' as const, total: 450, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 1 }, { productId: 'b', name: 'Dopapir', price: 300, qty: 1 }] },
+      { sellerId: 's1', sellerName: 'Emma', status: 'paid' as const, total: 300, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 2 }] },
+      { sellerId: null, sellerName: '', status: 'new' as const, total: 150, lines: [{ productId: 'a', name: 'Tennbriketter', price: 150, qty: 1 }] },
+    ];
+    const s = summarizeOrders(orders);
+    expect(s).toMatchObject({ orders: 3, total: 900, unpaid: 600 });
+    expect(s.byProduct).toEqual([{ productId: 'a', name: 'Tennbriketter', qty: 4, total: 600 }, { productId: 'b', name: 'Dopapir', qty: 1, total: 300 }]);
+    expect(s.bySeller[0]).toEqual({ sellerId: 's1', name: 'Emma', qty: 4, total: 750 });
+    expect(s.bySeller[1].name).toBe('Uten selger');
+    const csv = ordersCsv(orders.map((o) => ({ ...o, createdAt: 0, buyerName: 'K', buyerPhone: '', buyerEmail: '', comment: 'Ring; på' })), shop.products);
+    expect(csv.split('\r\n')[1]).toContain('"Ring; på"');
+  });
+});
+
+describe('gratis avtale og inntektsprognose', () => {
+  const base = { trialEnds: '2027-06-30', billingFrom: '2027-07', accessUntil: null, cancelledAt: null, contactName: 'K', contactEmail: 'k@x.no', orgNumber: '', createdAt: 0, updatedAt: 0 };
+  it('fakturerer aldri en klubb med gratis avtale', () => {
+    const clubs = [{ id: 'g', name: 'Gratis', billing: { ...base, status: 'free', plan: 'month' } as Billing }];
+    expect(invoiceLines(clubs, '2027-09')).toEqual([]);
+  });
+  it('regner aktive, prøveperiode og gratis hver for seg', () => {
+    const f = incomeForecast([
+      { status: 'active', plan: 'month' },
+      { status: 'active', plan: 'halfyear' },
+      { status: 'trial', plan: null },
+      { status: 'trial', plan: 'month' },
+      { status: 'free', plan: null },
+      { status: 'cancelled', plan: 'month' },
+      null,
+    ]);
+    expect(yearlyAmount('month')).toBe(2988);
+    expect(yearlyAmount('halfyear')).toBe(2490);
+    expect(f.paying).toEqual({ clubs: 2, perYear: 2988 + 2490 });
+    expect(f.trial).toEqual({ clubs: 2, min: 2490 + 2988, max: 2988 + 2988 });
+    expect(f.free).toBe(1);
+    expect(f.cancelled).toBe(1);
+    expect(f.missing).toBe(1);
+    expect(f.total).toEqual({ min: 2988 + 2490 + 2490 + 2988, max: 2988 + 2490 + 2988 + 2988 });
+  });
+});
+
+describe('klubbens nøkkel til Claude', () => {
+  it('godtar bare nøkler som ser ut som fra Claude Console', () => {
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(40))).toBe(true);
+    expect(validAiKey('  sk-ant-api03-' + 'a'.repeat(40) + '\n')).toBe(true);
+    expect(validAiKey('sk-proj-abc')).toBe(false);
+    expect(validAiKey('sk-ant-kort')).toBe(false);
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(30) + ' mellomrom')).toBe(false);
+  });
+  it('sjekker nøkler fra ChatGPT og Gemini', () => {
+    expect(validAiKey('sk-proj-' + 'a'.repeat(40), 'openai')).toBe(true);
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(40), 'openai')).toBe(false);
+    expect(validAiKey('AIza' + 'B'.repeat(35), 'gemini')).toBe(true);
+    expect(validAiKey('sk-proj-' + 'a'.repeat(40), 'gemini')).toBe(false);
+    expect(validModelName('gpt-5')).toBe(true);
+    expect(validModelName('models/../x')).toBe(false);
+  });
+  it('viser bare de fire siste tegnene', () => {
+    expect(aiKeyHint('sk-ant-api03-xxxxxxxxxxxxxxxxxxxxabcd')).toBe('…abcd');
+  });
+});
+
+describe('AI-verktøy', () => {
+  it('fjerner e-post og telefonnumre, men ikke årstall og klokkeslett', async () => {
+    const { redactPersonal } = await import('./aiTools');
+    const r = redactPersonal('G2012;Kari Nordmann;kari@eksempel.no;+47 912 34 567\nJ14 trener tirsdag 17:30–19:00, 2025, tlf 91234567');
+    expect(r.text).not.toContain('kari@eksempel.no');
+    expect(r.text).not.toContain('912 34 567');
+    expect(r.text).not.toContain('91234567');
+    expect(r.text).toContain('G2012');
+    expect(r.text).toContain('17:30–19:00, 2025');
+    expect(r.removed).toBe(3);
+  });
+  it('rydder importerte lag og merker dem som finnes', async () => {
+    const { cleanTeamImport } = await import('./aiTools');
+    const r = cleanTeamImport({ note: 'ok', rows: [
+      { name: ' G14 ', group: 'Ungdom', external: false, org: 'x' },
+      { name: 'g14', group: 'Barn', external: false, org: '' },
+      { name: 'Senior', group: 'Rart', external: true, org: 'Nabo IL' },
+      { name: '', group: '', external: false, org: '' },
+    ] }, ['Senior']);
+    expect(r.rows).toEqual([
+      { name: 'G14', group: 'Ungdom', external: false, org: '', exists: false },
+      { name: 'Senior', group: '', external: true, org: 'Nabo IL', exists: true },
+    ]);
+    expect(cleanTeamImport(null, []).rows).toEqual([]);
+  });
+  it('rydder importerte baner og godtar bare 1, 2 eller 4 deler', async () => {
+    const { cleanFieldImport } = await import('./aiTools');
+    const r = cleanFieldImport({ rows: [{ name: 'Kunstgress 1', group: 'Kunstgress', parts: 4 }, { name: 'Hall', group: 'Hall', parts: 3 }] }, []);
+    expect(r.rows.map((x) => x.parts)).toEqual([4, 1]);
+  });
+  it('regner belegg per bane, ukedag og time', async () => {
+    const { occupancy } = await import('./aiTools');
+    const { atLocal } = await import('./time');
+    // 2027-01-04 er en mandag. Én uke, åpent 17–21 (4 timer per dag, 28 timer i uka).
+    const b = (day: string, s: string, e: string, parts: number[]) => ({ fieldId: 'k1', parts, start: atLocal(day, s), end: atLocal(day, e), day, status: 'confirmed' as const });
+    const occ = occupancy({
+      bookings: [b('2027-01-04', '17:00', '19:00', [0, 1, 2, 3]), b('2027-01-05', '18:00', '19:00', [0, 1]), { ...b('2027-01-06', '17:00', '21:00', [0]), status: 'cancelled' as never }],
+      fields: [{ id: 'k1', name: 'Kunstgress 1', parts: 4 }],
+      from: '2027-01-04', to: '2027-01-10', startHour: 17, endHour: 21,
+    })[0];
+    expect(occ.bookedHours).toBe(2.5);
+    expect(occ.availableHours).toBe(28);
+    expect(occ.byWeekday[0]).toBeCloseTo(0.5);
+    expect(occ.byWeekday[1]).toBeCloseTo(0.125);
+    expect(occ.byWeekday[2]).toBe(0);
+    expect(occ.byHour[17]).toBeCloseTo(1 / 7);
+    expect(occ.byHour[18]).toBeCloseTo(1.5 / 7);
+  });
+  it('rydder AI-oppsummeringen', async () => {
+    const { cleanUsageSummary } = await import('./aiTools');
+    expect(cleanUsageSummary({ summary: ' Kort. ', points: ['a', '', 3, 'b'] })).toEqual({ summary: 'Kort.', points: ['a', 'b'] });
+  });
+});
