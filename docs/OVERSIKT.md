@@ -67,6 +67,14 @@ Lagtid er en nettbasert app for idrettslag. Den samler banebooking, kamper, dugn
 - **Lagside:** hvert lag har en egen side med faste treningstider, de neste to ukene, hjemmekamper, dugnader og kalenderlenke.
 - **Lagets egen info:** lagleder legger inn tekst, lenker og datoer, offentlig eller bare for innloggede.
 - **Min side:** lagledere kommer hit når de logger inn, med alle lagene sine samlet eller ett om gangen.
+- **Samkjøring til bortekamper** *(ny, ikke publisert)*: bortekampene hentes fra fotball.no, og foreldre tilbyr eller ber om plass i bilen med bare fornavn, uten innlogging. Kan slås av under Innstillinger.
+- **Sponsorer** *(ny, ikke publisert)*: logoene vises etter tur på infoskjermen og nederst på lagsidene, for hele klubben eller enkeltlag. Bare visning.
+
+### Utstyr, nøkler, prøvetrening og rapport *(nytt, ikke publisert)*
+- **Utstyr og ressurser:** minibuss, ballmaskin, telt, kioskvogn og lignende bookes som en bane.
+- **Nøkler:** register over hvem som har hvilken nøkkel eller brikke, med frist, påminnelse og CSV.
+- **Prøvetrening:** åpent skjema for barn som vil prøve å trene. Går til lagleder for riktig årskull. Slettes etter 90 dager.
+- **Rapport til kommunen:** lag, spillere etter alder og kjønn, treninger, kamper og banetimer per bane i en periode. CSV og utskrift.
 
 ### Dugnader
 - **Klubbdugnader:** klubben gir en dugnad til alle lag, en gruppe eller enkeltlag, med oppgaver og hvor mange hvert lag skal stille.
@@ -121,14 +129,18 @@ Lagtid er en nettbasert app for idrettslag. Den samler banebooking, kamper, dugn
 Admin-sidene har disse fanene:
 - Oversikt
 - Stengte baner
-- Baner og rom
+- Baner og utstyr
 - Lag
 - Treningsønsker
 - Dugnader
 - Utleie
 - Banebruk
+- Rapport
 - Spillere
 - Dommere
+- Prøvetrening
+- Nøkler
+- Sponsorer
 - Personer
 - Innstillinger
 - Logg
@@ -139,6 +151,7 @@ Under Innstillinger ligger:
 - garderober;
 - timene kalenderen viser;
 - påminnelser;
+- samkjøring på lagsidene;
 - abonnement;
 - AI-nøkkel.
 
@@ -206,6 +219,7 @@ Under Innstillinger ligger:
   - vilkår og databehandleravtale er ikke skrevet ferdig.
 - **AI:** treningstider kan ikke importeres med AI, bare lag og baner.
 - **App og språk:** det er ingen egen app i App Store eller Google Play, og ingen engelsk versjon.
+- **Ikke laget ennå:** egen cup eller turnering, og påmelding til fotballskole og camper.
 - **Salgsdugnad:** det er ingen lagerstyring eller grense per produkt, og ingen bilder av produktene.
 - **Ikke testet:** ChatGPT og Gemini er ikke prøvd med ekte nøkler.
 

@@ -18,7 +18,7 @@ Nettleser (React-PWA) ──les──▶ Firestore (offentlig lesing av kalender
 
 ```
 clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderober, visningstider
-  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order, favorite
+  fields/{fieldId}                     Bane: navn, parts (1|2|4), matchNames, active, order, favorite, resource (utstyr)
   teams/{teamId}                       Lag: navn, group, icalUrl, matchBlockMinutes, warmupMinutes, matchParts
   teamPages/{teamId}                   Lagsiden, offentlig del: sections (tekst, lenker, datoer)
   teamPagesInternal/{teamId}           Lagsiden, intern del: bare for innloggede i klubben
@@ -35,6 +35,11 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
   dugnadSellers/{id}                   Selger i salgsdugnad: fornavn, lag, solgt antall (lenken bruker ID-en)
   dugnadOrders/{id}                    Bestilling fra bestillingssiden: kjøper, produkter, sum, status (slettes etter salget)
+  keys/{id}                            Nøkkel/brikke: hva den går til, hvem som har den (holderUid), frister (admin; innehaver ser sin)
+  trialRequests/{id}                   Prøvetrening: barn, fødselsår, foresatt, kontakt, lag, leaderUids (slettes etter 90 dager)
+  sponsors/{id}                        Sponsor: navn, logo (data-URL), nettside, teamIds (tom = hele klubben). Offentlig
+  awayMatches/{id}                     Bortekamp fra kampsynken (bare kampinfo). Offentlig
+  rides/{id}                           Samkjøring: kamp, tilbyr/trenger, fornavn, plasser, kommentar. Offentlig, ryddes etter kampen
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
 billing/{clubId}                       Abonnement og fakturakontakt (baneansvarlig og driftssiden leser, bare funksjoner skriver)
@@ -151,6 +156,7 @@ Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og n�
 4. **Samme kamp:** Hver kamp får en fast booking-id ut fra lag og UID i kalenderen, så endringer oppdaterer samme booking.
 5. **Kamp vinner over trening:** Bookinger som står i veien merkes `conflict`, mister lukene sine, og lagleder og admin varsles.
 6. **Fjernede kamper:** Kamper som har forsvunnet fra kalenderen settes til `cancelled`. Dette hoppes over hvis kalenderen var tom, så en feil hos fotball.no ikke sletter sesongen.
+7. **Bortekamper:** Kamper med et sted som ikke passer noen bane, de neste 60 dagene, lagres i `awayMatches` til samkjøring (`shared/rides.ts`). Bare nye eller endrede kamper skrives, så en vanlig natt koster én lesing per lag. Slås av med `Club.carpool.enabled = false`.
 
 ## Spillerlister og dommerhonorar
 
@@ -225,3 +231,12 @@ Bruker klubbens egen AI-nøkkel (se AI-forslag over), via `askJson` i `aiProvide
 - **Belegg og oppsummering** (`aiUsageSummary`): belegg per bane, ukedag og time regnes ut i nettleseren (`occupancy`) fra
   bookingene rapporten allerede har hentet, så det blir ingen ekstra lesinger. Bare banenavn, lagnavn og tall sendes til AI.
 - Bruken telles per klubb og dag i `aiUsage/{clubId}` (200 med egen nøkkel, 20 med Lagtids nøkkel). Alt ligger i `shared/aiTools.ts`.
+
+## Utstyr, nøkler, prøvetrening, rapport, sponsorer og samkjøring
+
+- **Utstyr og ressurser** er baner med `resource: true` og én del. De bookes som baner, men får ikke kamper og vises ikke på infoskjermen.
+- **Nøkler** (`keys`): bare baneansvarlig skriver. Personen som har nøkkelen, ser den på Min side (`holderUid`). `remindKeys` sender varsel og e-post til alle som har nøkler ute, eller bare dem over fristen.
+- **Prøvetrening** (`trialRequest`, uten innlogging): honningfelt og grense per klubb per dag (`meta/trialUsage`). Lagene velges ut fra `Team.birthYears` og `Team.gender`. Laglederne lagres i `leaderUids`, så reglene kan gi dem lesetilgang med `array-contains`.
+- **Rapport til kommunen** regnes ut i nettleseren (`shared/report.ts`) fra bookinger i perioden og spillerlistene. Ingen nye data lagres.
+- **Sponsorer** (`sponsors`) er åpne for lesing og skrives bare av baneansvarlig. Infoskjermen følger endringer live; lagsiden leser én gang.
+- **Samkjøring:** `rideAdd` og `rideCancel` (uten innlogging) sjekker at navnet bare er fornavn, og at kommentaren ikke har telefonnummer eller e-post. Koden for å fjerne eget innlegg lagres i nettleseren, og bare hashen lagres. Lagleder kan slette direkte. `rides` og `awayMatches` har `deleteAfter` og ryddes av den ukentlige ryddejobben.

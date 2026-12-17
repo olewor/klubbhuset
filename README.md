@@ -15,6 +15,12 @@ Bygget på Firebase (Auth, Firestore, Cloud Functions, Hosting, Cloud Messaging)
 - **Utleie:** hvem som helst kan be om å leie klubbhus og møterom, med prispakker (for eksempel hel helg eller per time), medlemsrabatt, ledige tider og leievilkår. Baneansvarlig godkjenner, og tiden bookes i kalenderen.
 - **Eksterne lag:** lag fra andre klubber får egen innlogging. De søker om tid på baner klubben har åpnet for dem, og melder fra om tider de ikke brukte. Søknadene må godkjennes.
 - **Banebruk:** tabell over treninger per lag på utvalgte baner og perioder (for eksempel høst og vinter), med CSV-nedlasting, som grunnlag for å fakturere eksterne lag.
+- **Utstyr og ressurser:** minibuss, ballmaskin, telt og kioskvogn bookes som en bane.
+- **Nøkler:** register over nøkler og brikker, med frist, påminnelse og CSV. Personen ser nøklene sine på Min side.
+- **Prøvetrening:** åpent skjema der foreldre melder at barnet vil prøve å trene. Går til lagleder for riktig årskull, og slettes etter 90 dager.
+- **Rapport til kommunen:** lag, spillere etter alder, treninger, kamper og banetimer per bane i en periode, med CSV og utskrift.
+- **Sponsorer:** logoer etter tur på infoskjermen og på lagsidene, for hele klubben eller enkeltlag. Bare visning.
+- **Samkjøring til bortekamper:** bortekampene hentes fra fotball.no, og foreldre tilbyr eller ber om plass i bilen med bare fornavn.
 - **Spillerlister:** spillerne fra FIKS per lag (limes inn fra Excel). Lagleder melder fra om nye spillere og spillere som slutter, og krysser av for det klubben velger, som depositum for drakt, drakt levert og treningsavgift.
 - **Dommerhonorar:** klubben har en dommerliste med kontonummer og satser. Lagleder velger hvem som dømte hjemmekampen, eller legger inn en dommer utenfor listen. Baneansvarlig godkjenner, skriver ut utbetalingskvitteringer, laster ned fil til nettbanken og markerer som utbetalt.
 - **Treningsønsker før sesongen:** baneansvarlig sender ut en runde til lagene, som svarer med antall økter og 1., 2. og 3. prioritet (dag, tid, bane og andel av banen). Booking kan stenges for lagledere til tidene er fordelt. Baneansvarlig ser alle ønskene samlet, får forslag til fordeling (automatisk eller med AI: klubbens egen Claude, ChatGPT eller Gemini), justerer, og legger tidene inn i kalenderen med ett trykk.
