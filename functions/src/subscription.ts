@@ -100,6 +100,7 @@ export const cancelSubscription = onCall({ region: REGION }, async (req) => {
     if (isReadOnly(b, today)) throw new HttpsError('failed-precondition', 'Perioden er allerede ute. Kontakt support for å starte igjen.');
     next = { ...b, status: b.plan ? 'active' : 'trial', accessUntil: null, cancelledAt: null, updatedAt: Date.now() };
   } else {
+    if (b.status === 'free') throw new HttpsError('failed-precondition', 'Klubben har gratis avtale. Ta kontakt via «Hjelp» hvis dere vil avslutte.');
     if (b.status === 'cancelled') return { status: b.status, accessUntil: b.accessUntil };
     next = { ...b, status: 'cancelled', accessUntil: accessUntilOnCancel(b, today), cancelledAt: Date.now(), updatedAt: Date.now() };
   }
@@ -137,7 +138,7 @@ export const platformUpdateBilling = onCall({ region: REGION }, async (req) => {
   if (!club.exists) throw new HttpsError('not-found', 'Fant ikke klubben.');
   const cur = snap.exists ? (snap.data() as Billing) : newBilling(DEFAULT_TRIAL_ENDS, '', '', '', Date.now(), 'drift');
   const d = (req.data ?? {}) as Record<string, unknown>;
-  const status = (['trial', 'active', 'cancelled'].includes(d.status as string) ? d.status : cur.status) as SubscriptionStatus;
+  const status = (['trial', 'active', 'cancelled', 'free'].includes(d.status as string) ? d.status : cur.status) as SubscriptionStatus;
   const plan = (d.plan === 'month' || d.plan === 'halfyear' ? d.plan : d.plan === null ? null : cur.plan) as Plan | null;
   const day = (v: unknown, fallback: string | null) => (v === null || v === '' ? null : typeof v === 'string' && DAY_RE.test(v) ? v : fallback);
   const trialEnds = day(d.trialEnds, cur.trialEnds) ?? cur.trialEnds;
@@ -148,7 +149,7 @@ export const platformUpdateBilling = onCall({ region: REGION }, async (req) => {
   const next: Billing = {
     ...cur,
     status, plan, trialEnds,
-    billingFrom: billingFrom ?? (plan ? firstBillingMonth(trialEnds) : null),
+    billingFrom: status === 'free' ? null : billingFrom ?? (plan ? firstBillingMonth(trialEnds) : null),
     accessUntil: status === 'cancelled' ? (day(d.accessUntil, cur.accessUntil) ?? accessUntilOnCancel(cur, osloDay(Date.now()))) : null,
     cancelledAt: status === 'cancelled' ? (cur.cancelledAt ?? Date.now()) : null,
     contactName: typeof d.contactName === 'string' ? d.contactName.trim().slice(0, 100) : cur.contactName,

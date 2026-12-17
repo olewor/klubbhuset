@@ -7,7 +7,7 @@ import { db } from '../firebase';
 import { CenterSpinner, Spinner } from '../components/ui';
 import { useRun } from '../useRun';
 import {
-  DEFAULT_TRIAL_ENDS, PLAN_LABEL, STATUS_LABEL, invoiceCsv, invoiceLines, trialNoticeDate, formatOrgNumber,
+  DEFAULT_TRIAL_ENDS, PLAN_LABEL, incomeForecast, STATUS_LABEL, invoiceCsv, invoiceLines, trialNoticeDate, formatOrgNumber,
   type Billing, type Plan, type SubscriptionStatus,
 } from '@shared/subscription';
 import { addMonths, osloDay } from '@shared/time';
@@ -90,6 +90,7 @@ function Clubs() {
 
   return (
     <div className="stack">
+      {rows && rows.length > 0 && <Income rows={rows} />}
       <section className="card">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2 style={{ margin: 0 }}>Klubber{rows ? ` (${rows.length})` : ''}</h2>
@@ -109,7 +110,7 @@ function Clubs() {
                   <tr key={c.id}>
                     <td><button className="ghost small" style={{ fontWeight: 700, padding: 0, minHeight: 0 }} onClick={() => setEdit(c)}>{c.name}</button></td>
                     <td>{c.billing ? <>{STATUS_LABEL[c.billing.status]}{c.billing.plan ? `, ${c.billing.plan === 'month' ? 'mnd' : 'halvår'}` : ''}</> : '–'}</td>
-                    <td>{c.billing?.status === 'trial' ? c.billing.trialEnds : c.billing?.status === 'cancelled' ? `Tilgang til ${c.billing.accessUntil}` : '–'}</td>
+                    <td>{c.billing?.status === 'free' ? 'Varig' : c.billing?.status === 'trial' ? c.billing.trialEnds : c.billing?.status === 'cancelled' ? `Tilgang til ${c.billing.accessUntil}` : '–'}</td>
                     <td><Link to={`/c/${c.id}`}>/c/{c.id}</Link></td>
                     <td className="num">{c.teams}</td>
                     <td className="num">{c.members}</td>
@@ -127,6 +128,28 @@ function Clubs() {
       {edit && <BillingEditor key={edit.id} club={edit} onDone={() => { setEdit(null); void load(); }} />}
       <NewClub onCreated={load} />
     </div>
+  );
+}
+
+const kr = (n: number) => `${n.toLocaleString('nb-NO')} kr`;
+const span = (min: number, max: number) => (min === max ? kr(min) : `${kr(min)}–${kr(max)}`);
+
+/** Potensiell inntekt per år. Klubber med gratis avtale og oppsagte regnes ikke med. */
+function Income({ rows }: { rows: ClubOverview[] }) {
+  const f = incomeForecast(rows.map((r) => r.billing));
+  return (
+    <section className="card">
+      <h2 style={{ margin: 0 }}>Potensiell inntekt</h2>
+      <div className="stats">
+        <div className="stat"><span className="muted small">Betaler nå ({f.paying.clubs})</span><strong>{kr(f.paying.perYear)}</strong><span className="muted small">per år</span></div>
+        <div className="stat"><span className="muted small">I prøveperiode ({f.trial.clubs})</span><strong>{span(f.trial.min, f.trial.max)}</strong><span className="muted small">per år hvis alle fortsetter</span></div>
+        <div className="stat"><span className="muted small">Til sammen</span><strong>{span(f.total.min, f.total.max)}</strong><span className="muted small">per år, ca. {span(Math.round(f.total.min / 12), Math.round(f.total.max / 12))} per måned</span></div>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>
+        Alle beløp inkl. mva. Uten valgt betaling regnes spennet mellom halvår ({kr(2490)}/år) og månedlig ({kr(2988)}/år).
+        Ikke med: {f.free} med gratis avtale, {f.cancelled} oppsagt{f.missing ? `, ${f.missing} uten abonnement (åpne klubben for å sette det)` : ''}.
+      </p>
+    </section>
   );
 }
 
@@ -155,6 +178,8 @@ function BillingEditor({ club, onDone }: { club: ClubOverview; onDone: () => voi
   return (
     <section className="card">
       <h2 style={{ margin: 0 }}>Abonnement: {club.name}</h2>
+      {!b && <p className="muted" style={{ margin: 0 }}>Klubben har ikke abonnement ennå. Lagre for å opprette det.</p>}
+      {v.status === 'free' && <p className="muted" style={{ margin: 0 }}>Gratis avtale: klubben faktureres aldri, får ikke varsel om slutt på gratisperioden og kan ikke si opp selv.</p>}
       {b?.status === 'trial' && <p className="muted" style={{ margin: 0 }}>Frist for å si fra: {trialNoticeDate(v.trialEnds)}. Varsel sendes 30 dager før {v.trialEnds}.</p>}
       <form className="stack" onSubmit={save}>
         <div className="grid-2 drift-form">

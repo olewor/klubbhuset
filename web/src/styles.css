@@ -515,3 +515,8 @@ html, body { overflow-x: clip; }
 .qty output { min-width: 28px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
 .sales { border-top: 1px solid var(--line-2); margin-top: 8px; padding-top: 8px; }
 .sales > summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+
+/* Nøkkeltall på driftssiden */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line, #e3e3e3); border-radius: 12px; }
+.stat strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }

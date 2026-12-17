@@ -206,3 +206,9 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
   organisasjonsnummer, periode, beløp). Faktura sendes utenfor Lagtid, forskuddsvis. Halvår faktureres 1. mars og
   1. september. Starter et halvår midt i en periode, faktureres resten av perioden med månedspris.
 - Når gratisperioden er ute, setter du klubben til «Aktiv» med betaling (eller «Oppsagt») på driftssiden.
+- **Gratis avtale:** status «Gratis avtale» gir varig gratis bruk (f.eks. for pilotklubben). Klubben faktureres aldri,
+  får ikke varsel om slutt på gratisperioden og kan ikke si opp selv. Settes per klubb på driftssiden, aldri i koden.
+  Klubber som ble opprettet før abonnement fantes, har ingen `billing`; åpne klubben på driftssiden og lagre for å lage det.
+- **Potensiell inntekt:** øverst på driftssiden → «Klubber». Viser per år inkl. mva hva aktive klubber betaler, og hva
+  klubbene i prøveperioden gir hvis alle fortsetter (spenn mellom halvår og månedlig når betaling ikke er valgt).
+  Gratis avtale og oppsagte regnes ikke med (`incomeForecast` i `shared/subscription.ts`).

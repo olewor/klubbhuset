@@ -32,9 +32,9 @@ export function SubscriptionCard({ clubId }: { clubId: string }) {
     <div className="card" style={{ maxWidth: 640 }}>
       <h2>Abonnement</h2>
       <dl className="sub-dl">
-        <div><dt>Status</dt><dd><span className={`pill st-${b.status === 'trial' ? 'new' : b.status === 'active' ? 'customer' : 'closed'}`}>{STATUS_LABEL[b.status]}</span></dd></div>
-        <div><dt>Gratis til og med</dt><dd>{formatDayLong(b.trialEnds)}</dd></div>
-        {b.plan && <div><dt>Betaling</dt><dd>{PLAN_LABEL[b.plan]}</dd></div>}
+        <div><dt>Status</dt><dd><span className={`pill st-${b.status === 'trial' ? 'new' : b.status === 'active' || b.status === 'free' ? 'customer' : 'closed'}`}>{STATUS_LABEL[b.status]}</span></dd></div>
+        {b.status !== 'free' && <div><dt>Gratis til og med</dt><dd>{formatDayLong(b.trialEnds)}</dd></div>}
+        {b.plan && b.status !== 'free' && <div><dt>Betaling</dt><dd>{PLAN_LABEL[b.plan]}</dd></div>}
         {until && <div><dt>Full tilgang til og med</dt><dd>{formatDayLong(until)}. Deretter kan dere se alt, men ikke gjøre endringer.</dd></div>}
       </dl>
       {b.status === 'trial' && (
@@ -43,7 +43,9 @@ export function SubscriptionCard({ clubId }: { clubId: string }) {
           betal for fem måneder, få seks. Alle priser inkl. mva. Vil dere ikke fortsette, si opp senest {formatDayLong(trialNoticeDate(b.trialEnds))}.
         </p>
       )}
-      {b.status !== 'cancelled' ? (
+      {b.status === 'free' ? (
+        <p style={{ margin: 0 }}>Klubben har gratis avtale og betaler ikke for Lagtid. Spørsmål om avtalen tar dere via «Hjelp».</p>
+      ) : b.status !== 'cancelled' ? (
         <div className="row">
           <button className="danger" disabled={busy} onClick={() => {
             if (!confirm(`Si opp Lagtid? Dere har full tilgang til og med ${formatDayLong(wouldEnd)}. Deretter kan dere se alt, men ikke gjøre endringer.`)) return;

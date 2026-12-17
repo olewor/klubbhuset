@@ -579,7 +579,7 @@ describe('plattform', () => {
   });
 });
 
-import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
+import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, incomeForecast, yearlyAmount, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
 
 describe('abonnement', () => {
   const base: Billing = {
@@ -666,5 +666,32 @@ describe('salgsdugnad', () => {
     expect(s.bySeller[1].name).toBe('Uten selger');
     const csv = ordersCsv(orders.map((o) => ({ ...o, createdAt: 0, buyerName: 'K', buyerPhone: '', buyerEmail: '', comment: 'Ring; på' })), shop.products);
     expect(csv.split('\r\n')[1]).toContain('"Ring; på"');
+  });
+});
+
+describe('gratis avtale og inntektsprognose', () => {
+  const base = { trialEnds: '2027-06-30', billingFrom: '2027-07', accessUntil: null, cancelledAt: null, contactName: 'K', contactEmail: 'k@x.no', orgNumber: '', createdAt: 0, updatedAt: 0 };
+  it('fakturerer aldri en klubb med gratis avtale', () => {
+    const clubs = [{ id: 'g', name: 'Gratis', billing: { ...base, status: 'free', plan: 'month' } as Billing }];
+    expect(invoiceLines(clubs, '2027-09')).toEqual([]);
+  });
+  it('regner aktive, prøveperiode og gratis hver for seg', () => {
+    const f = incomeForecast([
+      { status: 'active', plan: 'month' },
+      { status: 'active', plan: 'halfyear' },
+      { status: 'trial', plan: null },
+      { status: 'trial', plan: 'month' },
+      { status: 'free', plan: null },
+      { status: 'cancelled', plan: 'month' },
+      null,
+    ]);
+    expect(yearlyAmount('month')).toBe(2988);
+    expect(yearlyAmount('halfyear')).toBe(2490);
+    expect(f.paying).toEqual({ clubs: 2, perYear: 2988 + 2490 });
+    expect(f.trial).toEqual({ clubs: 2, min: 2490 + 2988, max: 2988 + 2988 });
+    expect(f.free).toBe(1);
+    expect(f.cancelled).toBe(1);
+    expect(f.missing).toBe(1);
+    expect(f.total).toEqual({ min: 2988 + 2490 + 2490 + 2988, max: 2988 + 2490 + 2988 + 2988 });
   });
 });

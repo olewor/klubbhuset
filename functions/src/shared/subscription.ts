@@ -12,13 +12,15 @@ export const TRIAL_NOTICE_DAYS = 15;
 /** E-post om at gratisperioden snart er slutt sendes så mange dager før. */
 export const TRIAL_REMINDER_DAYS = 30;
 
-export type SubscriptionStatus = 'trial' | 'active' | 'cancelled';
+/** free: varig gratis avtale satt på driftssiden (f.eks. pilotklubb). Faktureres aldri og får ikke varsel. */
+export type SubscriptionStatus = 'trial' | 'active' | 'cancelled' | 'free';
 export type Plan = 'month' | 'halfyear';
 
 export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
   trial: 'Prøveperiode',
   active: 'Aktiv',
   cancelled: 'Oppsagt',
+  free: 'Gratis avtale',
 };
 export const PLAN_LABEL: Record<Plan, string> = {
   month: 'Månedlig, 249 kr',
@@ -120,7 +122,7 @@ export function invoiceLines(clubs: { id: string; name: string; billing: Billing
   const first = `${month}-01`;
   const lines: InvoiceLine[] = [];
   for (const { id, name, billing: b } of clubs) {
-    if (b.status === 'trial' || !b.plan || !b.billingFrom || month < b.billingFrom) continue;
+    if (b.status === 'trial' || b.status === 'free' || !b.plan || !b.billingFrom || month < b.billingFrom) continue;
     if (b.accessUntil && first > b.accessUntil) continue;
     const base = { clubId: id, club: name, contactName: b.contactName, contactEmail: b.contactEmail, orgNumber: b.orgNumber, plan: b.plan };
     if (b.plan === 'month') {
@@ -142,6 +144,46 @@ export function invoiceLines(clubs: { id: string; name: string; billing: Billing
 function monthsBetween(from: string, to: string): number {
   const a = parseDay(from), b = parseDay(to);
   return (b.year - a.year) * 12 + (b.month - a.month) + 1;
+}
+
+/** Beløp per år inkl. mva for en betalingsform. */
+export function yearlyAmount(plan: Plan): number {
+  return plan === 'month' ? PRICE_MONTH * 12 : PRICE_HALFYEAR * 2;
+}
+
+export interface IncomeForecast {
+  /** Aktive klubber som betaler nå */
+  paying: { clubs: number; perYear: number };
+  /** Klubber i prøveperioden. Uten valgt betaling regnes de som spenn mellom halvår (lavest) og månedlig (høyest). */
+  trial: { clubs: number; min: number; max: number };
+  /** Klubber med varig gratis avtale */
+  free: number;
+  /** Oppsagt, regnes ikke med */
+  cancelled: number;
+  /** Klubber uten registrert abonnement */
+  missing: number;
+  /** Aktive + prøveperiode per år */
+  total: { min: number; max: number };
+}
+
+/** Potensiell årlig inntekt inkl. mva hvis aktive fortsetter og alle i prøveperioden går over til betaling. */
+export function incomeForecast(billings: (Pick<Billing, 'status' | 'plan'> | null | undefined)[]): IncomeForecast {
+  const f: IncomeForecast = { paying: { clubs: 0, perYear: 0 }, trial: { clubs: 0, min: 0, max: 0 }, free: 0, cancelled: 0, missing: 0, total: { min: 0, max: 0 } };
+  for (const b of billings) {
+    if (!b) f.missing++;
+    else if (b.status === 'free') f.free++;
+    else if (b.status === 'cancelled') f.cancelled++;
+    else if (b.status === 'active') {
+      f.paying.clubs++;
+      f.paying.perYear += yearlyAmount(b.plan ?? 'month');
+    } else {
+      f.trial.clubs++;
+      f.trial.min += b.plan ? yearlyAmount(b.plan) : yearlyAmount('halfyear');
+      f.trial.max += b.plan ? yearlyAmount(b.plan) : yearlyAmount('month');
+    }
+  }
+  f.total = { min: f.paying.perYear + f.trial.min, max: f.paying.perYear + f.trial.max };
+  return f;
 }
 
 /** Første måned å fakturere etter gratisperioden. */

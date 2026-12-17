@@ -494,6 +494,7 @@ Under «Innstillinger» øverst står klubbens abonnement: status (Prøveperiode
 - Klubber som starter nå, har gratis bruk til og med 30. juni 2027. Vil dere ikke fortsette, si opp senest 15. juni 2027. Dere får e-post en måned før gratisperioden slutter.
 - «Si opp»: månedlig betaling løper ut måneden. Halvår løper ut perioden hvis det sies opp senest én måned før den slutter, ellers neste periode. Etterpå kan dere se alt, men ikke gjøre endringer. Ingenting slettes.
 - «Angre oppsigelsen» virker så lenge perioden ikke er ute.
+- Noen klubber har «Gratis avtale». Da betaler klubben ikke, og det er ingen knapp for å si opp. Spørsmål om avtalen tas via «Hjelp».
 - Under «Faktura» endrer du kontaktperson, e-post for faktura og organisasjonsnummer. Faktura sendes forskuddsvis på e-post. Det finnes ingen kortbetaling i appen.
 
 ### Logg
