@@ -113,6 +113,19 @@ td.flag{font-weight:700;color:#c2410c}
 .contact .big{font-size:clamp(26px,3.4vw,40px);font-weight:700;font-stretch:80%;line-height:1.15;max-width:30ch}
 footer{border-top:2px solid var(--rule);padding-block:22px 34px;font-size:14px;color:var(--ink2)}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.form{display:grid;gap:16px;max-width:640px;margin:28px 0}
+.form label{display:grid;gap:6px;font-weight:700;font-size:15px}
+.form .opt{font-weight:400;color:var(--ink2)}
+.form input,.form textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:2px solid var(--rule);border-radius:0;padding:12px 14px;width:100%}
+.form textarea{min-height:150px;resize:vertical}
+.form input:focus-visible,.form textarea:focus-visible{outline:3px solid #ff6a2b;outline-offset:1px}
+.form .row2{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media (max-width:640px){.form .row2{grid-template-columns:1fr}}
+.form button{border:0;cursor:pointer;font:inherit;font-weight:700;justify-self:start}
+.form button[disabled]{opacity:.6;cursor:wait}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.status{font-weight:700;min-height:1.55em}
+.status.err{color:#c0262d}
 </style>
 </head>
 <body>
@@ -270,7 +283,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <p class="lab">Kontakt</p>
       <div class="body">
         <p class="big">Vi setter opp klubben med baner, lag og lagledere fra deres egne lister. Ta kontakt for pris og en gjennomgang.</p>
-        <p>E-post: <a href="mailto:kontakt@example.no?subject=Lagtid">kontakt@example.no</a> <span class="muted">(eksempeladresse)</span></p>
+        <form class="form" id="kontaktskjema" novalidate>
+          <div class="row2">
+            <label>Navn<input name="name" autocomplete="name" required maxlength="100"></label>
+            <label>E-post<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+          </div>
+          <label><span>Klubb <span class="opt">(valgfritt)</span></span><input name="club" autocomplete="organization" maxlength="150"></label>
+          <label>Melding<textarea name="message" required maxlength="4000" placeholder="Hvor mange baner og lag har dere, og hva vil dere vite?"></textarea></label>
+          <div class="trap" aria-hidden="true"><label>Ikke fyll ut<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn" type="submit">Send melding</button>
+          <p class="status" role="status" aria-live="polite"></p>
+          <p class="muted">Vi bruker opplysningene bare til å svare deg, og sletter dem når saken er avsluttet.</p>
+        </form>
         <p><a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a></p>
       </div>
     </div>
@@ -284,5 +308,29 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </div>
 </footer>
 
+<script>
+(() => {
+  const f = document.getElementById('kontaktskjema');
+  const st = f.querySelector('.status');
+  const btn = f.querySelector('button');
+  const say = (t, err) => { st.textContent = t; st.classList.toggle('err', !!err); };
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    if (!d.name.trim()) return say('Skriv navnet ditt.', true);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) return say('Skriv en gyldig e-postadresse.', true);
+    if (d.message.trim().length < 5) return say('Skriv en kort melding.', true);
+    btn.disabled = true; say('Sender …');
+    try {
+      const r = await fetch('/api/kontakt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Meldingen kom ikke fram. Prøv igjen om litt.');
+      f.reset(); say('Takk! Vi svarer deg så snart vi kan.');
+    } catch (err) {
+      say(err.message || 'Meldingen kom ikke fram. Prøv igjen om litt.', true);
+    } finally { btn.disabled = false; }
+  });
+})();
+</script>
 </body>
 </html>

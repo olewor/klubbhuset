@@ -514,3 +514,25 @@ describe('import av personer', () => {
     expect(r.rows[0].role).toBe('admin');
   });
 });
+
+import { parseContact } from './contact';
+
+describe('kontaktskjema', () => {
+  it('godtar en vanlig henvendelse og rydder i feltene', () => {
+    const r = parseContact({ name: ' Kari ', email: 'Kari@Eksempel.no', club: 'Eksempel IL', message: 'Vi vil vite mer.' });
+    expect(r).toEqual({ ok: true, value: { name: 'Kari', email: 'kari@eksempel.no', club: 'Eksempel IL', message: 'Vi vil vite mer.' } });
+  });
+  it('avviser manglende navn, ugyldig e-post og tom melding', () => {
+    expect(parseContact({ email: 'a@b.no', message: 'Hei der' })).toMatchObject({ ok: false });
+    expect(parseContact({ name: 'A', email: 'ikke-epost', message: 'Hei der' })).toMatchObject({ ok: false });
+    expect(parseContact({ name: 'A', email: 'a@b.no', message: '' })).toMatchObject({ ok: false });
+    expect(parseContact(null)).toMatchObject({ ok: false });
+  });
+  it('kjenner igjen roboter som fyller ut fellefeltet', () => {
+    expect(parseContact({ name: 'A', email: 'a@b.no', message: 'Hei der', website: 'http://spam' })).toEqual({ ok: 'spam' });
+  });
+  it('kutter for lange felt', () => {
+    const r = parseContact({ name: 'A', email: 'a@b.no', message: 'x'.repeat(5000) });
+    expect(r.ok === true && r.value.message.length).toBe(4000);
+  });
+});

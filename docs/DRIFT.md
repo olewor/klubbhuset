@@ -58,6 +58,7 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
 | Variable | `VITE_APP_NAME` | For eksempel `Lagtid` |
 | Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://lagtid.no` |
+| Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
 
 ### E-post med Resend
 
