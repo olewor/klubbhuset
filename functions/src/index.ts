@@ -17,3 +17,6 @@ export { registerClub, cancelSubscription, updateBillingContact, platformUpdateB
 export { placeOrder } from './shop';
 export { setClubAiKey } from './aiKey';
 export { aiImport, aiUsageSummary } from './aiTools';
+export { remindKeys } from './keys';
+export { trialRequest } from './trial';
+export { rideAdd, rideCancel } from './rides';

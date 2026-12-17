@@ -770,3 +770,113 @@ describe('AI-verktøy', () => {
     expect(cleanUsageSummary({ summary: ' Kort. ', points: ['a', '', 3, 'b'] })).toEqual({ summary: 'Kort.', points: ['a', 'b'] });
   });
 });
+
+describe('nøkler', () => {
+  it('gir riktig status og sjekker skjemaet', async () => {
+    const { keyState, validateKey, keysCsv } = await import('./keys');
+    expect(keyState({ returnedDay: null, dueDay: '2027-01-01' }, '2027-02-01')).toBe('overdue');
+    expect(keyState({ returnedDay: null, dueDay: '2027-03-01' }, '2027-02-01')).toBe('out');
+    expect(keyState({ returnedDay: '2027-01-05', dueDay: '2027-01-01' }, '2027-02-01')).toBe('returned');
+    expect(validateKey({ label: 'Garderobe 3', holderName: 'Kari', issuedDay: '2027-01-01' })).toEqual([]);
+    expect(validateKey({ label: '', holderName: '', issuedDay: '' }).length).toBe(3);
+    expect(validateKey({ label: 'Bod', holderName: 'Ola', issuedDay: '2027-02-01', dueDay: '2027-01-01' })).toEqual(['Fristen må være etter utleveringen.']);
+    const csv = keysCsv([{ label: 'Bod; A', holderName: 'Ola', issuedDay: '2027-01-01', createdAt: 0, updatedAt: 0 }], () => '', '2027-01-02');
+    expect(csv.split('\r\n')[1]).toBe('"Bod; A";;Ola;;2027-01-01;;;Utlevert;');
+  });
+});
+
+describe('prøvetrening', () => {
+  it('sjekker skjemaet', async () => {
+    const { parseTrial } = await import('./trial');
+    const ok = parseTrial({ childName: ' Emma ', birthYear: '2017', gender: 'jente', parentName: 'Kari', phone: '912 34 567', consent: true }, 2027);
+    expect(ok.errors).toEqual([]);
+    expect(ok.value).toMatchObject({ childName: 'Emma', birthYear: 2017, gender: 'jente', email: '' });
+    const bad = parseTrial({ childName: '', birthYear: 1990, parentName: '', consent: false }, 2027);
+    expect(bad.errors).toHaveLength(5);
+    expect(parseTrial({ childName: 'A', birthYear: 2017, parentName: 'B', email: 'feil', consent: true }, 2027).errors).toEqual(['E-postadressen ser ikke riktig ut.']);
+  });
+  it('finner lag etter årskull og kjønn', async () => {
+    const { matchTrialTeams, parseBirthYears } = await import('./trial');
+    const teams = [
+      { id: 'g17', active: true, birthYears: [2017], gender: 'gutt' as const },
+      { id: 'j17', active: true, birthYears: [2017], gender: 'jente' as const },
+      { id: 'mix', active: true, birthYears: [2016, 2017] },
+      { id: 'old', active: false, birthYears: [2017] },
+      { id: 'ext', active: true, external: true, birthYears: [2017] },
+    ];
+    expect(matchTrialTeams(teams, 2017, 'jente')).toEqual(['j17', 'mix']);
+    expect(matchTrialTeams(teams, 2017, '')).toEqual(['g17', 'j17', 'mix']);
+    expect(matchTrialTeams(teams, 2010, 'gutt')).toEqual([]);
+    expect(parseBirthYears('2016, 2015 2015 x')).toEqual([2015, 2016]);
+  });
+});
+
+describe('rapport til kommunen', () => {
+  it('regner aktivitet per bane og skiller ut eksterne lag', async () => {
+    const { activityReport } = await import('./report');
+    const { atLocal } = await import('./time');
+    const b = (day: string, kind: 'training' | 'match' | 'event', teamId: string, parts: number[], status = 'confirmed') =>
+      ({ fieldId: 'k1', parts, start: atLocal(day, '17:00'), end: atLocal(day, '18:30'), day, status: status as 'confirmed', kind, teamId });
+    const r = activityReport([
+      b('2026-03-02', 'training', 'g14', [0, 1]),
+      b('2026-03-03', 'match', 'g14', [0, 1, 2, 3]),
+      b('2026-03-04', 'training', 'ext', [0]),
+      b('2026-03-05', 'training', 'g14', [0], 'cancelled'),
+      b('2027-01-01', 'training', 'g14', [0]),
+    ], [{ id: 'k1', name: 'Kunstgress', parts: 4 }], new Set(['ext']), '2026-01-01', '2026-12-31');
+    expect(r.total.training).toEqual({ count: 1, hours: 1.5, fieldHours: 0.75 });
+    expect(r.total.match).toEqual({ count: 1, hours: 1.5, fieldHours: 1.5 });
+    expect(r.total.external.count).toBe(1);
+    expect(r.activeTeams).toBe(1);
+  });
+  it('teller spillere per aldersgruppe', async () => {
+    const { playerStats, ageGroup } = await import('./report');
+    expect(ageGroup(2014, 2026)).toBe('6–12');
+    expect(ageGroup(2013, 2026)).toBe('13–19');
+    const s = playerStats([{ teamId: 'a', birthYear: 2015 }, { teamId: 'a', birthYear: 2008 }, { teamId: 'b' }, { teamId: 'b', birthYear: 2015, request: 'remove' }], 2026);
+    expect(s.total).toBe(3);
+    expect(s.unknownAge).toBe(1);
+    expect(s.byAge['6–12']).toBe(1);
+    expect(s.byAge['13–19']).toBe(1);
+    expect(s.byTeam).toEqual([{ teamId: 'a', count: 2 }, { teamId: 'b', count: 1 }]);
+  });
+});
+
+describe('sponsorer', () => {
+  it('viser lagets sponsorer og klubbens hver for seg', async () => {
+    const { sponsorsFor, validSponsorUrl } = await import('./sponsors');
+    const list = [
+      { id: 'a', teamIds: ['g14'], active: true, order: 2 },
+      { id: 'b', teamIds: [], active: true, order: 1 },
+      { id: 'c', teamIds: ['g14'], active: false, order: 0 },
+      { id: 'd', teamIds: ['j12'], active: true, order: 0 },
+    ];
+    const r = sponsorsFor(list, 'g14');
+    expect(r.team.map((s) => s.id)).toEqual(['a']);
+    expect(r.club.map((s) => s.id)).toEqual(['b']);
+    expect(sponsorsFor(list).team).toEqual([]);
+    expect(validSponsorUrl('https://eksempel.no')).toBe(true);
+    expect(validSponsorUrl('javascript:alert(1)')).toBe(false);
+    expect(validSponsorUrl('')).toBe(true);
+  });
+});
+
+describe('samkjøring', () => {
+  it('finner bortekamper og sjekker innlegg', async () => {
+    const { planAwayMatches, parseRide, rideSummary, awayMatchId } = await import('./rides');
+    const now = Date.UTC(2027, 4, 1);
+    const fields = [{ id: 'a', field: { name: 'Kunstgress', matchNames: ['AKA Arena kunstgress'], parts: 2, active: true } as never }];
+    const ev = (uid: string, location: string, days: number, extra = {}) => ({ uid, summary: uid, location, description: '', start: now + days * 86400000, end: null, allDay: false, cancelled: false, ...extra });
+    const r = planAwayMatches([
+      ev('hjemme', 'AKA Arena kunstgress', 3), ev('borte', 'Marienlyst', 4), ev('langt', 'X', 90),
+      ev('avlyst', 'Y', 2, { cancelled: true }), ev('ukjent', '', 2), ev('gammel', 'Z', -1),
+    ], fields, { now });
+    expect(r.map((m) => m.externalId)).toEqual(['borte']);
+    expect(awayMatchId('g14', 'a/b@c')).toBe(awayMatchId('g14', 'a/b@c'));
+    expect(parseRide({ kind: 'offer', name: 'Kari', seats: 3, note: 'Kjører fra Hvalsmoen' }).value?.seats).toBe(3);
+    expect(parseRide({ kind: 'offer', name: 'Kari Nordmann Hansen', seats: 3 }).errors).toContain('Skriv bare fornavnet.');
+    expect(parseRide({ kind: 'need', name: 'Ola', seats: 1, note: 'ring 912 34 567' }).value).toBeUndefined();
+    expect(parseRide({ kind: 'need', name: 'Ola', seats: 0 }).value).toBeUndefined();
+    expect(rideSummary([{ kind: 'offer', seats: 3 }, { kind: 'need', seats: 2 }, { kind: 'offer', seats: 1 }])).toEqual({ offered: 4, needed: 2 });
+  });
+});

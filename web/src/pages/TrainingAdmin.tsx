@@ -56,7 +56,7 @@ function RoundForm({ round, onDone }: { round?: WithId<TrainingRound>; onDone: (
   const { busy, run } = useRun();
   const today = osloDay(useTodayStart());
   const activeTeams = teams.filter((t) => t.data.active);
-  const activeFields = fields.filter((f) => f.data.active);
+  const activeFields = fields.filter((f) => f.data.active && !f.data.resource);
   const r = round?.data;
   const [f, setF] = useState({
     title: r?.title ?? '',

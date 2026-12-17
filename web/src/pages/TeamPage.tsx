@@ -12,6 +12,8 @@ import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
 import { Roster } from '../components/Roster';
 import { RefereeCard } from '../components/RefereeCard';
+import { TeamSponsors } from '../components/Sponsors';
+import { Carpool } from '../components/Carpool';
 import { groupTeams } from '../components/TeamOptions';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { db, errorText } from '../firebase';
@@ -69,7 +71,7 @@ function mergeSections(...pages: (TeamPageDoc | null | undefined)[]): TeamSectio
 
 export function TeamPage() {
   const { teamId = '' } = useParams();
-  const { clubId, teamById, fieldById, member, isAdmin, loading } = useClub();
+  const { clubId, club, teamById, fieldById, member, isAdmin, loading } = useClub();
   const toast = useToast();
   const team = teamById.get(teamId);
   const canEdit = !!member && (isAdmin || member.teamIds.includes(teamId));
@@ -230,6 +232,8 @@ export function TeamPage() {
               </div>
             )}
 
+            {club?.carpool?.enabled !== false && <Carpool clubId={clubId} teamId={teamId} canEdit={canEdit} />}
+
             {sections.map((s) => <SectionView key={s.id} section={s} today={today} />)}
             {page.loading ? null : sections.length === 0 && canEdit && (
               <div className="card">
@@ -268,6 +272,7 @@ export function TeamPage() {
           </aside>
         </div>
       )}
+      <TeamSponsors clubId={clubId} teamId={teamId} teamName={team.name} />
     </ClubLayout>
   );
 }

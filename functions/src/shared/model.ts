@@ -10,6 +10,10 @@ export type BookingMode = 'direct' | 'approval';
 
 export interface Club {
   name: string;
+  /** Prøvetrening: offentlig skjema på /c/{klubb}/provetrening. Av som standard. */
+  trial?: { enabled: boolean; info?: string };
+  /** Samkjøring til bortekamper på lagsidene. Mangler = på. */
+  carpool?: { enabled: boolean };
   shortName?: string;
   /** Hovedfarge i appen, f.eks. "#2B6E1F" */
   primaryColor?: string;
@@ -75,6 +79,11 @@ export interface Field {
   externalBooking?: boolean;
   /** Utleie til hvem som helst (f.eks. klubbhus og møterom). Tom = kan ikke leies. */
   rental?: FieldRental;
+  /**
+   * Utstyr eller ressurs (minibuss, ballmaskin, telt, kioskvogn, videokamera) som bookes som en bane.
+   * Vises ikke på infoskjermen og er ikke med i treningsønsker og belegg.
+   */
+  resource?: boolean;
 }
 
 /**
@@ -197,6 +206,10 @@ export interface Team {
   external?: boolean;
   /** Klubben et eksternt lag hører til, f.eks. «Nabo IL» */
   org?: string;
+  /** Årskull laget tar imot, f.eks. [2016]. Brukes til å sende forespørsler om prøvetrening til riktig lag. */
+  birthYears?: number[];
+  /** «gutt» eller «jente» hvis laget bare er for det ene. Tom = alle. */
+  gender?: 'gutt' | 'jente' | '';
 }
 
 export interface Member {

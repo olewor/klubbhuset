@@ -6,6 +6,8 @@ import { addDays, atLocal, osloDay, osloTime } from '@shared/time';
 import { isLockedDay, lockMessage, suggestPlan } from '@shared/allocation';
 import { displayOrder, partsOverlap } from '@shared/slots';
 import { parseOrder, shopIsOpen } from '@shared/dugnadShop';
+import { parseRide } from '@shared/rides';
+import { parseTrial, matchTrialTeams, TRIAL_KEEP_DAYS } from '@shared/trial';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
@@ -17,6 +19,30 @@ const handlers = {
     answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
   }),
   createSupportTicket: () => ({ id: 'demo' }),
+  // Samkjøring, som functions/src/rides.ts.
+  rideAdd: (d) => {
+    const { value, errors } = parseRide(d);
+    if (!value) fail(errors.join(' '));
+    const m = store.get(`clubs/${d.clubId}/awayMatches/${d.matchId}`);
+    if (!m) fail('Fant ikke kampen.');
+    const id = `r${Date.now()}`;
+    store.set(`clubs/${d.clubId}/rides/${id}`, { ...value, matchId: d.matchId, teamId: m.teamId, kickoff: m.kickoff, deleteAfter: m.deleteAfter, tokenHash: 'demo', createdAt: Date.now() });
+    notify();
+    return { rideId: id, token: 'demo' };
+  },
+  rideCancel: (d) => { store.delete(`clubs/${d.clubId}/rides/${d.rideId}`); notify(); return { ok: true }; },
+  // Prøvetrening, som functions/src/trial.ts (uten e-post og varsler).
+  trialRequest: (d) => {
+    const today = osloDay(Date.now());
+    const { value, errors } = parseTrial(d, Number(today.slice(0, 4)));
+    if (!value) fail(errors.join(' '));
+    const teams = [...store.entries()].filter(([k, t]) => k.startsWith(`clubs/${d.clubId}/teams/`) && t.active).map(([k, t]) => ({ id: k.split('/').pop(), ...t }));
+    const teamIds = matchTrialTeams(teams, value.birthYear, value.gender);
+    store.set(`clubs/${d.clubId}/trialRequests/t${Date.now()}`, { ...value, teamIds, leaderUids: [], status: 'new', deleteAfter: addDays(today, TRIAL_KEEP_DAYS), createdAt: Date.now(), updatedAt: Date.now() });
+    notify();
+    return { ok: true, teams: teams.filter((t) => teamIds.includes(t.id)).map((t) => t.name) };
+  },
+  remindKeys: () => ({ notified: 2, withoutUser: 1 }),
   // Bestilling i salgsdugnad, som functions/src/shop.ts.
   placeOrder: (d) => {
     const dug = store.get(`clubs/${d.clubId}/dugnads/${d.dugnadId}`);

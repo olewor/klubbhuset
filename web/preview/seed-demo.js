@@ -212,6 +212,20 @@ export function seed() {
     { id: 'intern', kind: 'text', title: 'Internt for trenere og lagledere', visibility: 'internal', pos: 3, body: 'Nøkkel til ballbuen henger i klubbhuset.' },
   ] };
 
+  // Sponsorer (oppdiktede firmaer) og samkjøring til bortekamper
+  const svg = (text, color) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="96"><rect width="240" height="96" rx="12" fill="${color}"/><text x="120" y="60" font-family="Arial" font-size="30" font-weight="700" fill="#fff" text-anchor="middle">${text}</text></svg>`);
+  [['sp1', 'Elektro Demo', svg('ELEKTRO', '#1d4f91'), [], 0], ['sp2', 'Bakeriet', svg('Bakeriet', '#b5532a'), [], 1], ['sp3', 'Rørlegger Hansen', svg('RØR', '#2b6e1f'), ['g2014'], 2]]
+    .forEach(([id, name, logoUrl, teamIds, order]) => { s[`${c}/sponsors/${id}`] = { name, logoUrl, url: 'https://example.com', teamIds, active: true, order, createdAt: Date.now(), updatedAt: Date.now() }; });
+  const away = (id, teamId, title, location, days, time) => {
+    const day = addDays(today, days);
+    s[`${c}/awayMatches/${id}`] = { teamId, title, location, kickoff: atLocal(day, time), day, deleteAfter: addDays(day, 1), updatedAt: Date.now() };
+  };
+  away('a1', 'g2014', 'Nabo IL – G2014', 'Nabo kunstgress', 3, '12:00');
+  away('a2', 'g2014', 'Fjellby – G2014', 'Fjellby stadion', 10, '11:00');
+  away('a3', 'g13', 'Vestby – G13', 'Vestby arena', 5, '14:30');
+  [['r1', 'a1', 'offer', 'Lise', 3, 'Kjører fra skolen kl. 10.45'], ['r2', 'a1', 'need', 'Ahmed', 1, ''], ['r3', 'a1', 'offer', 'Per', 2, '']]
+    .forEach(([id, matchId, kind, name, seats, note]) => { s[`${c}/rides/${id}`] = { matchId, teamId: 'g2014', kind, name, seats, note, kickoff: 0, deleteAfter: addDays(today, 30), tokenHash: 'demo', createdAt: Date.now() - 3600e3 }; });
+
   s[`${c}/meta/sync`] = { lastRunAt: atLocal(today, '03:00'), ok: true, teams: 8, events: 42, created: 2, updated: 1, removed: 0, conflicts: 1, errors: [] };
   s[`${c}/log/l1`] = { at: Date.now() - 3600e3, action: 'create', text: 'Kari Nordmann la inn vinterplanen som faste treningstider' };
   s[`${c}/log/l2`] = { at: Date.now() - 7200e3, action: 'sync', text: 'Kamper fra fotball.no: 2 nye, 1 endret, 0 fjernet, 1 konflikt.' };

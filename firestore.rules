@@ -133,7 +133,9 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes på driftssiden (platformCreateClub) eller med scripts/create-club.mjs.
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial', 'carpool'])
+        && (!('carpool' in request.resource.data) || (request.resource.data.carpool is map && request.resource.data.carpool.keys().hasOnly(['enabled']) && request.resource.data.carpool.enabled is bool))
+        && (!('trial' in request.resource.data) || (request.resource.data.trial is map && request.resource.data.trial.keys().hasOnly(['enabled', 'info']) && request.resource.data.trial.enabled is bool && (!('info' in request.resource.data.trial) || (request.resource.data.trial.info is string && request.resource.data.trial.info.size() <= 2000))))
         && (!('logoUrl' in request.resource.data) || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000))
         && (!('bookingLock' in request.resource.data) || request.resource.data.bookingLock == null || (request.resource.data.bookingLock is map && request.resource.data.bookingLock.keys().hasOnly(['from', 'to', 'note']) && request.resource.data.bookingLock.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('rosterChecks' in request.resource.data) || (request.resource.data.rosterChecks is list && request.resource.data.rosterChecks.size() <= 20))
@@ -156,7 +158,8 @@ service cloud.firestore {
           && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
           && (!('group' in request.resource.data) || request.resource.data.group is string)
           && (!('rental' in request.resource.data) || (request.resource.data.rental is map && request.resource.data.rental.enabled is bool))
-          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool);
+          && (!('externalBooking' in request.resource.data) || request.resource.data.externalBooking is bool)
+          && (!('resource' in request.resource.data) || request.resource.data.resource is bool);
         allow delete: if false; // Sett «active: false» i stedet, så gamle bookinger beholder banen sin.
       }
 
@@ -172,7 +175,9 @@ service cloud.firestore {
           && (!('group' in request.resource.data) || request.resource.data.group is string)
           && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string)
           && (!('external' in request.resource.data) || request.resource.data.external is bool)
-          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120));
+          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120))
+          && (!('birthYears' in request.resource.data) || (request.resource.data.birthYears is list && request.resource.data.birthYears.size() <= 10))
+          && (!('gender' in request.resource.data) || request.resource.data.gender in ['gutt', 'jente', '']);
         allow delete: if false;
       }
 
@@ -299,6 +304,53 @@ service cloud.firestore {
         allow read: if isMember(clubId);
         allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
         allow delete: if canEditTeam(clubId, teamId);
+      }
+
+      // Samkjøring: bortekamper skrives av kampsynken. Innlegg (bare fornavn) lages og fjernes via
+      // Cloud Functions; lagleder kan også slette direkte.
+      match /awayMatches/{matchId} {
+        allow read: if true;
+        allow write: if false;
+      }
+      match /rides/{rideId} {
+        allow read: if true;
+        allow delete: if canEditTeam(clubId, resource.data.teamId);
+        allow create, update: if false;
+      }
+
+      // Sponsorer: åpne for alle (vises på infoskjerm og lagsider). Bare baneansvarlig endrer.
+      match /sponsors/{sponsorId} {
+        allow read: if true;
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+          && request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000
+          && (request.resource.data.logoUrl == '' || request.resource.data.logoUrl.matches('^data:image/(png|webp|jpeg);base64,.*'))
+          && (!('url' in request.resource.data) || (request.resource.data.url is string && request.resource.data.url.size() <= 300))
+          && request.resource.data.teamIds is list && request.resource.data.teamIds.size() <= 50
+          && request.resource.data.active is bool;
+        allow delete: if isAdmin(clubId);
+      }
+
+      // Prøvetrening: opprettes av funksjonen trialRequest. Lagleder for et av lagene og baneansvarlig ser og følger opp.
+      match /trialRequests/{reqId} {
+        allow read: if isAdmin(clubId) || (isMember(clubId) && request.auth.uid in resource.data.leaderUids);
+        allow update: if (isAdmin(clubId) || (isMember(clubId) && request.auth.uid in resource.data.leaderUids))
+          && onlyChanges(['status', 'updatedAt'])
+          && request.resource.data.status in ['new', 'contacted', 'done'];
+        allow delete: if isAdmin(clubId);
+        allow create: if false;
+      }
+
+      // Nøkler og tilgang. Baneansvarlig fører registeret. Den som har en nøkkel, ser sine egne.
+      match /keys/{keyId} {
+        allow read: if isAdmin(clubId) || (signedIn() && resource.data.holderUid == request.auth.uid);
+        allow create, update: if isAdmin(clubId)
+          && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 80
+          && request.resource.data.holderName is string && request.resource.data.holderName.size() <= 80
+          && request.resource.data.issuedDay is string
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+          && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.size() <= 40));
+        allow delete: if isAdmin(clubId);
       }
 
       match /members/{uid} {
