@@ -179,7 +179,8 @@ og til slutt delvis plass. `planConflicts` finner overlapp, og `seriesFor` regne
 Baneansvarlig justerer, lagrer (`plan` på runden) og trykker «Opprett treningstider», som kaller `createBooking`
 med `repeatWeeks` per økt. Tider som kolliderer med eksisterende bookinger, listes opp.
 
-**Forslag fra Claude (valgfritt):** `suggestTrainingPlanAI` sender lag-ID, lagnavn, bane-ID, banenavn og ønskede tider
+**AI-forslag (valgfritt):** Klubben legger inn egen API-nøkkel for Claude, ChatGPT eller Gemini (`setClubAiKey`). Nøkkelen ligger i `clubSecrets/{clubId}`, som reglene stenger for alle klienter, og `aiSettings/{clubId}` (lesbar for baneansvarlig) har bare leverandør, modell og de siste fire tegnene. Leverandørene ligger bak ett grensesnitt i `functions/src/aiProviders.ts` (`askJson`). Lagtids egen nøkkel brukes bare for klubber der driftssiden har krysset av for det (`billing.platformAi`).
+ `suggestTrainingPlanAI` sender lag-ID, lagnavn, bane-ID, banenavn og ønskede tider
 til Anthropic (modell `claude-opus-5-5`, strukturert JSON-svar, server-side fallback til annen modell ved overbelastning).
 Ingen personopplysninger sendes. Svaret kontrolleres før det vises: ukjente lag og baner, tider laget ikke har ønsket,
 ugyldige banedeler og kollisjoner fjernes. Funksjonen er av når `ANTHROPIC_API_KEY` ikke er satt.

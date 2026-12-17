@@ -1,6 +1,8 @@
-// Treningsønsker: utsending til lagene og (valgfritt) forslag til fordeling fra Claude.
-import Anthropic from '@anthropic-ai/sdk';
+// Treningsønsker: utsending til lagene og (valgfritt) AI-forslag til fordeling med klubbens egen AI-nøkkel.
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { planningKey } from './aiKey';
+import { AiError, aiErrorMessage, askJson } from './aiProviders';
+import { AI_PROVIDER_SHORT } from './shared/subscription';
 import { db, getClub, paths, REGION, requireAdmin, requireAuth, requireString, teamLeaderUids, writeLog } from './core';
 import { notify } from './notify';
 import { partsNeeded, slotsOverlap, type FieldInfo } from './shared/allocation';
@@ -55,7 +57,6 @@ export const notifyTrainingRound = onCall<{ clubId: string; roundId: string; onl
 // ---------------------------------------------------------------------------
 // Forslag fra Claude. Sender bare lagnavn, banenavn og ønskede tider – ingen personopplysninger.
 
-const MODEL = 'claude-opus-5-5';
 
 const PLAN_SCHEMA = {
   type: 'object',
@@ -111,8 +112,9 @@ export const suggestTrainingPlanAI = onCall<{ clubId: string; roundId: string }>
   const clubId = requireString(req.data.clubId, 'klubb');
   const roundId = requireString(req.data.roundId, 'runde');
   await requireAdmin(clubId, me.uid);
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new HttpsError('failed-precondition', 'AI-forslag er ikke satt opp for denne installasjonen. Bruk «Lag forslag» i stedet.');
+  const k = await planningKey(clubId);
+  if (!k) throw new HttpsError('failed-precondition', 'Klubben har ikke lagt inn egen AI-nøkkel. Legg den inn under Admin → Innstillinger, eller bruk «Lag forslag».');
+  const name = AI_PROVIDER_SHORT[k.provider];
 
   const round = await getRound(clubId, roundId);
   const [wishSnap, fieldSnaps, teamSnaps] = await Promise.all([
@@ -141,33 +143,18 @@ export const suggestTrainingPlanAI = onCall<{ clubId: string; roundId: string }>
     })),
   };
 
-  const client = new Anthropic({ apiKey });
-  let msg;
+  let text: string;
   try {
-    msg = await client.beta.messages.stream({
-      model: MODEL,
-      max_tokens: 32000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      thinking: { type: 'adaptive' },
-      output_config: { effort: 'high', format: { type: 'json_schema', schema: PLAN_SCHEMA } },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: `Lag et forslag til fordeling. Data (JSON):\n${JSON.stringify(input)}` }],
-    }).finalMessage();
+    text = await askJson({ provider: k.provider, key: k.key, model: k.model, system: SYSTEM, user: `Lag et forslag til fordeling. Data (JSON):\n${JSON.stringify(input)}`, schema: PLAN_SCHEMA });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) throw new HttpsError('resource-exhausted', 'Claude er opptatt akkurat nå. Prøv igjen om et minutt.');
-    if (e instanceof Anthropic.AuthenticationError) throw new HttpsError('failed-precondition', 'Nøkkelen til Claude er ugyldig. Sjekk ANTHROPIC_API_KEY.');
-    if (e instanceof Anthropic.APIError) throw new HttpsError('unavailable', `Claude svarte med feil (${e.status ?? 'ukjent'}). Prøv igjen senere.`);
-    throw new HttpsError('unavailable', 'Fikk ikke kontakt med Claude. Prøv igjen senere.');
+    if (e instanceof AiError) throw new HttpsError(e.kind === 'rate' ? 'resource-exhausted' : e.kind === 'network' || e.kind === 'api' ? 'unavailable' : 'failed-precondition', aiErrorMessage(e, k.provider, k.own));
+    throw new HttpsError('unavailable', `Fikk ikke kontakt med ${name}. Prøv igjen senere.`);
   }
-  if (msg.stop_reason === 'refusal') throw new HttpsError('failed-precondition', 'Claude ville ikke lage et forslag for disse dataene.');
-  if (msg.stop_reason === 'max_tokens') throw new HttpsError('resource-exhausted', 'Svaret fra Claude ble for langt. Prøv med færre lag i runden.');
-  const text = msg.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
   let ai: AiPlan;
   try {
-    ai = JSON.parse(text) as AiPlan;
+    ai = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as AiPlan;
   } catch {
-    throw new HttpsError('internal', 'Klarte ikke å lese svaret fra Claude.');
+    throw new HttpsError('internal', `Klarte ikke å lese svaret fra ${name}. Prøv igjen.`);
   }
 
   // Kontroller svaret: bare kjente lag og baner, gyldige deler og ingen dobbeltbooking.
@@ -200,6 +187,6 @@ export const suggestTrainingPlanAI = onCall<{ clubId: string; roundId: string }>
   }
   const note = (ai.explanation ?? '').slice(0, 2000)
     + (dropped.length ? ` (Lagtid fjernet ${dropped.length} ugyldig(e) tid(er) fra forslaget: ${[...new Set(dropped)].join(', ')}.)` : '');
-  await writeLog(clubId, { action: 'wishes-ai', by: me.uid, text: `Forslag fra Claude for «${round.title}».` });
+  await writeLog(clubId, { action: 'wishes-ai', by: me.uid, text: `AI-forslag (${name}) for «${round.title}».` });
   return { plan, note };
 });

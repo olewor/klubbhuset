@@ -82,7 +82,16 @@ const handlers = {
     notify();
     return { recipients: uids.size, teams: teamIds.length, withoutLeader: teamIds.filter((t) => !withLeader.has(t)) };
   },
-  // I demoen spørres ikke Claude. Forslaget lages lokalt, med lagene som har færrest alternativer først.
+  // I demoen lagres ingen nøkkel, bare visningen.
+  setClubAiKey: async (d) => {
+    const p = `aiSettings/${d.clubId}`;
+    const hint = d.key ? `…${d.key.trim().slice(-4)}` : null;
+    if (d.key) store.set(p, { provider: d.provider ?? 'anthropic', keyHint: hint, model: d.model ?? null, updatedAt: Date.now() });
+    else store.delete(p);
+    notify();
+    return { hint };
+  },
+  // I demoen spørres ingen AI. Forslaget lages lokalt, med lagene som har færrest alternativer først.
   suggestTrainingPlanAI: async (d) => {
     await new Promise((res) => setTimeout(res, 1200));
     const r = store.get(`clubs/${d.clubId}/trainingRounds/${d.roundId}`);
@@ -92,7 +101,7 @@ const handlers = {
     const order = [...r.teamIds].sort((a, b) => (wishes.get(a)?.options.length ?? 9) - (wishes.get(b)?.options.length ?? 9));
     const name = (t) => store.get(`clubs/${d.clubId}/teams/${t}`)?.name ?? t;
     const sp = suggestPlan(order, wishes, fields, r.priorities, name);
-    return { plan: sp.plan, note: `Lagene med færrest alternativer fikk velge først, så de ikke står uten tid. ${sp.note} (Demo: i den ekte løsningen lager Claude forslaget og forklarer valgene.)` };
+    return { plan: sp.plan, note: `Lagene med færrest alternativer fikk velge først, så de ikke står uten tid. ${sp.note} (Demo: i den ekte løsningen lager klubbens egen AI – Claude, ChatGPT eller Gemini – forslaget og forklarer valgene.)` };
   },
   // Endre tid for én booking (som functions/src/bookings.ts moveBooking). Resten av serien røres ikke.
   moveBooking: (d) => {

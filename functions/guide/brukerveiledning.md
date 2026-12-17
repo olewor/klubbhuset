@@ -402,7 +402,8 @@ Brukes før en sesong for å fordele faste treningstider.
 **Fordeling:**
 
 - «Lag forslag»: gir først alle lag 1. prioritet der det er plass, i lagrekkefølgen, så 2. prioritet for dem som ikke fikk plass, og så videre.
-- «Forslag fra Claude»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Er AI ikke satt opp for installasjonen, får du beskjed om å bruke «Lag forslag».
+- «AI-forslag»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Klubben bruker sin egen konto hos Claude, ChatGPT eller Gemini: baneansvarlig legger inn API-nøkkelen under Admin → Innstillinger → «AI-forslag til treningstider», og bruken betales av klubben hos leverandøren. Uten nøkkel får du beskjed om å legge den inn eller bruke «Lag forslag».
+- API-nøkkelen lages hos leverandøren (console.anthropic.com, platform.openai.com eller aistudio.google.com). Et vanlig abonnement som ChatGPT Plus eller Claude Pro gir ikke API-nøkkel. Modellfeltet kan stå tomt.
 - Juster økter for hvert lag (dag, fra, til, bane, banedel), legg til med «+ Legg til økt» og fjern med «Fjern». Kollisjoner mellom lag merkes og listes opp over fordelingen, og må rettes før tidene kan legges inn.
 - Trykk «Lagre fordeling».
 - Under «Legg tidene inn i kalenderen» trykker du «Opprett treningstider». Hver økt blir en ukentlig serie i perioden. Kryss av for «Åpne booking for lagledere igjen etterpå» hvis booking var stengt. Tider som kolliderer med noe som allerede er booket, listes opp etterpå, og må rettes for hånd.

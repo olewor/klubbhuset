@@ -165,6 +165,7 @@ function BillingEditor({ club, onDone }: { club: ClubOverview; onDone: () => voi
     contactEmail: b?.contactEmail ?? '',
     orgNumber: formatOrgNumber(b?.orgNumber ?? ''),
     note: b?.note ?? '',
+    platformAi: b?.platformAi ?? false,
   });
   const { busy, run } = useRun();
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
@@ -201,6 +202,10 @@ function BillingEditor({ club, onDone }: { club: ClubOverview; onDone: () => voi
           <label className="field">E-post for faktura<input type="email" value={v.contactEmail} onChange={set('contactEmail')} /></label>
           <label className="field">Organisasjonsnummer<input value={v.orgNumber} onChange={set('orgNumber')} /></label>
         </div>
+        <label className="row" style={{ gap: 8 }}>
+          <input type="checkbox" checked={v.platformAi} onChange={(e) => setV({ ...v, platformAi: e.target.checked })} />
+          Kan bruke Lagtids nøkkel til Claude for AI-forslag (ellers må klubben legge inn egen)
+        </label>
         <label className="field">Merknad (bare her)<textarea value={v.note} onChange={set('note')} rows={3} placeholder="F.eks. ringt 1. juni, fortsetter med halvår" /></label>
         <div className="row">
           <button className="primary" type="submit" disabled={busy}>Lagre</button>

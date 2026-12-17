@@ -49,7 +49,8 @@ export const api = {
   registerClub: callable<{ name: string; shortName?: string; id: string; orgNumber: string; contactName: string; acceptTerms: boolean }, { id: string; trialEnds: string }>('registerClub'),
   cancelSubscription: callable<{ clubId: string; undo?: boolean }, { status: string; accessUntil: string | null }>('cancelSubscription'),
   updateBillingContact: callable<{ clubId: string; contactName: string; contactEmail: string; orgNumber: string }, { ok: boolean }>('updateBillingContact'),
-  platformUpdateBilling: callable<{ clubId: string } & Partial<Pick<Billing, 'status' | 'plan' | 'trialEnds' | 'billingFrom' | 'accessUntil' | 'contactName' | 'contactEmail' | 'orgNumber' | 'note'>>, { ok: boolean }>('platformUpdateBilling'),
+  platformUpdateBilling: callable<{ clubId: string } & Partial<Pick<Billing, 'status' | 'plan' | 'trialEnds' | 'billingFrom' | 'accessUntil' | 'contactName' | 'contactEmail' | 'orgNumber' | 'note' | 'platformAi'>>, { ok: boolean }>('platformUpdateBilling'),
+  setClubAiKey: callable<{ clubId: string; provider?: string; key: string | null; model?: string | null }, { hint: string | null }>('setClubAiKey'),
   platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
 };
 

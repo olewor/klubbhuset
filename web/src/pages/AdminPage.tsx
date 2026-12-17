@@ -21,6 +21,7 @@ import { RefereesAdmin } from './RefereesAdmin';
 import { TrainingAdmin } from './TrainingAdmin';
 import { PeopleImport } from './PeopleImport';
 import { SubscriptionCard } from '../components/SubscriptionCard';
+import { AiKeyCard } from '../components/AiKeyCard';
 import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
@@ -34,7 +35,7 @@ const INTROS: Record<string, string> = {
   sperringer: 'Steng en bane eller en del av en bane i en periode, for eksempel for snø, vedlikehold eller vintersesong. Ingen kan booke den mens den er stengt, og lag som allerede har booket i perioden, får varsel.',
   baner: 'Banene, hallene og rommene klubben booker. Velg hvor mange deler hver bane kan deles i, og skriv inn navnet banen har i kampoppsettet på fotball.no, så havner hjemmekampene på riktig bane. Trykk på stjernen for å gjøre de mest brukte banene til favoritter. Favorittene vises i kalenderen og på infoskjermen, og står øverst når man booker. Her velger du også om eksterne lag kan søke om tid, og om lokalet kan leies ut, med prispakker.',
   lag: 'Lagene i klubben, gruppert som barn, ungdom og voksen. Lim inn kalenderlenken fra fotball.no, så hentes hjemmekampene automatisk hver natt. Velg også hvor lenge en kamp holder av banen, og hvor stor del av banen den bruker. Lag fra andre klubber merkes som eksterne. Da må bookingene deres godkjennes, og de kan bare søke om baner som er åpnet for dem.',
-  treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med Claude, justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
+  treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med AI (klubbens egen Claude, ChatGPT eller Gemini), justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
@@ -589,6 +590,7 @@ function Settings() {
   return (
     <div className="stack" style={{ gap: 18 }}>
     <SubscriptionCard clubId={clubId} />
+    <AiKeyCard clubId={clubId} />
     <div className="card" style={{ maxWidth: 640 }}>
       <h2>Innstillinger for klubben</h2>
       <div className="grid-2">

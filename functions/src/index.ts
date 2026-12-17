@@ -15,3 +15,4 @@ export { platformCreateClub, platformOverview, platformReply, cleanupPlatform } 
 export { askHelp, createSupportTicket } from './help';
 export { registerClub, cancelSubscription, updateBillingContact, platformUpdateBilling, subscriptionDaily } from './subscription';
 export { placeOrder } from './shop';
+export { setClubAiKey } from './aiKey';

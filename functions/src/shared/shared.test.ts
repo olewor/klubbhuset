@@ -579,7 +579,7 @@ describe('plattform', () => {
   });
 });
 
-import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, incomeForecast, yearlyAmount, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
+import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, incomeForecast, yearlyAmount, validAiKey, validModelName, aiKeyHint, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
 
 describe('abonnement', () => {
   const base: Billing = {
@@ -693,5 +693,26 @@ describe('gratis avtale og inntektsprognose', () => {
     expect(f.cancelled).toBe(1);
     expect(f.missing).toBe(1);
     expect(f.total).toEqual({ min: 2988 + 2490 + 2490 + 2988, max: 2988 + 2490 + 2988 + 2988 });
+  });
+});
+
+describe('klubbens nøkkel til Claude', () => {
+  it('godtar bare nøkler som ser ut som fra Claude Console', () => {
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(40))).toBe(true);
+    expect(validAiKey('  sk-ant-api03-' + 'a'.repeat(40) + '\n')).toBe(true);
+    expect(validAiKey('sk-proj-abc')).toBe(false);
+    expect(validAiKey('sk-ant-kort')).toBe(false);
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(30) + ' mellomrom')).toBe(false);
+  });
+  it('sjekker nøkler fra ChatGPT og Gemini', () => {
+    expect(validAiKey('sk-proj-' + 'a'.repeat(40), 'openai')).toBe(true);
+    expect(validAiKey('sk-ant-api03-' + 'a'.repeat(40), 'openai')).toBe(false);
+    expect(validAiKey('AIza' + 'B'.repeat(35), 'gemini')).toBe(true);
+    expect(validAiKey('sk-proj-' + 'a'.repeat(40), 'gemini')).toBe(false);
+    expect(validModelName('gpt-5')).toBe(true);
+    expect(validModelName('models/../x')).toBe(false);
+  });
+  it('viser bare de fire siste tegnene', () => {
+    expect(aiKeyHint('sk-ant-api03-xxxxxxxxxxxxxxxxxxxxabcd')).toBe('…abcd');
   });
 });

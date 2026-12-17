@@ -156,6 +156,7 @@ export const platformUpdateBilling = onCall({ region: REGION }, async (req) => {
     contactEmail: typeof d.contactEmail === 'string' ? d.contactEmail.trim().toLowerCase().slice(0, 200) : cur.contactEmail,
     orgNumber,
     note: typeof d.note === 'string' ? d.note.slice(0, 2000) : cur.note ?? '',
+    platformAi: typeof d.platformAi === 'boolean' ? d.platformAi : cur.platformAi ?? false,
     trialReminderFor: trialEnds === cur.trialEnds ? cur.trialReminderFor ?? null : null,
     updatedAt: Date.now(),
   };

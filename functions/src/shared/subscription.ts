@@ -43,6 +43,8 @@ export interface Billing {
   orgNumber: string;
   /** Intern merknad på driftssiden */
   note?: string;
+  /** Satt på driftssiden: klubben kan bruke Lagtids nøkkel til «Forslag fra Claude» når den ikke har egen. */
+  platformAi?: boolean;
   /** trialEnds som varselet om slutt på gratisperioden er sendt for */
   trialReminderFor?: string | null;
   createdAt: number;
@@ -218,3 +220,51 @@ export function trialReminderText(club: string, trialEnds: string, formatDay: (d
       `Hilsen Lagtid\n`,
   };
 }
+
+export type AiProvider = 'anthropic' | 'openai' | 'gemini';
+export const AI_PROVIDERS: AiProvider[] = ['anthropic', 'openai', 'gemini'];
+export const AI_PROVIDER_LABEL: Record<AiProvider, string> = {
+  anthropic: 'Claude (Anthropic)',
+  openai: 'ChatGPT (OpenAI)',
+  gemini: 'Gemini (Google)',
+};
+/** Kort navn til knapper og meldinger */
+export const AI_PROVIDER_SHORT: Record<AiProvider, string> = { anthropic: 'Claude', openai: 'ChatGPT', gemini: 'Gemini' };
+/** Standardmodell per leverandør. Klubben kan velge en annen modell selv. */
+export const AI_DEFAULT_MODEL: Record<AiProvider, string> = {
+  anthropic: 'claude-opus-5-5',
+  openai: 'gpt-5',
+  gemini: 'gemini-2.5-pro',
+};
+/** Der klubben lager nøkkelen */
+export const AI_KEY_URL: Record<AiProvider, string> = {
+  anthropic: 'https://console.anthropic.com/settings/keys',
+  openai: 'https://platform.openai.com/api-keys',
+  gemini: 'https://aistudio.google.com/apikey',
+};
+
+export const isAiProvider = (v: unknown): v is AiProvider => typeof v === 'string' && (AI_PROVIDERS as string[]).includes(v);
+
+/** aiSettings/{clubId}: det baneansvarlig ser om klubbens AI-nøkkel. Selve nøkkelen ligger i clubSecrets/{clubId}. */
+export interface AiSettings {
+  provider: AiProvider;
+  /** De fire siste tegnene i nøkkelen */
+  keyHint: string;
+  /** Modell klubben har valgt, null = standard for leverandøren */
+  model: string | null;
+  updatedAt: number;
+}
+
+/** Enkel formsjekk av en API-nøkkel. Om den virker, ser vi først ved bruk. */
+export function validAiKey(v: string, provider: AiProvider = 'anthropic'): boolean {
+  const k = v.trim();
+  if (provider === 'anthropic') return /^sk-ant-[A-Za-z0-9_-]{20,300}$/.test(k);
+  if (provider === 'openai') return /^sk-(?!ant-)[A-Za-z0-9_-]{20,300}$/.test(k);
+  return /^AIza[A-Za-z0-9_-]{30,40}$/.test(k);
+}
+
+/** Modellnavn klubben selv skriver inn: bare tegn som brukes i modellnavn. */
+export const validModelName = (v: string) => /^[A-Za-z0-9][A-Za-z0-9._:-]{1,80}$/.test(v.trim());
+
+/** Det som vises om nøkkelen: bare de fire siste tegnene. */
+export const aiKeyHint = (v: string) => `…${v.trim().slice(-4)}`;

@@ -13,7 +13,7 @@ import { formatDayLong, osloDay } from '@shared/time';
 export function SubscriptionCard({ clubId }: { clubId: string }) {
   const [b, setB] = useState<Billing | null | undefined>(undefined);
   const { busy, run } = useRun();
-  useEffect(() => onSnapshot(doc(db, 'billing', clubId), (s) => setB(s.exists() ? (s.data() as Billing) : null), () => setB(null)), [clubId]);
+  useEffect(() => onSnapshot(doc(db, 'billing', clubId), (s) => setB(s.exists() && s.get('status') ? (s.data() as Billing) : null), () => setB(null)), [clubId]);
 
   if (b === undefined) return <div className="card" style={{ maxWidth: 640 }}><Spinner /></div>;
   if (b === null) {

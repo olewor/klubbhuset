@@ -372,6 +372,16 @@ service cloud.firestore {
       allow read: if platformAdmin() || isAdmin(clubId);
     }
 
+    // Hvilken AI-leverandør klubben bruker (uten selve nøkkelen). Skrives bare av Cloud Functions.
+    match /aiSettings/{clubId} {
+      allow read: if platformAdmin() || isAdmin(clubId);
+    }
+
+    // Klubbens egen AI-nøkkel (Claude, ChatGPT eller Gemini). Bare Cloud Functions leser og skriver.
+    match /clubSecrets/{clubId} {
+      allow read, write: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow update: if signedIn() && request.auth.uid == uid && onlyChanges(['emailNotifications', 'name']);
