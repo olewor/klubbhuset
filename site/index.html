@@ -3,7 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lagtid banebooking</title>
+<title>Lagtid – banebooking, dugnad og treningstider for idrettslag</title>
+<meta name="description" content="Bookingsystem for idrettslag og fotballklubber: lagledere booker baner og haller selv, kamper hentes fra fotball.no, og foreldre melder seg på dugnad fra mobilen. Gratis til 1. juli 2027.">
+<link rel="canonical" href="https://lagtid.no/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:site_name" content="Lagtid">
+<meta property="og:url" content="https://lagtid.no/">
+<meta property="og:title" content="Lagtid – banebooking og dugnader for idrettslag">
+<meta property="og:description" content="Lagledere booker selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Gratis til 1. juli 2027.">
+<meta property="og:image" content="https://lagtid.no/bilder/kalender-uke.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="800">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Lagtid",
+  "url": "https://lagtid.no/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Nettleser, iPhone, Android",
+  "inLanguage": "nb",
+  "description": "Banebooking, dugnader, fordeling av treningstider og utleie for idrettslag. Kamper fra fotball.no legges inn automatisk.",
+  "offers": [
+    { "@type": "Offer", "name": "Månedlig", "price": "249", "priceCurrency": "NOK" },
+    { "@type": "Offer", "name": "Halvår", "price": "1245", "priceCurrency": "NOK" }
+  ]
+}
+</script>
 <meta name="claude:search" content="Produktside for Lagtid, banebooking og dugnader for idrettslag. Siden viser en video og skjermbilder fra demoen, og forklarer kalender, booking for lagledere, kamper fra fotball.no, dugnader, fordeling av treningstider og personvern. Hvit side med svart tekst, grønne felt og tabeller, som et kampprogram eller en enkel brosjyre.">
 <link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="logo/apple-touch-icon.png">
@@ -46,6 +74,7 @@ nav a:hover{text-decoration:underline}
 /* Åpning */
 .open{padding-block:clamp(36px,6vw,80px) 0}
 .open .lead{font-size:clamp(19px,1.9vw,23px);max-width:44ch;margin-top:22px}
+.open .free{display:inline-block;margin-top:22px;padding:6px 12px;background:var(--lime);color:#111;font-weight:700;font-size:clamp(16px,1.6vw,19px)}
 .open .acts{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:28px}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;font-size:17px}
 .btn:hover{background:var(--green);color:#fff}
@@ -155,7 +184,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div class="open pad">
     <div class="wrap">
       <h1>Banebooking og dugnader for idrettslag</h1>
-      <p class="lead">Lagledere booker selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
+      <p class="lead">Lagledere booker baner og haller selv, kampene kommer fra fotball.no, og foreldrene melder seg på dugnad fra mobilen. Klubben ser hele uka på én skjerm, og det kan ikke bli dobbeltbooking.</p>
+      <p class="free">Gratis for alle klubber til 1. juli 2027. Du trenger ikke betalingskort.</p>
       <div class="acts">
         <a class="btn" href="https://claude.ai/artifact/5GqpnoQyEeo4HtYzxv8w3w">Prøv demoen</a>
         <a href="https://app.lagtid.no/ny-klubb">Start gratis</a>
@@ -292,7 +322,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
         <ul class="plist">
           <li>Alle funksjoner inkludert, uansett hvor stor klubben er</li>
           <li>Ingen binding</li>
-          <li>Gratis til 30. juni 2027 for klubber som starter nå</li>
+          <li>Gratis til 1. juli 2027 for klubber som starter nå</li>
           <li>Support i appen: AI-chat som svarer med en gang, og et menneske innen én virkedag når chatten ikke strekker til</li>
           <li>Betal 1.245 kr for et halvår og få den sjette måneden gratis</li>
         </ul>
