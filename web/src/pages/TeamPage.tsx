@@ -12,6 +12,7 @@ import { ClubLayout } from '../components/Layout';
 import { PageIntro } from '../components/PageIntro';
 import { Roster } from '../components/Roster';
 import { RefereeCard } from '../components/RefereeCard';
+import { TeamSponsors } from '../components/Sponsors';
 import { groupTeams } from '../components/TeamOptions';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { db, errorText } from '../firebase';
@@ -268,6 +269,7 @@ export function TeamPage() {
           </aside>
         </div>
       )}
+      <TeamSponsors clubId={clubId} teamId={teamId} teamName={team.name} />
     </ClubLayout>
   );
 }

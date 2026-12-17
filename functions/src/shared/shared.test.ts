@@ -841,3 +841,22 @@ describe('rapport til kommunen', () => {
     expect(s.byTeam).toEqual([{ teamId: 'a', count: 2 }, { teamId: 'b', count: 1 }]);
   });
 });
+
+describe('sponsorer', () => {
+  it('viser lagets sponsorer og klubbens hver for seg', async () => {
+    const { sponsorsFor, validSponsorUrl } = await import('./sponsors');
+    const list = [
+      { id: 'a', teamIds: ['g14'], active: true, order: 2 },
+      { id: 'b', teamIds: [], active: true, order: 1 },
+      { id: 'c', teamIds: ['g14'], active: false, order: 0 },
+      { id: 'd', teamIds: ['j12'], active: true, order: 0 },
+    ];
+    const r = sponsorsFor(list, 'g14');
+    expect(r.team.map((s) => s.id)).toEqual(['a']);
+    expect(r.club.map((s) => s.id)).toEqual(['b']);
+    expect(sponsorsFor(list).team).toEqual([]);
+    expect(validSponsorUrl('https://eksempel.no')).toBe(true);
+    expect(validSponsorUrl('javascript:alert(1)')).toBe(false);
+    expect(validSponsorUrl('')).toBe(true);
+  });
+});

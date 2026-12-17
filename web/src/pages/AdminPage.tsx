@@ -17,6 +17,7 @@ import { DugnadAdmin } from './DugnadAdmin';
 import { RentalAdmin } from './RentalAdmin';
 import { UsageReport } from './UsageReport';
 import { KeysAdmin } from './KeysAdmin';
+import { SponsorsAdmin } from './SponsorsAdmin';
 import { MunicipalReport } from './MunicipalReport';
 import { TrialList } from '../components/TrialList';
 import { parseBirthYears } from '@shared/trial';
@@ -45,6 +46,7 @@ const INTROS: Record<string, string> = {
   provetrening: 'Et åpent skjema der foreldre melder at barnet vil prøve å trene. Forespørselen går til lagleder for lagene med riktig årskull (sett årskull under Lag), ellers hit. Kontaktinfoen slettes automatisk etter 90 dager.',
   rapport: 'Tall til kommunen, idrettsrådet og søknader om anleggsmidler: antall lag og spillere, treninger, kamper og banetimer per bane i en periode. Hentet fra det som allerede ligger i Lagtid. Last ned som CSV eller skriv ut.',
   nokler: 'Hvem som har nøkkel eller brikke til hvilken garderobe, bod eller dør, når de fikk den, og fristen for å levere den tilbake. Marker som levert når nøkkelen kommer inn. Ved sesongslutt kan du minne alle som har nøkler, og laste ned listen.',
+  sponsorer: 'Logoene til sponsorene, som vises etter tur på infoskjermen i klubbhuset og nederst på lagsidene. Velg om sponsoren støtter hele klubben eller bestemte lag. Dette er bare visning; avtaler og fakturaer følger dere opp utenfor Lagtid.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
   dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
@@ -67,6 +69,7 @@ const TABS = [
   ['dommere', 'Dommere'],
   ['provetrening', 'Prøvetrening'],
   ['nokler', 'Nøkler'],
+  ['sponsorer', 'Sponsorer'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
   ['logg', 'Logg'],
@@ -98,6 +101,7 @@ export function AdminPage() {
       {tab === 'banebruk' && <UsageReport />}
       {tab === 'rapport' && <MunicipalReport />}
       {tab === 'nokler' && <KeysAdmin />}
+      {tab === 'sponsorer' && <SponsorsAdmin />}
       {tab === 'provetrening' && <TrialAdmin />}
       {tab === 'spillere' && <PlayersAdmin />}
       {tab === 'dommere' && <RefereesAdmin />}

@@ -3,10 +3,11 @@ import { useClub } from '../club';
 import { useDayBookings, useDayClosures } from '../hooks';
 import { osloDay, osloTime, formatDayLong, formatRange } from '@shared/time';
 import { partsLabel } from '@shared/slots';
+import { ScreenSponsors } from '../components/Sponsors';
 
 /** Infoskjerm for TV i klubbhuset: dagens baneoppsett, oppdateres av seg selv. */
 export function ScreenPage() {
-  const { clubId, club, fields } = useClub();
+  const { clubId, club, fields, teamById } = useClub();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30000);
@@ -65,6 +66,7 @@ export function ScreenPage() {
           );
         })}
       </div>
+      <ScreenSponsors clubId={clubId} teamName={(id) => teamById.get(id)?.name} />
     </div>
   );
 }
