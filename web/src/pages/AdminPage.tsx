@@ -51,7 +51,7 @@ const INTROS: Record<string, string> = {
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
   dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. Mange på en gang kan limes inn fra et regneark med navn, e-post og lag. De får tilgang første gang de logger inn med den e-postadressen.',
-  innstillinger: 'Abonnementet til klubben, og klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
+  innstillinger: 'Abonnementet til klubben, og klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, om lagledere skal få påminnelse dagen før, og om lagsidene skal vise samkjøring til bortekamper.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
 };
 
@@ -758,6 +758,7 @@ function Settings() {
     bookingMode: club?.bookingMode ?? 'direct', lockerRooms: (club?.lockerRooms ?? []).join(', '),
     dayStartHour: club?.dayStartHour ?? 15, dayEndHour: club?.dayEndHour ?? 22,
     reminders: club?.reminders !== false,
+    carpool: club?.carpool?.enabled !== false,
   });
   return (
     <div className="stack" style={{ gap: 18 }}>
@@ -803,9 +804,10 @@ function Settings() {
         <label className="field">til kl.<input type="number" min={1} max={24} value={s.dayEndHour} onChange={(e) => setS({ ...s, dayEndHour: Number(e.target.value) })} /></label>
       </div>
       <label className="check"><input type="checkbox" checked={s.reminders} onChange={(e) => setS({ ...s, reminders: e.target.checked })} />Send påminnelse til lagledere kl. 17 dagen før</label>
+      <label className="check"><input type="checkbox" checked={s.carpool} onChange={(e) => setS({ ...s, carpool: e.target.checked })} />Vis samkjøring til bortekamper på lagsidene (foreldre tilbyr eller ber om plass i bilen, med bare fornavn)</label>
       <button className="primary" disabled={busy || !s.name.trim() || s.dayEndHour <= s.dayStartHour} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId), {
         name: s.name.trim(), shortName: s.shortName.trim(), primaryColor: s.primaryColor, logoUrl: s.logoUrl.trim(), bookingMode: s.bookingMode,
-        lockerRooms: s.lockerRooms.split(',').map((x) => x.trim()).filter(Boolean), dayStartHour: Math.round(s.dayStartHour), dayEndHour: Math.round(s.dayEndHour), reminders: s.reminders,
+        lockerRooms: s.lockerRooms.split(',').map((x) => x.trim()).filter(Boolean), dayStartHour: Math.round(s.dayStartHour), dayEndHour: Math.round(s.dayEndHour), reminders: s.reminders, carpool: { enabled: s.carpool },
       }), 'Innstillingene er lagret')}>Lagre</button>
     </div>
     <GroupColors />

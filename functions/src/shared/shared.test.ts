@@ -860,3 +860,23 @@ describe('sponsorer', () => {
     expect(validSponsorUrl('')).toBe(true);
   });
 });
+
+describe('samkjøring', () => {
+  it('finner bortekamper og sjekker innlegg', async () => {
+    const { planAwayMatches, parseRide, rideSummary, awayMatchId } = await import('./rides');
+    const now = Date.UTC(2027, 4, 1);
+    const fields = [{ id: 'a', field: { name: 'Kunstgress', matchNames: ['AKA Arena kunstgress'], parts: 2, active: true } as never }];
+    const ev = (uid: string, location: string, days: number, extra = {}) => ({ uid, summary: uid, location, description: '', start: now + days * 86400000, end: null, allDay: false, cancelled: false, ...extra });
+    const r = planAwayMatches([
+      ev('hjemme', 'AKA Arena kunstgress', 3), ev('borte', 'Marienlyst', 4), ev('langt', 'X', 90),
+      ev('avlyst', 'Y', 2, { cancelled: true }), ev('ukjent', '', 2), ev('gammel', 'Z', -1),
+    ], fields, { now });
+    expect(r.map((m) => m.externalId)).toEqual(['borte']);
+    expect(awayMatchId('g14', 'a/b@c')).toBe(awayMatchId('g14', 'a/b@c'));
+    expect(parseRide({ kind: 'offer', name: 'Kari', seats: 3, note: 'Kjører fra Hvalsmoen' }).value?.seats).toBe(3);
+    expect(parseRide({ kind: 'offer', name: 'Kari Nordmann Hansen', seats: 3 }).errors).toContain('Skriv bare fornavnet.');
+    expect(parseRide({ kind: 'need', name: 'Ola', seats: 1, note: 'ring 912 34 567' }).value).toBeUndefined();
+    expect(parseRide({ kind: 'need', name: 'Ola', seats: 0 }).value).toBeUndefined();
+    expect(rideSummary([{ kind: 'offer', seats: 3 }, { kind: 'need', seats: 2 }, { kind: 'offer', seats: 1 }])).toEqual({ offered: 4, needed: 2 });
+  });
+});

@@ -7,10 +7,11 @@ import { logger } from 'firebase-functions';
 import { closureConflict } from './bookings';
 import { db, paths, REGION, requireAuth, requireString, requireAdmin, bookingSlotRefs, teamLeaderUids, adminUids, writeLog } from './core';
 import { notify } from './notify';
-import type { Booking, Field, SyncStatus, Team } from './shared/model';
+import type { Booking, Club, Field, SyncStatus, Team } from './shared/model';
 import { BLOCKING_STATUSES } from './shared/model';
 import { parseIcal } from './shared/ical';
 import { planMatches, matchBookingId, PlannedMatch } from './shared/fixtures';
+import { awayMatchId, planAwayMatches, toAwayMatch, type AwayMatch } from './shared/rides';
 import { osloDay, formatDayShort, formatRange } from './shared/time';
 import { partsLabelLower } from './shared/slots';
 
@@ -105,7 +106,7 @@ async function removeMatch(clubId: string, id: string) {
   });
 }
 
-export async function syncTeam(clubId: string, teamId: string, team: Team, fields: Array<{ id: string; field: Field }>, seen: Set<string> = new Set()): Promise<TeamResult> {
+export async function syncTeam(clubId: string, teamId: string, team: Team, fields: Array<{ id: string; field: Field }>, seen: Set<string> = new Set(), opts: { away?: boolean } = {}): Promise<TeamResult> {
   const r: TeamResult = { events: 0, created: 0, updated: 0, removed: 0, conflicts: 0 };
   if (!team.icalUrl) return r;
   const text = await fetchCalendar(team.icalUrl);
@@ -115,6 +116,7 @@ export async function syncTeam(clubId: string, teamId: string, team: Team, field
   // Kamper mellom to av klubbens egne lag står i begge lagenes kalendere. Bare den første legges inn.
   const planned = planMatches(events, team, fields, { now, horizonDays: HORIZON_DAYS }).filter((m) => !seen.has(m.externalId));
   planned.forEach((m) => seen.add(m.externalId));
+  if (opts.away) await syncAwayMatches(clubId, teamId, planAwayMatches(events, fields, { now }), events.length > 0, now);
   const fieldById = new Map(fields.map((f) => [f.id, f.field]));
   const changes: string[] = [];
 
@@ -168,8 +170,34 @@ export async function syncTeam(clubId: string, teamId: string, team: Team, field
   return r;
 }
 
+/**
+ * Bortekamper til samkjøring. Skriver bare det som er nytt eller endret, så en vanlig natt koster
+ * én lesing per lag. Kamper som er borte fra kalenderen, fjernes (ikke hvis kalenderen var tom).
+ */
+async function syncAwayMatches(clubId: string, teamId: string, planned: ReturnType<typeof planAwayMatches>, gotEvents: boolean, now: number) {
+  const col = paths.club(clubId).collection('awayMatches');
+  const existing = new Map((await col.where('teamId', '==', teamId).get()).docs.map((d) => [d.id, d.data() as AwayMatch]));
+  const batch = db.batch();
+  let n = 0;
+  const keep = new Set<string>();
+  for (const m of planned) {
+    const id = awayMatchId(teamId, m.externalId);
+    keep.add(id);
+    const cur = existing.get(id);
+    if (cur && cur.title === m.title && cur.location === m.location && cur.kickoff === m.kickoff) continue;
+    batch.set(col.doc(id), toAwayMatch(teamId, m, now));
+    n++;
+  }
+  for (const [id, m] of existing) {
+    if (keep.has(id)) continue;
+    if (m.kickoff < now || gotEvents) { batch.delete(col.doc(id)); n++; }
+  }
+  if (n) await batch.commit();
+}
+
 export async function syncClub(clubId: string): Promise<SyncStatus> {
-  const [fieldsSnap, teamsSnap] = await Promise.all([paths.fields(clubId).get(), paths.teams(clubId).get()]);
+  const [fieldsSnap, teamsSnap, clubSnap] = await Promise.all([paths.fields(clubId).get(), paths.teams(clubId).get(), paths.club(clubId).get()]);
+  const away = (clubSnap.data() as Club | undefined)?.carpool?.enabled !== false;
   const fields = fieldsSnap.docs.map((d) => ({ id: d.id, field: d.data() as Field }));
   const status: SyncStatus = { lastRunAt: Date.now(), ok: true, teams: 0, events: 0, created: 0, updated: 0, removed: 0, conflicts: 0, errors: [] };
   const seen = new Set<string>();
@@ -178,7 +206,7 @@ export async function syncClub(clubId: string): Promise<SyncStatus> {
     if (!team.active || !team.icalUrl) continue;
     status.teams++;
     try {
-      const r = await syncTeam(clubId, t.id, team, fields, seen);
+      const r = await syncTeam(clubId, t.id, team, fields, seen, { away });
       status.events += r.events;
       status.created += r.created;
       status.updated += r.updated;

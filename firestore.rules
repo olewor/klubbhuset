@@ -133,7 +133,8 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes på driftssiden (platformCreateClub) eller med scripts/create-club.mjs.
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial', 'carpool'])
+        && (!('carpool' in request.resource.data) || (request.resource.data.carpool is map && request.resource.data.carpool.keys().hasOnly(['enabled']) && request.resource.data.carpool.enabled is bool))
         && (!('trial' in request.resource.data) || (request.resource.data.trial is map && request.resource.data.trial.keys().hasOnly(['enabled', 'info']) && request.resource.data.trial.enabled is bool && (!('info' in request.resource.data.trial) || (request.resource.data.trial.info is string && request.resource.data.trial.info.size() <= 2000))))
         && (!('logoUrl' in request.resource.data) || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000))
         && (!('bookingLock' in request.resource.data) || request.resource.data.bookingLock == null || (request.resource.data.bookingLock is map && request.resource.data.bookingLock.keys().hasOnly(['from', 'to', 'note']) && request.resource.data.bookingLock.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
@@ -303,6 +304,18 @@ service cloud.firestore {
         allow read: if isMember(clubId);
         allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
         allow delete: if canEditTeam(clubId, teamId);
+      }
+
+      // Samkjøring: bortekamper skrives av kampsynken. Innlegg (bare fornavn) lages og fjernes via
+      // Cloud Functions; lagleder kan også slette direkte.
+      match /awayMatches/{matchId} {
+        allow read: if true;
+        allow write: if false;
+      }
+      match /rides/{rideId} {
+        allow read: if true;
+        allow delete: if canEditTeam(clubId, resource.data.teamId);
+        allow create, update: if false;
       }
 
       // Sponsorer: åpne for alle (vises på infoskjerm og lagsider). Bare baneansvarlig endrer.

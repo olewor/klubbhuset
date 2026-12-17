@@ -110,7 +110,7 @@ function SponsorForm({ item, teams, onDone }: { item: WithId<Draft>; teams: { id
       </div>
       <label className="field">Nettside (valgfritt)<input type="url" value={s.url ?? ''} maxLength={300} onChange={(e) => set({ url: e.target.value })} placeholder="https://" /></label>
       {!urlOk && <div className="alert err small" role="alert">Nettsiden må begynne med https://</div>}
-      <fieldset className="stack" style={{ gap: 4 }}>
+      <fieldset className="stack" style={{ gap: 4, border: 0, padding: 0, margin: 0 }}>
         <legend className="small">Støtter</legend>
         <label className="check"><input type="checkbox" checked={s.teamIds.length === 0} onChange={() => set({ teamIds: [] })} /> Hele klubben</label>
         <div className="check-grid">

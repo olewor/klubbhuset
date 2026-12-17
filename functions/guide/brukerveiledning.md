@@ -107,9 +107,23 @@ Lagsiden viser:
 - «Dugnader fra klubben»: dugnader laget har fått, med påmelding.
 - Seksjoner laglederen har lagt inn, for eksempel «Om laget», dugnadsdatoer, foreldremøter og nyttige lenker.
 - «Hjemmekamper»: kommende hjemmekamper på klubbens baner, hentet fra fotball.no. Bortekamper står i lagets terminliste på fotball.no.
+- «Samkjøring til bortekamper»: de neste bortekampene (se under).
 - «Kalender på mobilen»: abonnement på lagets kalender.
+- Sponsorer nederst: sponsorene som støtter laget, og klubbens samarbeidspartnere. Trykk på en logo for å åpne nettsiden til sponsoren.
 
 Seksjoner merket «Bare for innloggede» vises bare for innloggede i klubben.
+
+### Samkjøring til bortekamper
+
+På lagsiden står de neste bortekampene, hentet fra lagets kalender på fotball.no. Trykk «Jeg kan kjøre» hvis du har ledige plasser i bilen, eller «Trenger plass» hvis barnet trenger skyss. Skriv bare fornavnet, velg antall plasser og eventuelt en kort kommentar, for eksempel hvor du kjører fra. Du trenger ikke logge inn.
+
+Alle med lenken til lagsiden kan se innleggene, så ikke skriv telefonnummer eller e-post. Avtal resten i lagets vanlige kanal. Du kan fjerne ditt eget innlegg med «Fjern» fra samme nettleser. Lagleder kan fjerne alle innlegg for laget. Innleggene slettes etter kampen.
+
+Baneansvarlig kan slå av samkjøring under «Admin» → «Innstillinger».
+
+### Prøvetrening
+
+Har klubben slått det på, kan foreldre melde at et barn vil prøve å trene, fra lenken klubben deler (den slutter på /provetrening). Fyll inn barnets navn, fødselsår, eventuelt gutt eller jente, ditt navn og telefon eller e-post. Forespørselen går til lagleder for laget med riktig årskull, ellers til baneansvarlig. Du får bekreftelse på e-post hvis du har oppgitt e-post. Opplysningene slettes automatisk etter 90 dager.
 
 ### Abonnere på kalender (iCal)
 
@@ -123,7 +137,7 @@ Kalenderprogrammet bestemmer selv hvor ofte det henter oppdateringer, så det ka
 
 ### Infoskjerm (skjermvisning)
 
-Infoskjermen er laget for en TV i klubbhuset. Den viser klubbens navn og logo, dato, klokke og dagens bookinger per bane, med banedel og garderobe. Stengte baner vises som «Stengt». Skjermen oppdaterer seg selv. Har klubben favorittbaner, vises favorittene og andre baner som har noe den dagen.
+Infoskjermen er laget for en TV i klubbhuset. Den viser klubbens navn og logo, dato, klokke og dagens bookinger per bane, med banedel og garderobe. Stengte baner vises som «Stengt». Skjermen oppdaterer seg selv. Har klubben favorittbaner, vises favorittene og andre baner som har noe den dagen. Utstyr som minibuss og ballmaskin vises ikke. Har klubben lagt inn sponsorer, vises én sponsorlogo om gangen nederst, og den byttes hvert 8. sekund.
 
 Adressen til infoskjermen finner baneansvarlig under «Admin» → «Oversikt» i boksen «Infoskjerm». Den slutter på /skjerm.
 
@@ -176,6 +190,8 @@ Tiden er ikke bekreftet før du får svar fra klubben på e-post. Overlapper tid
 - «Kommende bookinger», gruppert per uke, med knappen «Vis i kalender».
 - «Siste 14 dager»: bekreftede treninger som har vært.
 - «Dommere» (hvis klubben bruker dommerregistrering).
+- «Prøvetrening»: barn som vil prøve å trene på lagene dine, med kontaktinfo til foresatte. Trykk «Kontaktet» eller «Ferdig».
+- «Nøkler»: nøkler og brikker du har fått utlevert, med frist for å levere.
 - «Varsler», «Innstillinger for varsler» og «Abonner i egen kalender».
 
 Trykk på en booking i listene for å åpne detaljene og knappene for å endre eller frigi den.
@@ -341,9 +357,9 @@ Steng en bane eller del av en bane i en periode, for eksempel for snø, vedlikeh
 
 Ingen kan booke banen mens den er stengt. Bookinger som allerede ligger der, får status «Må flyttes», og lagene får varsel og e-post. «Åpne igjen» åpner banen, men bookinger som ble flyttet, legges ikke tilbake.
 
-### Baner og rom
+### Baner og utstyr
 
-- «+ Ny bane eller rom» legger til en bane, hall eller et rom. «Endre» endrer en eksisterende.
+- «+ Ny bane, rom eller utstyr» legger til en bane, hall eller et rom. «Endre» endrer en eksisterende.
 - Trykk på stjernen for å gjøre en bane til favoritt. Favorittene vises i kalenderen og på infoskjermen som standard, og står som knapper når man booker.
 
 Feltene:
@@ -354,6 +370,7 @@ Feltene:
 - «Rekkefølge» og «I bruk».
 - «Favoritt: vises i kalenderen og på infoskjermen som standard».
 - «Eksterne lag kan søke om tid her (må godkjennes)».
+- «Utstyr eller ressurs, ikke bane»: for minibuss, ballmaskin, telt, kioskvogn, videokamera og lignende. Utstyr bookes som en bane, men har bare én del, står i gruppen «Utstyr», hentes ikke kamper til og vises ikke på infoskjermen.
 - «Utleie»: kryss av for «Kan leies av hvem som helst fra utleiesiden», og fyll inn antall personer, pris per time eller dag, hva som er inkludert, og eventuelt prispakker med «+ Legg til prispakke» (navn, pris, per time, ukedager, faste tider, antall dager og hvor tidlig man kan bestille). Tom pris betyr pris etter avtale.
 
 Trykk «Lagre».
@@ -368,6 +385,7 @@ Trykk «Lagre».
 - «Kalenderlenke fra fotball.no»: finn laget på fotball.no, åpne kampene og kopier lenken til «Abonner på kalender». Da hentes hjemmekampene automatisk hver natt.
 - «Hold av banen (min)» og «Før avspark (min)»: hvor lenge en kamp holder av banen, og hvor lenge før avspark.
 - «Hjemmekamper bruker»: «Hele banen», «Halv A», «Halv B» eller «Kvart A øvre». For barnefotball holder det ofte med en del av banen.
+- «Årskull» (for eksempel 2015 eller 2015, 2016) og «For» (alle, gutter eller jenter): brukes til å sende forespørsler om prøvetrening til riktig lag.
 - «Rekkefølge» og «Aktivt».
 
 ### Kamper fra fotball.no (kampsynk)
@@ -378,6 +396,7 @@ Trykk «Lagre».
 - Fjernes en kamp fra kampoppsettet, fjernes den også i Lagtid. Lagledere får varsel om endringer i kampoppsettet.
 - Feiler hentingen, får baneansvarlig varsel og e-post, og feilen vises under «Oversikt».
 - Baneansvarlig kan bruke «Hent kamper fra fotball.no» for å hente med en gang.
+- Bortekamper (kamper som ikke spilles på klubbens baner) de neste 60 dagene hentes også, til samkjøring på lagsiden. De bookes ikke.
 
 ### Treningsønsker
 
@@ -454,6 +473,38 @@ Viser hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, f
 
 
 **Belegg og oppsummering med AI:** Under tabellen viser «Belegg» hvor stor del av hver bane som er booket i åpningstiden, totalt og per ukedag. Mørkere farge betyr mer brukt. Trykk «Oppsummer med AI» for et kort sammendrag av hvilke baner og tider som står tomme, når det er trangest, og forslag. Bare banenavn, lagnavn og tallene sendes. Krever AI-nøkkel under Innstillinger.
+### Rapport (til kommunen)
+
+Tall til kommunen, idrettsrådet og søknader om anleggsmidler. Velg «I fjor», «I år hittil» eller egne datoer, og trykk «Lag rapport». Rapporten viser antall lag og spillere (fordelt på alder og kjønn der det er kjent), treninger, kamper, arrangementer og timer per bane, og bruk fra eksterne lag. Alt er hentet fra det som allerede ligger i Lagtid: bekreftede bookinger og spillerlistene. «Last ned (CSV)» for regneark, eller «Skriv ut».
+
+### Prøvetrening (admin)
+
+- Kryss av for «Ta imot påmelding til prøvetrening», skriv eventuelt en kort tekst som vises over skjemaet, og trykk «Lagre».
+- Kopier lenken og legg den på klubbens nettside eller i sosiale medier.
+- Sett «Årskull» (og eventuelt «For» gutter eller jenter) på lagene under «Lag», så går forespørslene til riktig lagleder. Uten treff går de til baneansvarlig.
+- Forespørslene vises her og på Min side for lagleder. Trykk «Kontaktet» eller «Ferdig» for å holde oversikten. De slettes automatisk etter 90 dager.
+
+### Nøkler
+
+Register over nøkler og brikker.
+
+- «+ Lever ut nøkkel»: skriv hva den går til («Garderobe 3»), eventuelt nummer, velg person i Lagtid eller skriv navnet, lag, dato utlevert og frist for å levere. Trykk «Lagre».
+- «Levert» markerer at nøkkelen er kommet tilbake. «Lever ut igjen» lager en ny utlevering av samme nøkkel. «Endre» retter opplysninger eller sletter.
+- «Ute» og «Alle» filtrerer listen. Søk etter nøkkel eller person.
+- «Minn alle om å levere» og «Minn bare dem over fristen» sender varsel og e-post til dem som er med i Lagtid. Andre må du kontakte selv.
+- «Last ned (CSV)» for regneark.
+
+Personer i Lagtid ser nøklene de har, på Min side.
+
+### Sponsorer
+
+Logoer som vises på infoskjermen og lagsidene. Dette er bare visning; avtaler og fakturaer følger dere opp utenfor Lagtid.
+
+- «+ Ny sponsor»: skriv navnet, velg logo («Velg bilde»), og eventuelt nettside (må begynne med https://).
+- «Støtter»: «Hele klubben», eller kryss av for lagene sponsoren støtter.
+- «Vis sponsoren»: fjern haken for å skjule sponsoren uten å slette den.
+- Pilene endrer rekkefølgen på infoskjermen og lagsidene.
+
 ### Spillere
 
 - «Endringer fra lagledere»: nye spillere og spillere som skal fjernes. Trykk «Lagt inn i FIKS» eller «Avvis» for nye, og «Fjernet i FIKS» eller «Behold» for dem som skal fjernes.
@@ -487,6 +538,7 @@ Bare navn og fødselsår lagres.
 - «Garderober (kommaseparert)».
 - «Kalenderen viser fra kl.» og «til kl.».
 - «Send påminnelse til lagledere kl. 17 dagen før».
+- «Vis samkjøring til bortekamper på lagsidene». Står på som standard.
 - Trykk «Lagre».
 
 «Farger på grupper»: velg farge for hver gruppe av lag og baner. Valget lagres med en gang. Trykk på valgt farge igjen for å gå tilbake til automatisk farge.

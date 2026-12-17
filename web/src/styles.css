@@ -538,3 +538,12 @@ a.sponsor-logo:hover, a.sponsor-logo:focus-visible { border-color: var(--brand);
 @keyframes sponsor-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .screen-sponsor .sponsor-logo { animation: none; } }
 @media (max-width: 600px) { .sponsor-logo { width: 110px; height: 60px; } }
+
+/* Samkjøring */
+.carpool > li { align-items: stretch; }
+.ride-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ride { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--bg); }
+.ride-offer .pill { background: #e3f1dd; color: #1f5a14; }
+.ride-need .pill { background: #fdf0d8; color: #7a4b00; }
+.ride .ghost { margin-left: auto; }
+.ride-form { padding: 10px; border: 1px solid var(--line); border-radius: 12px; }

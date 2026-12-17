@@ -125,7 +125,7 @@ export const onDugnadDeleted = onDocumentDeleted({ document: 'clubs/{clubId}/dug
 export const cleanupDugnadSignups = onSchedule({ schedule: '20 3 * * 1', timeZone: 'Europe/Oslo', region: REGION }, async () => {
   const today = osloDay(Date.now());
   // Utleieforespørsler, bestillinger fra salgsdugnader, prøvetrening og samkjøring (med kontaktinfo eller navn) ryddes i samme jobb, så det ikke blir flere planlagte kjøringer.
-  for (const group of ['dugnadSignups', 'rentalRequests', 'dugnadOrders', 'trialRequests', 'rides']) {
+  for (const group of ['dugnadSignups', 'rentalRequests', 'dugnadOrders', 'trialRequests', 'rides', 'awayMatches']) {
     let total = 0;
     for (;;) {
       const snap = await db.collectionGroup(group).where('deleteAfter', '<', today).limit(400).get();

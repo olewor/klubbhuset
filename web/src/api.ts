@@ -42,6 +42,8 @@ export const api = {
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
   platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string; trialEnds?: string; orgNumber?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  rideAdd: callable<Record<string, unknown>, { rideId: string; token: string }>('rideAdd'),
+  rideCancel: callable<{ clubId: string; rideId: string; token?: string }, { ok: boolean }>('rideCancel'),
   trialRequest: callable<Record<string, unknown>, { ok: boolean; teams: string[] }>('trialRequest'),
   remindKeys: callable<{ clubId: string; onlyOverdue?: boolean }, { notified: number; withoutUser: number }>('remindKeys'),
   placeOrder: callable<
