@@ -85,6 +85,8 @@ demoen havner i `web/dist-demo-hbk/`.
 I den statiske demoen kan man bytte rolle i den gule stripen øverst: baneansvarlig (admin), lagleder, ekstern klubb eller ikke innlogget.
 
 `site/` er en enkel produktside for Lagtid (én HTML-fil). Skjermbildene i `site/bilder/` er tatt fra den nøytrale demoen.
+Siden publiseres til Firebase Hosting-nettstedet `lagtid` (lagtid.no) av `.github/workflows/nettside.yml` ved endringer
+i `site/` på main. Den har egen `site/firebase.json`, så appen berøres ikke.
 
 Tester og typesjekk:
 

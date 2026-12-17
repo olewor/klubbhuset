@@ -1,0 +1,13 @@
+{
+  "hosting": {
+    "site": "lagtid",
+    "public": ".",
+    "cleanUrls": true,
+    "ignore": ["firebase.json", "verktoy/**", "**/.*", "**/*.md"],
+    "headers": [
+      { "source": "/bilder/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
+      { "source": "/video/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
+      { "source": "/logo/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+    ]
+  }
+}
