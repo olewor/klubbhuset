@@ -98,13 +98,22 @@ service cloud.firestore {
         && d.updatedAt is int
         && d.updatedBy == request.auth.uid;
     }
+    // Driftsansvarlig for hele Lagtid (settes fra PLATFORM_ADMINS, se docs/DRIFT.md).
+    function platformAdmin() {
+      return signedIn() && request.auth.token.platformAdmin == true && request.auth.token.email_verified == true;
+    }
+    function statusChangeOnly() {
+      return onlyChanges(['status', 'updatedAt'])
+        && request.resource.data.status in ['new', 'answered', 'customer', 'closed']
+        && request.resource.data.updatedAt is int;
+    }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
     match /clubs/{clubId} {
       allow read: if true;
-      // Klubber opprettes med skriptet scripts/create-club.mjs (Admin SDK).
+      // Klubber opprettes på driftssiden (platformCreateClub) eller med scripts/create-club.mjs.
       allow update: if isAdmin(clubId)
         && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock'])
         && (!('logoUrl' in request.resource.data) || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000))
@@ -301,6 +310,19 @@ service cloud.firestore {
         allow read: if isAdmin(clubId);
         allow write: if false;
       }
+    }
+
+    // Plattformnivå: skrives av Cloud Functions, leses bare på driftssiden.
+    match /contactMessages/{id} {
+      allow read: if platformAdmin();
+      allow update: if platformAdmin() && statusChangeOnly();
+    }
+    match /supportTickets/{id} {
+      allow read: if platformAdmin();
+      allow update: if platformAdmin() && statusChangeOnly();
+    }
+    match /helpChats/{id} {
+      allow read: if platformAdmin();
     }
 
     match /users/{uid} {

@@ -51,6 +51,7 @@ jobs:
             echo "MAIL_FROM=${{ vars.MAIL_FROM }}"
             echo "APP_URL=${{ vars.APP_URL }}"
             echo "CONTACT_EMAIL=${{ vars.CONTACT_EMAIL }}"
+            echo "PLATFORM_ADMINS=${{ vars.PLATFORM_ADMINS }}"
           } > functions/.env
       - name: Logg inn i Google Cloud
         uses: google-github-actions/auth@v2

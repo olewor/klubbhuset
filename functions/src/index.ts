@@ -11,3 +11,5 @@ export { dugnadSignup, dugnadCancel, onDugnadDeleted, cleanupDugnadSignups } fro
 export { rentalRequest, reviewRental } from './rental';
 export { notifyTrainingRound, suggestTrainingPlanAI } from './planning';
 export { contact } from './contact';
+export { platformCreateClub, platformOverview, platformReply, cleanupPlatform } from './platform';
+export { askHelp, createSupportTicket } from './help';

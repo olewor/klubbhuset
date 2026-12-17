@@ -9,7 +9,13 @@ import { displayOrder, partsOverlap } from '@shared/slots';
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
 const handlers = {
-  acceptInvites: () => ({ clubs: [] }),
+  acceptInvites: () => ({ clubs: [], platformAdmin: false }),
+  // AI-hjelpen svarer ikke i demoen. Den ekte hjelpen svarer ut fra brukerveiledningen.
+  askHelp: () => ({
+    chatId: 'demo',
+    answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
+  }),
+  createSupportTicket: () => ({ id: 'demo' }),
   createBooking: (d) => {
     const day = osloDay(d.start);
     // Eksterne lag kan bare søke om baner som er åpnet for dem, og må alltid godkjennes (som functions/src/bookings.ts).

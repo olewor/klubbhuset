@@ -5,10 +5,11 @@ import { useAuth, logout } from '../auth';
 import { APP_NAME, db } from '../firebase';
 import { CenterSpinner } from '../components/ui';
 import { landingPath } from './LoginPage';
+import { HelpButton } from '../components/HelpPanel';
 
 /** Forsiden: sender brukeren til sin klubb, eller viser klubbene de har tilgang til. */
 export function HomePage() {
-  const { user, userDoc, loading } = useAuth();
+  const { user, userDoc, loading, platformAdmin } = useAuth();
   const clubIds = Object.keys(userDoc?.clubs ?? {});
   const [names, setNames] = useState<Record<string, string>>({});
   const last = localStorage.getItem('klubbhuset.lastClub');
@@ -19,7 +20,7 @@ export function HomePage() {
   }, [clubIds.join(',')]);
 
   if (loading) return <CenterSpinner />;
-  if (clubIds.length === 1) return <Navigate to={landingPath(`/c/${clubIds[0]}`, userDoc?.clubs)} replace />;
+  if (clubIds.length === 1 && !platformAdmin) return <Navigate to={landingPath(`/c/${clubIds[0]}`, userDoc?.clubs)} replace />;
   if (!user && last) return <Navigate to={`/c/${last}`} replace />;
 
   return (
@@ -44,6 +45,8 @@ export function HomePage() {
             {clubIds.map((id) => <Link key={id} className="btn big" to={`/c/${id}`}>{names[id] ?? id}</Link>)}
           </>
         )}
+        {platformAdmin && <Link className="btn big primary" to="/drift">Driftssiden</Link>}
+        <div><HelpButton /></div>
       </div>
     </div>
   );
