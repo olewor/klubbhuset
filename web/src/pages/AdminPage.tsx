@@ -632,6 +632,14 @@ function People() {
   const [role, setRole] = useState<'leader' | 'admin'>('leader');
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [edit, setEdit] = useState<string | null>(null);
+  const toast = useToast();
+  /** Sender invitasjon på e-post. Feiler e-posten, må baneansvarlig sende adressen selv. */
+  const invite = (to: string, again: boolean) => void run(async () => {
+    const r = await api.sendInvite({ clubId, email: to });
+    toast(r.emailed
+      ? `${again ? 'Invitasjonen er sendt på nytt' : 'Personen er lagt til, og invitasjonen er sendt'} til ${to}.`
+      : `${again ? '' : 'Personen er lagt til. '}E-posten kunne ikke sendes nå. Send ${location.origin}/c/${clubId} til ${to} selv.`);
+  });
 
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'members'), (s) => setMembers(s.docs.map((d) => ({ id: d.id, data: d.data() as Member })).sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb'))), () => {}), [clubId]);
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'invites'), (s) => setInvites(s.docs.map((d) => ({ id: d.id, data: d.data() as Invite }))), () => {}), [clubId]);
@@ -685,7 +693,8 @@ function People() {
             <ul className="list">
               {invites.map((i) => (
                 <li key={i.id} className="spread">
-                  <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {i.data.role === 'admin' ? 'baneansvarlig' : 'lagleder'} · {teamNames(i.data.teamIds)}</span></div>
+                  <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {i.data.role === 'admin' ? 'baneansvarlig' : 'lagleder'} · {teamNames(i.data.teamIds)}{i.data.sentAt ? ` · sendt ${new Date(i.data.sentAt).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}` : ' · ikke sendt på e-post'}</span></div>
+                  <button className="small" disabled={busy} onClick={() => invite(i.data.email, true)}>{i.data.sentAt ? 'Send på nytt' : 'Send invitasjon'}</button>
                   <button className="small" disabled={busy} onClick={() => run(() => deleteDoc(doc(db, 'clubs', clubId, 'invites', i.id)), 'Invitasjonen er slettet')}>Slett</button>
                 </li>
               ))}
@@ -696,7 +705,7 @@ function People() {
       <aside>
         <div className="card">
           <h2>Legg til person</h2>
-          <p className="small muted" style={{ margin: 0 }}>Personen får tilgang første gang de logger inn med denne e-postadressen (Google eller lenke på e-post). Send dem adressen til appen.</p>
+          <p className="small muted" style={{ margin: 0 }}>Personen får en invitasjon på e-post, og får tilgang første gang de logger inn med denne e-postadressen (Google eller lenke på e-post).</p>
           <label className="field">E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="navn@eksempel.no" /></label>
           <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field">Rolle
@@ -708,7 +717,10 @@ function People() {
           <div className="stack" style={{ gap: 6 }}><span className="small" style={{ fontWeight: 600 }}>Lag</span><TeamChips value={teamIds} onChange={setTeamIds} /></div>
           <button className="primary" disabled={busy || !emailOk} onClick={() => {
             const e = email.trim().toLowerCase();
-            run(() => setDoc(doc(db, 'clubs', clubId, 'invites', e), { email: e, name: name.trim(), role, teamIds, createdAt: Date.now(), createdBy: user!.uid }).then(() => { setEmail(''); setName(''); setTeamIds([]); }), 'Personen er lagt til');
+            void run(async () => {
+              await setDoc(doc(db, 'clubs', clubId, 'invites', e), { email: e, name: name.trim(), role, teamIds, createdAt: Date.now(), createdBy: user!.uid });
+              setEmail(''); setName(''); setTeamIds([]);
+            }).then((ok) => { if (ok) invite(e, false); });
           }}>Legg til</button>
         </div>
         <PeopleImport members={members} invites={invites} />

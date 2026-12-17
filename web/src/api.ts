@@ -41,6 +41,7 @@ export const api = {
   askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
+  sendInvite: callable<{ clubId: string; email: string }, { emailed: boolean }>('sendInvite'),
   platformJoinClub: callable<{ clubId: string }, { ok: boolean; already: boolean }>('platformJoinClub'),
   platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string; trialEnds?: string; orgNumber?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
   rideAdd: callable<Record<string, unknown>, { rideId: string; token: string }>('rideAdd'),
