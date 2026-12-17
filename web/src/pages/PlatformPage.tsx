@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { useAuth, logout } from '../auth';
 import { api, type ClubOverview } from '../api';
@@ -85,6 +85,18 @@ function Clubs() {
   const [edit, setEdit] = useState<ClubOverview | null>(null);
   const { busy, run } = useRun();
   const load = () => run(async () => setRows((await api.platformOverview({})).clubs));
+  const navigate = useNavigate();
+  const { userDoc } = useAuth();
+  const openAdmin = (c: ClubOverview) => {
+    if (userDoc?.clubs?.[c.id] === 'admin') { navigate(`/c/${c.id}/admin`); return; }
+    if (!confirm(`Gi deg selv tilgang som baneansvarlig i ${c.name}? Klubben ser det under Personer og i loggen, og kan fjerne tilgangen.`)) return;
+    void run(async () => {
+      await api.platformJoinClub({ clubId: c.id });
+      // Medlemskapet føres over til brukeren av en funksjon; vent litt før vi går inn.
+      await new Promise((r) => setTimeout(r, 2500));
+      navigate(`/c/${c.id}/admin`);
+    });
+  };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, []);
 
@@ -102,7 +114,7 @@ function Clubs() {
               <thead>
                 <tr>
                   <th>Klubb</th><th>Abonnement</th><th>Gratis til</th><th>Adresse</th><th className="num">Lag</th><th className="num">Personer</th>
-                  <th className="num">Venter på innlogging</th><th className="num">Bookinger 30 d</th><th>Sist endret</th><th>Opprettet</th>
+                  <th className="num">Venter på innlogging</th><th className="num">Bookinger 30 d</th><th>Sist endret</th><th>Opprettet</th><th></th>
                 </tr>
               </thead>
               <tbody>
@@ -118,6 +130,7 @@ function Clubs() {
                     <td className="num">{c.bookings30}</td>
                     <td>{date(c.lastActivity)}</td>
                     <td>{date(c.createdAt)}</td>
+                    <td><button className="small" disabled={busy} onClick={() => openAdmin(c)}>Åpne som admin</button></td>
                   </tr>
                 ))}
               </tbody>

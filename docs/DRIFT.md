@@ -192,6 +192,9 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 - **Driftssiden** (`/drift`) er for leverandøren av Lagtid, ikke for klubbene. Den som står i `PLATFORM_ADMINS`, får
   egenskapen `platformAdmin` på innloggingen (settes av `acceptInvites`). Firestore-reglene og funksjonene sjekker den.
   Herfra opprettes nye klubber (samme standardoppsett som `scripts/create-club.mjs`).
+  «Åpne som admin» gir driftsansvarlig tilgang som baneansvarlig i en klubb (`platformJoinClub`), for oppsett og support.
+  Det blir et vanlig medlemskap merket «Lagtid support», som klubben ser under Personer og i loggen, og kan fjerne.
+  Driftsansvarlig har ellers ingen tilgang til klubbenes data.
 - **AI-hjelpen** (knappen «Hjelp» i toppmenyen) er for innloggede brukere og svarer bare ut fra
   `functions/guide/brukerveiledning.md`. Den får ingen data fra klubben. Krever hemmeligheten `ANTHROPIC_API_KEY`.
   Hver bruker kan stille 40 spørsmål i døgnet. Samtalene lagres i `helpChats` uten navn eller e-post og slettes etter 90 dager.
