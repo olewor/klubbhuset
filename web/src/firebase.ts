@@ -41,7 +41,10 @@ export function errorText(e: unknown): string {
   const err = e as { code?: string; message?: string };
   const msg = err?.message ?? String(e);
   if (err?.code === 'functions/unavailable' || /network/i.test(msg)) return 'Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
-  if (err?.code === 'auth/popup-closed-by-user') return 'Innloggingen ble avbrutt.';
+  if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return 'Innloggingen ble avbrutt.';
+  if (err?.code === 'auth/popup-blocked') return 'Nettleseren stoppet innloggingsvinduet. Tillat popup-vinduer for denne siden, eller logg inn med lenke på e-post.';
+  if (err?.code === 'auth/unauthorized-domain') return `Innlogging er ikke slått på for ${location.hostname} ennå. Logg inn med lenke på e-post, eller si fra til support.`;
+  if (err?.code === 'auth/operation-not-allowed') return 'Denne innloggingsmåten er ikke slått på. Logg inn med lenke på e-post, eller si fra til support.';
   if (err?.code === 'permission-denied') return 'Du har ikke tilgang til dette.';
   return msg.replace(/^Firebase: /, '').replace(/\s*\(.*\)\.?$/, '');
 }
