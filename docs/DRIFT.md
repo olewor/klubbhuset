@@ -57,9 +57,21 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | Fra web-appen i Firebase |
 | Variable | `VITE_FIREBASE_VAPID_KEY` | Push-nøkkelen |
 | Variable | `VITE_APP_NAME` | For eksempel `Lagtid` |
-| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://lagtid.no` |
+| Variable | `VITE_APP_HOST` | Eget domene for appen, f.eks. `app.lagtid.no`. Når den er satt, sendes besøk på `{prosjekt}.web.app` og `.firebaseapp.com` videre dit. Sett den først når domenet virker. |
+| Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://app.lagtid.no` |
 | Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
 | Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser og AI-samtaler. Tilgangen settes ved neste innlogging. |
+
+### Eget domene for appen (app.lagtid.no)
+
+Data ligger i Firestore og følger ikke adressen, så klubbene trenger ikke flyttes. Bare adressen byttes:
+
+1. Firebase → Hosting → nettstedet for appen (ikke produktsiden) → «Add custom domain» → `app.lagtid.no`.
+   Legg inn DNS-oppføringene Firebase viser hos domeneleverandøren, og vent til status er «Connected».
+2. Firebase → Authentication → Settings → Authorized domains → legg til `app.lagtid.no`.
+3. GitHub-miljøet: sett `APP_URL=https://app.lagtid.no` og `VITE_APP_HOST=app.lagtid.no`, og publiser på nytt.
+4. Gamle lenker til `.web.app` sendes videre med samme sti. Brukerne må logge inn én gang til på ny adresse,
+   og slå på varsler på nytt (innlogging og varsler hører til adressen i nettleseren).
 
 ### E-post med Resend
 
