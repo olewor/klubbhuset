@@ -10,3 +10,4 @@ export { acceptInvites, onMemberWrite, onClosureCreated, ical, remindTomorrow } 
 export { dugnadSignup, dugnadCancel, onDugnadDeleted, cleanupDugnadSignups } from './dugnads';
 export { rentalRequest, reviewRental } from './rental';
 export { notifyTrainingRound, suggestTrainingPlanAI } from './planning';
+export { contact } from './contact';

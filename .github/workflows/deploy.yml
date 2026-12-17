@@ -50,6 +50,7 @@ jobs:
             echo "ANTHROPIC_API_KEY=${{ secrets.ANTHROPIC_API_KEY }}"
             echo "MAIL_FROM=${{ vars.MAIL_FROM }}"
             echo "APP_URL=${{ vars.APP_URL }}"
+            echo "CONTACT_EMAIL=${{ vars.CONTACT_EMAIL }}"
           } > functions/.env
       - name: Logg inn i Google Cloud
         uses: google-github-actions/auth@v2
@@ -57,3 +58,9 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Publiser til Firebase
         run: npx --yes firebase-tools@latest deploy --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}" --only hosting,functions,firestore --force --non-interactive
+      # Produktsiden (site/) har egen firebase.json og publiseres bare fra testprosjektet,
+      # etter funksjonene, siden skjemaet bruker funksjonen «contact».
+      - name: Publiser nettsiden (lagtid.no)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') && !(github.event_name == 'workflow_dispatch' && inputs.target == 'prod') }}
+        working-directory: site
+        run: npx --yes firebase-tools@latest deploy --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}" --only hosting --non-interactive
