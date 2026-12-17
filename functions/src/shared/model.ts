@@ -10,6 +10,8 @@ export type BookingMode = 'direct' | 'approval';
 
 export interface Club {
   name: string;
+  /** Prøvetrening: offentlig skjema på /c/{klubb}/provetrening. Av som standard. */
+  trial?: { enabled: boolean; info?: string };
   shortName?: string;
   /** Hovedfarge i appen, f.eks. "#2B6E1F" */
   primaryColor?: string;
@@ -202,6 +204,10 @@ export interface Team {
   external?: boolean;
   /** Klubben et eksternt lag hører til, f.eks. «Nabo IL» */
   org?: string;
+  /** Årskull laget tar imot, f.eks. [2016]. Brukes til å sende forespørsler om prøvetrening til riktig lag. */
+  birthYears?: number[];
+  /** «gutt» eller «jente» hvis laget bare er for det ene. Tom = alle. */
+  gender?: 'gutt' | 'jente' | '';
 }
 
 export interface Member {

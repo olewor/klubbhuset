@@ -784,3 +784,29 @@ describe('nøkler', () => {
     expect(csv.split('\r\n')[1]).toBe('"Bod; A";;Ola;;2027-01-01;;;Utlevert;');
   });
 });
+
+describe('prøvetrening', () => {
+  it('sjekker skjemaet', async () => {
+    const { parseTrial } = await import('./trial');
+    const ok = parseTrial({ childName: ' Emma ', birthYear: '2017', gender: 'jente', parentName: 'Kari', phone: '912 34 567', consent: true }, 2027);
+    expect(ok.errors).toEqual([]);
+    expect(ok.value).toMatchObject({ childName: 'Emma', birthYear: 2017, gender: 'jente', email: '' });
+    const bad = parseTrial({ childName: '', birthYear: 1990, parentName: '', consent: false }, 2027);
+    expect(bad.errors).toHaveLength(5);
+    expect(parseTrial({ childName: 'A', birthYear: 2017, parentName: 'B', email: 'feil', consent: true }, 2027).errors).toEqual(['E-postadressen ser ikke riktig ut.']);
+  });
+  it('finner lag etter årskull og kjønn', async () => {
+    const { matchTrialTeams, parseBirthYears } = await import('./trial');
+    const teams = [
+      { id: 'g17', active: true, birthYears: [2017], gender: 'gutt' as const },
+      { id: 'j17', active: true, birthYears: [2017], gender: 'jente' as const },
+      { id: 'mix', active: true, birthYears: [2016, 2017] },
+      { id: 'old', active: false, birthYears: [2017] },
+      { id: 'ext', active: true, external: true, birthYears: [2017] },
+    ];
+    expect(matchTrialTeams(teams, 2017, 'jente')).toEqual(['j17', 'mix']);
+    expect(matchTrialTeams(teams, 2017, '')).toEqual(['g17', 'j17', 'mix']);
+    expect(matchTrialTeams(teams, 2010, 'gutt')).toEqual([]);
+    expect(parseBirthYears('2016, 2015 2015 x')).toEqual([2015, 2016]);
+  });
+});

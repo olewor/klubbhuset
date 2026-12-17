@@ -133,7 +133,8 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes på driftssiden (platformCreateClub) eller med scripts/create-club.mjs.
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial'])
+        && (!('trial' in request.resource.data) || (request.resource.data.trial is map && request.resource.data.trial.keys().hasOnly(['enabled', 'info']) && request.resource.data.trial.enabled is bool && (!('info' in request.resource.data.trial) || (request.resource.data.trial.info is string && request.resource.data.trial.info.size() <= 2000))))
         && (!('logoUrl' in request.resource.data) || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000))
         && (!('bookingLock' in request.resource.data) || request.resource.data.bookingLock == null || (request.resource.data.bookingLock is map && request.resource.data.bookingLock.keys().hasOnly(['from', 'to', 'note']) && request.resource.data.bookingLock.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('rosterChecks' in request.resource.data) || (request.resource.data.rosterChecks is list && request.resource.data.rosterChecks.size() <= 20))
@@ -173,7 +174,9 @@ service cloud.firestore {
           && (!('group' in request.resource.data) || request.resource.data.group is string)
           && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string)
           && (!('external' in request.resource.data) || request.resource.data.external is bool)
-          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120));
+          && (!('org' in request.resource.data) || (request.resource.data.org is string && request.resource.data.org.size() <= 120))
+          && (!('birthYears' in request.resource.data) || (request.resource.data.birthYears is list && request.resource.data.birthYears.size() <= 10))
+          && (!('gender' in request.resource.data) || request.resource.data.gender in ['gutt', 'jente', '']);
         allow delete: if false;
       }
 
@@ -300,6 +303,16 @@ service cloud.firestore {
         allow read: if isMember(clubId);
         allow create, update: if canEditTeam(clubId, teamId) && validTeamPage();
         allow delete: if canEditTeam(clubId, teamId);
+      }
+
+      // Prøvetrening: opprettes av funksjonen trialRequest. Lagleder for et av lagene og baneansvarlig ser og følger opp.
+      match /trialRequests/{reqId} {
+        allow read: if isAdmin(clubId) || (isMember(clubId) && request.auth.uid in resource.data.leaderUids);
+        allow update: if (isAdmin(clubId) || (isMember(clubId) && request.auth.uid in resource.data.leaderUids))
+          && onlyChanges(['status', 'updatedAt'])
+          && request.resource.data.status in ['new', 'contacted', 'done'];
+        allow delete: if isAdmin(clubId);
+        allow create: if false;
       }
 
       // Nøkler og tilgang. Baneansvarlig fører registeret. Den som har en nøkkel, ser sine egne.

@@ -17,6 +17,8 @@ import { DugnadAdmin } from './DugnadAdmin';
 import { RentalAdmin } from './RentalAdmin';
 import { UsageReport } from './UsageReport';
 import { KeysAdmin } from './KeysAdmin';
+import { TrialList } from '../components/TrialList';
+import { parseBirthYears } from '@shared/trial';
 import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
 import { TrainingAdmin } from './TrainingAdmin';
@@ -39,6 +41,7 @@ const INTROS: Record<string, string> = {
   treningstider: 'Før sesongen: be lagene sende ønsker om faste treningstider, med antall økter i uka og 1., 2. og 3. prioritet (dag, tid, bane og hvor stor del av banen). Du kan stenge booking for lagledere i perioden til tidene er fordelt. Når ønskene er inne, ser du alt samlet, lager et forslag automatisk eller med AI (klubbens egen Claude, ChatGPT eller Gemini), justerer, og legger tidene inn i kalenderen med ett trykk. Kampene fra fotball.no kommer i tillegg, og de vinner hvis de kolliderer.',
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
+  provetrening: 'Et åpent skjema der foreldre melder at barnet vil prøve å trene. Forespørselen går til lagleder for lagene med riktig årskull (sett årskull under Lag), ellers hit. Kontaktinfoen slettes automatisk etter 90 dager.',
   nokler: 'Hvem som har nøkkel eller brikke til hvilken garderobe, bod eller dør, når de fikk den, og fristen for å levere den tilbake. Marker som levert når nøkkelen kommer inn. Ved sesongslutt kan du minne alle som har nøkler, og laste ned listen.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
@@ -59,6 +62,7 @@ const TABS = [
   ['banebruk', 'Banebruk'],
   ['spillere', 'Spillere'],
   ['dommere', 'Dommere'],
+  ['provetrening', 'Prøvetrening'],
   ['nokler', 'Nøkler'],
   ['personer', 'Personer'],
   ['innstillinger', 'Innstillinger'],
@@ -90,6 +94,7 @@ export function AdminPage() {
       {tab === 'utleie' && <RentalAdmin />}
       {tab === 'banebruk' && <UsageReport />}
       {tab === 'nokler' && <KeysAdmin />}
+      {tab === 'provetrening' && <TrialAdmin />}
       {tab === 'spillere' && <PlayersAdmin />}
       {tab === 'dommere' && <RefereesAdmin />}
       {tab === 'personer' && <People />}
@@ -460,6 +465,41 @@ function AiImport({ kind }: { kind: 'teams' | 'fields' }) {
   );
 }
 
+// ---------------- Prøvetrening ----------------
+
+function TrialAdmin() {
+  const { clubId, club, teams } = useClub();
+  const { busy, run } = useRun();
+  const toast = useToast();
+  const [enabled, setEnabled] = useState(!!club?.trial?.enabled);
+  const [info, setInfo] = useState(club?.trial?.info ?? '');
+  const url = `${location.origin}/c/${clubId}/provetrening`;
+  const withYears = teams.filter((t) => t.data.active && !t.data.external && t.data.birthYears?.length).length;
+  return (
+    <div className="cal-layout">
+      <div className="cal-main stack" style={{ gap: 18 }}>
+        <TrialList uid={null} admin />
+      </div>
+      <aside>
+        <div className="card stack" style={{ gap: 10 }}>
+          <h2>Skjemaet</h2>
+          <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Ta imot forespørsler om prøvetrening</label>
+          <label className="field">Tekst øverst (valgfritt)<textarea rows={4} maxLength={2000} value={info} onChange={(e) => setInfo(e.target.value)} placeholder="For eksempel når og hvor de yngste trener, og hva de trenger å ha med" /></label>
+          <button className="primary small" disabled={busy} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId), { trial: { enabled, info: info.trim() } }), 'Lagret')}>Lagre</button>
+          <p className="small muted" style={{ margin: 0 }}>{withYears} lag har årskull. Sett årskull under Lag, så går forespørslene rett til riktig lagleder.</p>
+          {club?.trial?.enabled && (
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="small">Lenke til nettsiden eller Facebook:</span>
+              <code className="small" style={{ wordBreak: 'break-all' }}>{url}</code>
+              <button className="small" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Lenken er kopiert'))}>Kopier lenken</button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
 // ---------------- Lag ----------------
 
 function Teams() {
@@ -497,9 +537,13 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
   const colorGroups = [...new Set(teams.map((x) => x.data.colorGroup?.trim() ?? '').filter(Boolean))];
   const { busy, run } = useRun();
   const [t, setT] = useState(item.data);
+  const [years, setYears] = useState((item.data.birthYears ?? []).join(', '));
   const mp = (t.matchParts ?? []).join(',');
   const save = () => run(async () => {
     const data: Team = { ...t, org: (t.org ?? '').trim(), name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const by = parseBirthYears(years);
+    if (by.length && !data.external) data.birthYears = by; else delete data.birthYears;
+    if (!data.gender || data.external) delete data.gender;
     if (!data.external) { delete data.external; delete data.org; } else if (!data.org) delete data.org;
     const id = item.id || (await freeId(`clubs/${clubId}/teams`, slug(data.name)));
     await setDoc(doc(db, 'clubs', clubId, 'teams', id), data);
@@ -520,6 +564,20 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
         <datalist id="team-color-groups">{colorGroups.map((g) => <option key={g} value={g} />)}</datalist>
         <span className="small muted">Gir laget farge i kalenderen. Tom: laget får fargen til gruppen. Fargen velges under Innstillinger.</span>
       </label>
+      {!t.external && (
+        <div className="grid-2">
+          <label className="field">Årskull (for prøvetrening)
+            <input value={years} onChange={(e) => setYears(e.target.value)} placeholder="2016 eller 2015, 2016" inputMode="numeric" />
+          </label>
+          <label className="field">For
+            <select value={t.gender ?? ''} onChange={(e) => setT({ ...t, gender: e.target.value as Team['gender'] })}>
+              <option value="">Alle</option>
+              <option value="gutt">Gutter</option>
+              <option value="jente">Jenter</option>
+            </select>
+          </label>
+        </div>
+      )}
       <label className="check"><input type="checkbox" checked={!!t.external} onChange={(e) => setT({ ...t, external: e.target.checked })} />Eksternt lag (fra en annen klubb)</label>
       {t.external && (
         <label className="field">Klubb

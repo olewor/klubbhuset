@@ -7,6 +7,7 @@ import { useDugnadSignups, useDugnads, useNotifications, useTeamBookings, useTod
 import { DugnadView } from '../components/DugnadView';
 import { hasSignup } from '@shared/dugnad';
 import { keyState, type ClubKey } from '@shared/keys';
+import { TrialList } from '../components/TrialList';
 import type { Booking, Dugnad, DugnadSignup } from '@shared/model';
 import type { WithId } from '../club';
 import { PageIntro } from '../components/PageIntro';
@@ -108,6 +109,7 @@ export function MinePage() {
           <WishRounds teamIds={teamIds} />
 
           <MyKeys />
+          {user && <TrialList uid={user.uid} />}
 
           {dugnads && dugnads.length > 0 && (
             <div className="card">
