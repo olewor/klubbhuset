@@ -6,7 +6,8 @@ import { onCall, HttpsError, CallableRequest } from 'firebase-functions/v2/https
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { getAuth } from 'firebase-admin/auth';
 import { logger } from 'firebase-functions';
-import { db, paths, REGION, requireAuth, requireString } from './core';
+import { db, paths, REGION, requireAuth, requireString, writeLog } from './core';
+import type { Member } from './shared/model';
 import { sendMail } from './notify';
 import { newBilling } from './subscription';
 import { cleanOrgNumber, validOrgNumber, DEFAULT_TRIAL_ENDS, type Billing } from './shared/subscription';
@@ -69,6 +70,25 @@ export const platformCreateClub = onCall({ region: REGION }, async (req) => {
       `Logg inn med denne e-postadressen${appUrl ? ` på ${appUrl}/c/${v.id}` : ''}. Der legger du inn baner, lag og lagledere under «Admin».\n`,
   );
   return { id: v.id, emailed };
+});
+
+/**
+ * Driftsansvarlig går inn i en klubb som baneansvarlig, for oppsett og support. Det skjer som et vanlig
+ * medlemskap, så klubben ser det under Personer og i loggen, og kan fjerne tilgangen selv.
+ */
+export const platformJoinClub = onCall<{ clubId: string }>({ region: REGION }, async (req) => {
+  const me = requirePlatformAdmin(req);
+  const clubId = requireString(req.data?.clubId, 'klubb');
+  if (!(await paths.club(clubId).get()).exists) throw new HttpsError('not-found', 'Fant ikke klubben.');
+  const ref = paths.members(clubId).doc(me.uid);
+  const cur = await ref.get();
+  if (cur.exists && cur.get('role') === 'admin') return { ok: true, already: true };
+  const email = String(req.auth?.token.email ?? '').toLowerCase();
+  const name = String(req.auth?.token.name ?? '') || email;
+  const m: Member = { role: 'admin', teamIds: (cur.get('teamIds') as string[] | undefined) ?? [], name: `${name} (Lagtid support)`, email, createdAt: Date.now() };
+  await ref.set(m);
+  await writeLog(clubId, { action: 'member', by: me.uid, text: `${name} fra Lagtid fikk tilgang som baneansvarlig for oppsett og support.` });
+  return { ok: true, already: false };
 });
 
 /** Oversikt over alle klubbene med enkle tall. Brukes bare på driftssiden. */

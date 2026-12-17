@@ -880,3 +880,14 @@ describe('samkjøring', () => {
     expect(rideSummary([{ kind: 'offer', seats: 3 }, { kind: 'need', seats: 2 }, { kind: 'offer', seats: 1 }])).toEqual({ offered: 4, needed: 2 });
   });
 });
+
+describe('invitasjon', () => {
+  it('lager tekst med rolle og lag', async () => {
+    const { inviteMail } = await import('./invite');
+    const m = inviteMail({ clubName: 'Eksempel IL', name: 'Kari', role: 'leader', teamNames: ['G14'], url: 'https://app.example.no/c/eil', inviter: 'Per' });
+    expect(m.subject).toBe('Du er invitert til Eksempel IL i Lagtid');
+    expect(m.text).toContain('Per har gitt deg tilgang til Eksempel IL i Lagtid som lagleder for G14.');
+    expect(m.text).toContain('https://app.example.no/c/eil');
+    expect(inviteMail({ clubName: 'X', role: 'admin', teamNames: [], url: 'u' }).text).toContain('som baneansvarlig');
+  });
+});

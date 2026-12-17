@@ -227,6 +227,8 @@ export interface Invite {
   name?: string;
   createdAt: EpochMs;
   createdBy: string;
+  /** Når invitasjonen sist ble sendt på e-post */
+  sentAt?: EpochMs;
 }
 
 export type BookingStatus = 'confirmed' | 'pending' | 'conflict' | 'cancelled' | 'rejected';

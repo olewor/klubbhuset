@@ -33,6 +33,8 @@ export function HomePage() {
             <Link className="btn primary big" to="/logg-inn">Logg inn</Link>
             <p className="small muted" style={{ margin: 0 }}>Skal du bare se banekalenderen? Bruk lenken klubben din har delt.</p>
           </>
+        ) : clubIds.length === 0 && platformAdmin ? (
+          <p style={{ margin: 0 }}>Du er logget inn som driftsansvarlig. På Driftssiden ser du alle klubbene, legger til nye og åpner en klubb som admin.</p>
         ) : clubIds.length === 0 ? (
           <>
             <p style={{ margin: 0 }}>Du er logget inn som <strong>{user.email}</strong>, men har ikke tilgang til noen klubb ennå.</p>

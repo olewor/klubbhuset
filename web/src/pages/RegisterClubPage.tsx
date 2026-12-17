@@ -14,7 +14,7 @@ function slug(name: string) {
 
 /** Klubben registrerer seg selv. Brukeren må være innlogget, så e-postadressen er bekreftet. */
 export function RegisterClubPage() {
-  const { user, loading } = useAuth();
+  const { user, userDoc, loading, platformAdmin } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [shortName, setShortName] = useState('');
@@ -39,6 +39,7 @@ export function RegisterClubPage() {
     );
   }
 
+  const myClubs = Object.keys(userDoc?.clubs ?? {});
   const orgOk = validOrgNumber(orgNumber);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -58,6 +59,13 @@ export function RegisterClubPage() {
     <div className="center-page">
       <form className="card" style={{ width: 'min(620px, 100%)', gap: 14 }} onSubmit={submit}>
         <h1 className="display" style={{ fontSize: 34, margin: 0 }}>Registrer klubben</h1>
+        {(platformAdmin || myClubs.length > 0) && (
+          <div className="alert ok small" role="note"><span>
+            {myClubs.length > 0
+              ? <>Du har allerede tilgang til {myClubs.length === 1 ? 'en klubb' : `${myClubs.length} klubber`}. <Link to="/">Gå til klubben</Link>. Fyll bare ut skjemaet hvis du skal registrere en ny klubb.</>
+              : <>Du er logget inn som driftsansvarlig for Lagtid. Klubbene ser og oppretter du på <Link to="/drift">Driftssiden</Link>. Fyll bare ut skjemaet hvis du skal registrere en klubb der du selv blir baneansvarlig.</>}
+          </span></div>
+        )}
         <p style={{ margin: 0 }}>
           Lagtid er gratis til og med <strong>{formatDayLong(DEFAULT_TRIAL_ENDS)}</strong>. Du blir baneansvarlig, med e-postadressen <strong>{user.email}</strong>.
         </p>

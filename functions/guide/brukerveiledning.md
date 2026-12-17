@@ -526,8 +526,8 @@ Bare navn og fødselsår lagres.
 ### Personer (tilgang og invitasjoner)
 
 - «Personer med tilgang»: navn, rolle og lag. Trykk «Endre» for å endre navn, rolle og lag, eller «Fjern tilgang». Du kan ikke endre din egen rolle eller fjerne deg selv.
-- «Invitert, ikke logget inn ennå»: invitasjoner som ikke er brukt. «Slett» fjerner invitasjonen.
-- «Legg til person»: fyll inn «E-post», «Navn», «Rolle» («Lagleder / trener» eller «Baneansvarlig (admin)») og velg lag. Trykk «Legg til». Send personen adressen til appen. De får tilgang første gang de logger inn med den e-postadressen, med Google eller lenke på e-post.
+- «Invitert, ikke logget inn ennå»: invitasjoner som ikke er brukt, med dato for når invitasjonen sist ble sendt. «Send på nytt» sender e-posten igjen (tidligst etter 5 minutter). «Slett» fjerner invitasjonen.
+- «Legg til person»: fyll inn «E-post», «Navn», «Rolle» («Lagleder / trener» eller «Baneansvarlig (admin)») og velg lag. Trykk «Legg til». Personen får en invitasjon på e-post med adressen til appen. De får tilgang første gang de logger inn med den e-postadressen, med Google eller lenke på e-post.
 - «Importer fra regneark»: kopier kolonner fra Excel med overskrifter som Navn, E-post og Lag (og eventuelt Rolle), og lim inn. Har en person flere lag, kan de stå på hver sin linje eller skilles med komma. Trykk «Les inn», sjekk tabellen og trykk «Legg til … personer». Personer som allerede har tilgang, får lagene lagt til; rollen endres ikke. Lag som ikke finnes, listes opp; skriv lagnavnet slik det står under «Lag».
 
 ### Innstillinger
