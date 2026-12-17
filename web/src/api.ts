@@ -50,6 +50,8 @@ export const api = {
   cancelSubscription: callable<{ clubId: string; undo?: boolean }, { status: string; accessUntil: string | null }>('cancelSubscription'),
   updateBillingContact: callable<{ clubId: string; contactName: string; contactEmail: string; orgNumber: string }, { ok: boolean }>('updateBillingContact'),
   platformUpdateBilling: callable<{ clubId: string } & Partial<Pick<Billing, 'status' | 'plan' | 'trialEnds' | 'billingFrom' | 'accessUntil' | 'contactName' | 'contactEmail' | 'orgNumber' | 'note' | 'platformAi'>>, { ok: boolean }>('platformUpdateBilling'),
+  aiImport: callable<{ clubId: string; kind: 'teams' | 'fields'; text: string }, { rows: ({ name: string; group: string; external?: boolean; org?: string; parts?: 1 | 2 | 4; exists: boolean })[]; note: string; removed: number }>('aiImport'),
+  aiUsageSummary: callable<{ clubId: string; data: unknown }, { summary: string; points: string[] }>('aiUsageSummary'),
   setClubAiKey: callable<{ clubId: string; provider?: string; key: string | null; model?: string | null }, { hint: string | null }>('setClubAiKey'),
   platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
 };

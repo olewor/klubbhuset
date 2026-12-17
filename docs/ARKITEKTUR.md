@@ -214,3 +214,14 @@ Alle data ligger under `clubs/{clubId}`, og reglene sjekker medlemskap per klubb
   `dugnadOrders` og teller opp per produkt (`sold`, `soldTotal`) og per selger. Laget ser bestillingene, setter status
   (ny, betalt, levert) og laster ned CSV. Logikken ligger i `shared/dugnadShop.ts`.
 - Bestillingene slettes i den ukentlige ryddejobben, etter klubbens frist for dugnader regnet fra siste bestillingsdag.
+
+## AI-verktøy for baneansvarlig
+
+Bruker klubbens egen AI-nøkkel (se AI-forslag over), via `askJson` i `aiProviders.ts`.
+
+- **Importer med AI** (`aiImport`): lag eller baner fra innlimt tekst. E-post og telefonnumre fjernes på serveren
+  (`redactPersonal`) før teksten sendes. Svaret kontrolleres (`cleanTeamImport`, `cleanFieldImport`) og returneres;
+  ingenting lagres før baneansvarlig har sett over og trykket «Legg til» (vanlige klientskrivinger, samme regler som skjemaene).
+- **Belegg og oppsummering** (`aiUsageSummary`): belegg per bane, ukedag og time regnes ut i nettleseren (`occupancy`) fra
+  bookingene rapporten allerede har hentet, så det blir ingen ekstra lesinger. Bare banenavn, lagnavn og tall sendes til AI.
+- Bruken telles per klubb og dag i `aiUsage/{clubId}` (200 med egen nøkkel, 20 med Lagtids nøkkel). Alt ligger i `shared/aiTools.ts`.

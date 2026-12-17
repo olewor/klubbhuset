@@ -8,7 +8,9 @@ import { db, errorText } from '../firebase';
 import { Spinner } from '../components/ui';
 import type { Booking, UsageReportSettings } from '@shared/model';
 import { usageByTeam, usageRange, formatHours, type UsageCell } from '@shared/usage';
-import { formatDayShort, osloDay } from '@shared/time';
+import { formatDayShort, osloDay, WEEKDAY_SHORT } from '@shared/time';
+import { occupancy, usageSummaryInput } from '@shared/aiTools';
+import { api } from '../api';
 
 function defaultSettings(fieldIds: string[]): UsageReportSettings {
   const y = osloDay(Date.now()).slice(0, 4);
@@ -139,6 +141,9 @@ export function UsageReport() {
               </div>
             </>
           )}
+        {bookings && settings.fieldIds.length > 0 && (
+          <Occupancy bookings={bookings} settings={settings} teamRows={rows.map((r) => ({ name: teamById.get(r.teamId)?.name ?? 'Ukjent lag', sessions: r.total.sessions, fieldHours: r.total.fieldHours }))} />
+        )}
       </div>
       <aside>
         <UsageSettings key={key} initial={settings} />
@@ -191,5 +196,62 @@ function UsageSettings({ initial }: { initial: UsageReportSettings }) {
       </fieldset>
       <button className="small primary" disabled={busy || !valid || !s.fieldIds.length} onClick={save}>Lagre oppsett</button>
     </div>
+  );
+}
+
+/** Belegg per bane og ukedag i åpningstiden, og en kort oppsummering fra klubbens AI. */
+function Occupancy({ bookings, settings, teamRows }: { bookings: Booking[]; settings: UsageReportSettings; teamRows: { name: string; sessions: number; fieldHours: number }[] }) {
+  const { clubId, club, fields } = useClub();
+  const { busy, run } = useRun();
+  const [ai, setAi] = useState<{ summary: string; points: string[] } | null>(null);
+  const startHour = club?.dayStartHour ?? 15;
+  const endHour = club?.dayEndHour ?? 22;
+  const from = settings.periods.map((p) => p.from).sort()[0];
+  const to = settings.periods.map((p) => p.to).sort().at(-1)!;
+  const occ = useMemo(() => occupancy({
+    bookings,
+    fields: settings.fieldIds.map((id) => fields.find((f) => f.id === id)).filter((f) => !!f).map((f) => ({ id: f.id, name: f.data.name, parts: f.data.parts })),
+    from, to, startHour, endHour,
+  }), [bookings, settings, fields, from, to, startHour, endHour]);
+  const pct = (x: number) => `${Math.round(x * 100)} %`;
+  const heat = (x: number) => ({ background: `color-mix(in srgb, var(--accent, #2b6e1f) ${Math.round(x * 70)}%, transparent)` });
+  const summarize = () => run(async () => {
+    setAi(await api.aiUsageSummary({ clubId, data: usageSummaryInput(occ, teamRows, startHour, endHour, from, to) }));
+  });
+
+  return (
+    <section className="stack" style={{ gap: 10, marginTop: 8 }}>
+      <h2>Belegg</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Hvor stor del av banene som er booket kl. {startHour}–{endHour} ({formatDayShort(from)} – {formatDayShort(to)}). Trening, kamp og arrangement telles, regnet i banedeler.
+      </p>
+      <div className="table-wrap">
+        <table className="report">
+          <thead>
+            <tr><th scope="col">Bane</th><th scope="col">Totalt</th>{WEEKDAY_SHORT.map((d) => <th key={d} scope="col">{d}</th>)}</tr>
+          </thead>
+          <tbody>
+            {occ.map((o) => (
+              <tr key={o.fieldId}>
+                <th scope="row">{o.name}</th>
+                <td><strong>{pct(o.share)}</strong></td>
+                {o.byWeekday.map((v, i) => <td key={i} style={heat(v)}>{pct(v)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="row">
+        <button className="small" disabled={busy || occ.length === 0} onClick={summarize}>{busy ? 'AI tenker …' : 'Oppsummer med AI'}</button>
+        <span className="small muted">Sender bare banenavn, lagnavn og tallene over til klubbens AI (Admin → Innstillinger).</span>
+      </div>
+      {ai && (
+        <div className="alert stack" style={{ gap: 6 }} role="status">
+          <p style={{ margin: 0 }}>{ai.summary}</p>
+          {ai.points.length > 0 && <ul style={{ margin: 0, paddingLeft: 20 }}>{ai.points.map((p) => <li key={p}>{p}</li>)}</ul>}
+          <span className="small muted">Laget av AI ut fra tallene over. Sjekk før du handler på det.</span>
+        </div>
+      )}
+    </section>
   );
 }

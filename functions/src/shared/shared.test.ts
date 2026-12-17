@@ -716,3 +716,57 @@ describe('klubbens nøkkel til Claude', () => {
     expect(aiKeyHint('sk-ant-api03-xxxxxxxxxxxxxxxxxxxxabcd')).toBe('…abcd');
   });
 });
+
+describe('AI-verktøy', () => {
+  it('fjerner e-post og telefonnumre, men ikke årstall og klokkeslett', async () => {
+    const { redactPersonal } = await import('./aiTools');
+    const r = redactPersonal('G2012;Kari Nordmann;kari@eksempel.no;+47 912 34 567\nJ14 trener tirsdag 17:30–19:00, 2025, tlf 91234567');
+    expect(r.text).not.toContain('kari@eksempel.no');
+    expect(r.text).not.toContain('912 34 567');
+    expect(r.text).not.toContain('91234567');
+    expect(r.text).toContain('G2012');
+    expect(r.text).toContain('17:30–19:00, 2025');
+    expect(r.removed).toBe(3);
+  });
+  it('rydder importerte lag og merker dem som finnes', async () => {
+    const { cleanTeamImport } = await import('./aiTools');
+    const r = cleanTeamImport({ note: 'ok', rows: [
+      { name: ' G14 ', group: 'Ungdom', external: false, org: 'x' },
+      { name: 'g14', group: 'Barn', external: false, org: '' },
+      { name: 'Senior', group: 'Rart', external: true, org: 'Nabo IL' },
+      { name: '', group: '', external: false, org: '' },
+    ] }, ['Senior']);
+    expect(r.rows).toEqual([
+      { name: 'G14', group: 'Ungdom', external: false, org: '', exists: false },
+      { name: 'Senior', group: '', external: true, org: 'Nabo IL', exists: true },
+    ]);
+    expect(cleanTeamImport(null, []).rows).toEqual([]);
+  });
+  it('rydder importerte baner og godtar bare 1, 2 eller 4 deler', async () => {
+    const { cleanFieldImport } = await import('./aiTools');
+    const r = cleanFieldImport({ rows: [{ name: 'Kunstgress 1', group: 'Kunstgress', parts: 4 }, { name: 'Hall', group: 'Hall', parts: 3 }] }, []);
+    expect(r.rows.map((x) => x.parts)).toEqual([4, 1]);
+  });
+  it('regner belegg per bane, ukedag og time', async () => {
+    const { occupancy } = await import('./aiTools');
+    const { atLocal } = await import('./time');
+    // 2027-01-04 er en mandag. Én uke, åpent 17–21 (4 timer per dag, 28 timer i uka).
+    const b = (day: string, s: string, e: string, parts: number[]) => ({ fieldId: 'k1', parts, start: atLocal(day, s), end: atLocal(day, e), day, status: 'confirmed' as const });
+    const occ = occupancy({
+      bookings: [b('2027-01-04', '17:00', '19:00', [0, 1, 2, 3]), b('2027-01-05', '18:00', '19:00', [0, 1]), { ...b('2027-01-06', '17:00', '21:00', [0]), status: 'cancelled' as never }],
+      fields: [{ id: 'k1', name: 'Kunstgress 1', parts: 4 }],
+      from: '2027-01-04', to: '2027-01-10', startHour: 17, endHour: 21,
+    })[0];
+    expect(occ.bookedHours).toBe(2.5);
+    expect(occ.availableHours).toBe(28);
+    expect(occ.byWeekday[0]).toBeCloseTo(0.5);
+    expect(occ.byWeekday[1]).toBeCloseTo(0.125);
+    expect(occ.byWeekday[2]).toBe(0);
+    expect(occ.byHour[17]).toBeCloseTo(1 / 7);
+    expect(occ.byHour[18]).toBeCloseTo(1.5 / 7);
+  });
+  it('rydder AI-oppsummeringen', async () => {
+    const { cleanUsageSummary } = await import('./aiTools');
+    expect(cleanUsageSummary({ summary: ' Kort. ', points: ['a', '', 3, 'b'] })).toEqual({ summary: 'Kort.', points: ['a', 'b'] });
+  });
+});

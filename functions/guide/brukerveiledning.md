@@ -358,6 +358,8 @@ Feltene:
 
 Trykk «Lagre».
 
+**Importer med AI:** Har dere lag, baner eller rom i et regneark, en e-post eller på nettsiden, trykk «Importer med AI» til høyre (under listen på mobil). Lim inn teksten og trykk «Les teksten». AI lager en liste du ser over: fjern haken på det som ikke skal med. Det som finnes fra før, er merket og blir ikke lagt inn på nytt. Trykk «Legg til». Kampkalender, farger og andre detaljer legger du inn etterpå med «Endre». E-postadresser og telefonnumre fjernes før teksten sendes. Krever at klubben har lagt inn AI-nøkkel under Innstillinger.
+
 ### Lag
 
 - «+ Nytt lag» eller «Endre».
@@ -402,7 +404,7 @@ Brukes før en sesong for å fordele faste treningstider.
 **Fordeling:**
 
 - «Lag forslag»: gir først alle lag 1. prioritet der det er plass, i lagrekkefølgen, så 2. prioritet for dem som ikke fikk plass, og så videre.
-- «AI-forslag»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Klubben bruker sin egen konto hos Claude, ChatGPT eller Gemini: baneansvarlig legger inn API-nøkkelen under Admin → Innstillinger → «AI-forslag til treningstider», og bruken betales av klubben hos leverandøren. Uten nøkkel får du beskjed om å legge den inn eller bruke «Lag forslag».
+- «AI-forslag»: AI veier ønskene mot hverandre og forklarer valgene. Bare lagnavn, banenavn og tider sendes, ingen personopplysninger. Klubben bruker sin egen konto hos Claude, ChatGPT eller Gemini: baneansvarlig legger inn API-nøkkelen under Admin → Innstillinger → «AI-forslag til treningstider». Samme nøkkel brukes til «Importer med AI» (lag og baner) og «Oppsummer med AI» (banebruk), og bruken betales av klubben hos leverandøren. Uten nøkkel får du beskjed om å legge den inn eller bruke «Lag forslag».
 - API-nøkkelen lages hos leverandøren (console.anthropic.com, platform.openai.com eller aistudio.google.com). Et vanlig abonnement som ChatGPT Plus eller Claude Pro gir ikke API-nøkkel. Modellfeltet kan stå tomt.
 - Juster økter for hvert lag (dag, fra, til, bane, banedel), legg til med «+ Legg til økt» og fjern med «Fjern». Kollisjoner mellom lag merkes og listes opp over fordelingen, og må rettes før tidene kan legges inn.
 - Trykk «Lagre fordeling».
@@ -450,6 +452,8 @@ Viser hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, f
 - «Bare eksterne lag» filtrerer listen.
 - «Last ned (CSV)» for regneark.
 
+
+**Belegg og oppsummering med AI:** Under tabellen viser «Belegg» hvor stor del av hver bane som er booket i åpningstiden, totalt og per ukedag. Mørkere farge betyr mer brukt. Trykk «Oppsummer med AI» for et kort sammendrag av hvilke baner og tider som står tomme, når det er trangest, og forslag. Bare banenavn, lagnavn og tallene sendes. Krever AI-nøkkel under Innstillinger.
 ### Spillere
 
 - «Endringer fra lagledere»: nye spillere og spillere som skal fjernes. Trykk «Lagt inn i FIKS» eller «Avvis» for nye, og «Fjernet i FIKS» eller «Behold» for dem som skal fjernes.

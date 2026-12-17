@@ -82,6 +82,36 @@ const handlers = {
     notify();
     return { recipients: uids.size, teams: teamIds.length, withoutLeader: teamIds.filter((t) => !withLeader.has(t)) };
   },
+  // I demoen spørres ingen AI: hver linje blir ett lag eller én bane (første kolonne).
+  aiImport: async (d) => {
+    await new Promise((res) => setTimeout(res, 900));
+    const kind = d.kind === 'fields' ? 'fields' : 'teams';
+    const prefix = `clubs/${d.clubId}/${kind}/`;
+    const have = new Set([...store].filter(([k]) => k.startsWith(prefix) && !k.slice(prefix.length).includes('/')).map(([, v]) => (v.name ?? '').toLowerCase()));
+    let removed = 0;
+    const seen = new Set();
+    const rows = [];
+    for (const line of String(d.text).split(/\r?\n/)) {
+      const name = line.split(/[\t;,]/)[0].replace(/\S+@\S+/g, () => { removed++; return ''; }).trim();
+      if (!name || seen.has(name.toLowerCase()) || /^(lag|navn|bane)$/i.test(name)) continue;
+      seen.add(name.toLowerCase());
+      const ext = line.match(/\(([^)]+)\)/);
+      rows.push(kind === 'teams'
+        ? { name: name.replace(/\s*\(.*\)/, ''), group: /^[GJ]\d/.test(name) ? 'Ungdom' : '', external: !!ext, org: ext ? ext[1] : '', exists: have.has(name.toLowerCase()) }
+        : { name, group: /kunstgress/i.test(name) ? 'Kunstgress' : /gress/i.test(name) ? 'Gress' : /hall/i.test(name) ? 'Hall' : '', parts: /11|kunstgress/i.test(name) ? 4 : 1, exists: have.has(name.toLowerCase()) });
+    }
+    return { rows, note: 'Demo: i den ekte løsningen leser klubbens AI teksten, også rotete regneark og e-poster.', removed };
+  },
+  aiUsageSummary: async (d) => {
+    await new Promise((res) => setTimeout(res, 900));
+    const baner = d.data?.baner ?? [];
+    const sorted = [...baner].sort((a, b) => a.belegg_prosent - b.belegg_prosent);
+    const low = sorted[0], high = sorted.at(-1);
+    return {
+      summary: high ? `${high.bane} er mest brukt (${high.belegg_prosent} %), mens ${low.bane} har mest ledig tid (${low.belegg_prosent} %).` : 'Ingen baner valgt.',
+      points: ['Demo: i den ekte løsningen skriver klubbens AI oppsummeringen ut fra tallene i tabellen, med forslag til hvor lag kan flyttes.'],
+    };
+  },
   // I demoen lagres ingen nøkkel, bare visningen.
   setClubAiKey: async (d) => {
     const p = `aiSettings/${d.clubId}`;

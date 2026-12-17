@@ -1,7 +1,7 @@
 import { useEffect, useState, ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where,
+  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub, WithId } from '../club';
@@ -299,7 +299,7 @@ function Fields() {
           ))}
         </ul>
       </div>
-      <aside>{edit && <FieldForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+      <aside>{edit ? <FieldForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} /> : <AiImport kind="fields" />}</aside>
     </div>
   );
 }
@@ -354,6 +354,106 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
   );
 }
 
+// ---------------- Import med AI ----------------
+
+type AiRow = Awaited<ReturnType<typeof api.aiImport>>['rows'][number] & { pick: boolean };
+
+/**
+ * Lim inn tekst (fra regneark, e-post eller nettside), la AI finne lagene eller banene, se over og legg dem til.
+ * E-post og telefonnumre fjernes på serveren før teksten sendes til AI. Ingenting lagres før man trykker «Legg til».
+ */
+function AiImport({ kind }: { kind: 'teams' | 'fields' }) {
+  const { clubId, teams, fields } = useClub();
+  const { busy, run } = useRun();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [res, setRes] = useState<{ rows: AiRow[]; note: string; removed: number } | null>(null);
+  const what = kind === 'teams' ? 'lag' : 'baner og rom';
+
+  const read = () => run(async () => {
+    const r = await api.aiImport({ clubId, kind, text });
+    setRes({ ...r, rows: r.rows.map((x) => ({ ...x, pick: !x.exists })) });
+  });
+  const picked = res?.rows.filter((r) => r.pick && !r.exists) ?? [];
+  const save = async () => {
+    const ok = await run(async () => {
+      const used = new Set<string>((kind === 'teams' ? teams : fields).map((x) => x.id));
+      const unique = (name: string) => { const base = slug(name); let id = base; for (let i = 2; used.has(id); i++) id = `${base}-${i}`; used.add(id); return id; };
+      const batch = writeBatch(db);
+      let order = (kind === 'teams' ? teams : fields).length;
+      for (const r of picked) {
+        order++;
+        if (kind === 'teams') {
+          const t: Team = { name: r.name, group: r.group, colorGroup: '', icalUrl: '', matchBlockMinutes: 120, warmupMinutes: 30, matchParts: [], active: true, order };
+          if (r.external) { t.external = true; if (r.org) t.org = r.org; }
+          batch.set(doc(db, 'clubs', clubId, 'teams', unique(r.name)), t);
+        } else {
+          const f: Field = { name: r.name, group: r.group, parts: (r.parts ?? 1) as PartCount, order, matchNames: [], active: true, favorite: false };
+          batch.set(doc(db, 'clubs', clubId, 'fields', unique(r.name)), f);
+        }
+      }
+      await batch.commit();
+    }, `${picked.length} ${what} er lagt til`);
+    if (ok) { setText(''); setRes(null); setOpen(false); }
+  };
+
+  if (!open) {
+    return (
+      <div className="card stack" style={{ gap: 8 }}>
+        <h2>Importer med AI</h2>
+        <p className="small muted" style={{ margin: 0 }}>Har dere {what} i et regneark, en e-post eller på nettsiden? Lim inn teksten, så lager AI en liste du kan se over før noe lagres.</p>
+        <button className="small" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>Importer med AI</button>
+      </div>
+    );
+  }
+  return (
+    <div className="card stack" style={{ gap: 10 }}>
+      <h2>Importer {what} med AI</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Lim inn rett fra Excel, en e-post eller en nettside. Navn på personer trengs ikke; e-post og telefonnumre fjernes før teksten sendes til klubbens AI (Admin → Innstillinger).
+      </p>
+      <label className="field">Tekst
+        <textarea rows={8} value={text} maxLength={20000} spellCheck={false} onChange={(e) => { setText(e.target.value); setRes(null); }}
+          placeholder={kind === 'teams' ? 'G2012\tUngdom\nJ14\nSenior herrer (Nabo IL)' : 'Kunstgress 1 (11er)\nGressbane 2\nKlubbhuset, møterom'} />
+      </label>
+      {!res && (
+        <div className="row">
+          <button className="primary small" disabled={busy || !text.trim()} onClick={read}>{busy ? 'AI leser …' : 'Les teksten'}</button>
+          <button className="small" onClick={() => { setOpen(false); setText(''); }}>Avbryt</button>
+        </div>
+      )}
+      {res && (
+        <>
+          {res.removed > 0 && <p className="small muted" style={{ margin: 0 }}>{res.removed} e-postadresser eller telefonnumre ble fjernet før teksten ble sendt.</p>}
+          {res.note && <div className="alert small">{res.note}</div>}
+          {res.rows.length === 0 ? <p className="small muted" style={{ margin: 0 }}>AI fant ingen {what} i teksten.</p> : (
+            <ul className="list">
+              {res.rows.map((r, i) => (
+                <li key={r.name}>
+                  <label className="check" style={{ margin: 0 }}>
+                    <input type="checkbox" disabled={r.exists} checked={r.pick && !r.exists} onChange={(e) => setRes({ ...res, rows: res.rows.map((x, j) => (j === i ? { ...x, pick: e.target.checked } : x)) })} />
+                    <span>
+                      <strong>{r.name}</strong>{' '}
+                      <span className="small muted">
+                        {[r.group, kind === 'fields' ? (r.parts === 4 ? 'hel, halv og kvart' : r.parts === 2 ? 'hel og halv' : 'bare hel') : '', r.external ? `eksternt${r.org ? `: ${r.org}` : ''}` : '', r.exists ? 'finnes fra før' : ''].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="small muted" style={{ margin: 0 }}>Kampkalender, farger og andre detaljer legger du inn etterpå med «Endre».</p>
+          <div className="row">
+            <button className="primary small" disabled={busy || picked.length === 0} onClick={save}>Legg til {picked.length} {what}</button>
+            <button className="small" onClick={() => setRes(null)}>Tilbake</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ---------------- Lag ----------------
 
 function Teams() {
@@ -380,7 +480,7 @@ function Teams() {
           </div>
         ))}
       </div>
-      <aside>{edit && <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} />}</aside>
+      <aside>{edit ? <TeamForm key={edit.id || 'new'} clubId={clubId} item={edit} onDone={() => setEdit(null)} /> : <AiImport kind="teams" />}</aside>
     </div>
   );
 }
