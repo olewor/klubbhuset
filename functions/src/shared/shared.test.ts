@@ -578,3 +578,52 @@ describe('plattform', () => {
     expect(nextUsage({ day: '2026-12-17', count: 40 }, '2026-12-17')).toBeNull();
   });
 });
+
+import { validOrgNumber, halfYearOf, accessUntilOnCancel, isReadOnly, invoiceLines, invoiceCsv, trialNoticeDate, firstBillingMonth, PRICE_HALFYEAR, PRICE_MONTH, type Billing } from './subscription';
+
+describe('abonnement', () => {
+  const base: Billing = {
+    status: 'active', trialEnds: '2027-06-30', plan: 'month', billingFrom: '2027-07', accessUntil: null, cancelledAt: null,
+    contactName: 'Kari', contactEmail: 'kari@eksempel.no', orgNumber: '974760673', createdAt: 0, updatedAt: 0,
+  };
+  it('sjekker organisasjonsnummer', () => {
+    expect(validOrgNumber('974 760 673')).toBe(true);
+    expect(validOrgNumber('974760674')).toBe(false);
+    expect(validOrgNumber('12345')).toBe(false);
+  });
+  it('finner halvåret etter sesongen', () => {
+    expect(halfYearOf('2027-05-10')).toEqual({ start: '2027-03-01', end: '2027-08-31' });
+    expect(halfYearOf('2027-11-02')).toEqual({ start: '2027-09-01', end: '2028-02-29' });
+    expect(halfYearOf('2027-01-15')).toEqual({ start: '2026-09-01', end: '2027-02-28' });
+  });
+  it('regner ut hvor lenge oppsagte klubber har full tilgang', () => {
+    expect(accessUntilOnCancel({ status: 'trial', plan: null, trialEnds: '2027-06-30' }, '2027-06-10')).toBe('2027-06-30');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'month', trialEnds: '2027-06-30' }, '2027-09-14')).toBe('2027-09-30');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'halfyear', trialEnds: '2027-06-30' }, '2027-07-31')).toBe('2027-08-31');
+    expect(accessUntilOnCancel({ status: 'active', plan: 'halfyear', trialEnds: '2027-06-30' }, '2027-08-01')).toBe('2028-02-29');
+  });
+  it('sperrer aldri i prøveperioden, bare etter oppsagt periode', () => {
+    expect(isReadOnly({ status: 'trial', accessUntil: null }, '2030-01-01')).toBe(false);
+    expect(isReadOnly({ status: 'cancelled', accessUntil: '2027-09-30' }, '2027-09-30')).toBe(false);
+    expect(isReadOnly({ status: 'cancelled', accessUntil: '2027-09-30' }, '2027-10-01')).toBe(true);
+  });
+  it('lager fakturagrunnlag forskuddsvis', () => {
+    const clubs = [
+      { id: 'a', name: 'Alfa IL', billing: base },
+      { id: 'b', name: 'Beta IL', billing: { ...base, plan: 'halfyear' as const, billingFrom: '2027-07' } },
+      { id: 'c', name: 'Gamma IL', billing: { ...base, status: 'trial' as const } },
+      { id: 'd', name: 'Delta IL', billing: { ...base, status: 'cancelled' as const, accessUntil: '2027-07-31' } },
+    ];
+    const jul = invoiceLines(clubs, '2027-07');
+    expect(jul.map((l) => [l.clubId, l.amount, l.periodTo])).toEqual([['a', PRICE_MONTH, '2027-07-31'], ['b', 2 * PRICE_MONTH, '2027-08-31'], ['d', PRICE_MONTH, '2027-07-31']]);
+    expect(invoiceLines(clubs, '2027-08').map((l) => l.clubId)).toEqual(['a']);
+    const sep = invoiceLines(clubs, '2027-09');
+    expect(sep.find((l) => l.clubId === 'b')).toMatchObject({ amount: PRICE_HALFYEAR, periodFrom: '2027-09-01', periodTo: '2028-02-29' });
+    expect(invoiceLines(clubs, '2027-06')).toEqual([]);
+    expect(invoiceCsv(jul).split('\r\n')[0]).toBe('Klubb;Kontaktperson;E-post;Organisasjonsnummer;Periode fra;Periode til;Beløp inkl. mva');
+  });
+  it('frist og første fakturamåned etter gratisperioden', () => {
+    expect(trialNoticeDate('2027-06-30')).toBe('2027-06-15');
+    expect(firstBillingMonth('2027-06-30')).toBe('2027-07');
+  });
+});

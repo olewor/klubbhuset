@@ -20,6 +20,7 @@ import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
 import { TrainingAdmin } from './TrainingAdmin';
 import { PeopleImport } from './PeopleImport';
+import { SubscriptionCard } from '../components/SubscriptionCard';
 import { RentalEditor, cleanRental, rentalErrors } from '../components/RentalEditor';
 import { groupTeams } from '../components/TeamOptions';
 import { api } from '../api';
@@ -40,7 +41,7 @@ const INTROS: Record<string, string> = {
   spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
   dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. Mange på en gang kan limes inn fra et regneark med navn, e-post og lag. De får tilgang første gang de logger inn med den e-postadressen.',
-  innstillinger: 'Klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
+  innstillinger: 'Abonnementet til klubben, og klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, og om lagledere skal få påminnelse dagen før.',
   logg: 'Alle endringer med tidspunkt og hvem som gjorde dem: bookinger, frigitte tider, godkjenninger, kamper fra fotball.no og endringer i oppsettet.',
 };
 
@@ -587,6 +588,7 @@ function Settings() {
   });
   return (
     <div className="stack" style={{ gap: 18 }}>
+    <SubscriptionCard clubId={clubId} />
     <div className="card" style={{ maxWidth: 640 }}>
       <h2>Innstillinger for klubben</h2>
       <div className="grid-2">

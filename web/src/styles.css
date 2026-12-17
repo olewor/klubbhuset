@@ -502,3 +502,10 @@ html, body { overflow-x: clip; }
 .pill.st-new { background: var(--warn-bg); color: var(--warn-ink); }
 .pill.st-customer { background: var(--brand-tint); color: var(--brand-ink); }
 @media (max-width: 600px) { .grid-2.drift-form { grid-template-columns: 1fr; } }
+.sub-dl { margin: 0; display: grid; gap: 6px; }
+.sub-dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 10px; }
+.sub-dl dt { color: var(--ink-3); }
+.sub-dl dd { margin: 0; }
+@media (max-width: 600px) { .sub-dl > div { grid-template-columns: 1fr; gap: 0; } }
+.pill.st-closed { background: #e6e9e3; color: var(--ink-2); }
+.readonly-bar { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 16px; text-align: center; font-weight: 600; }

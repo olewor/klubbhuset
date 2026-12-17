@@ -17,6 +17,7 @@ import { TeamsPage, TeamPage } from './pages/TeamPage';
 import { RentalPage } from './pages/RentalPage';
 import { listenForeground } from './push';
 import { PlatformPage } from './pages/PlatformPage';
+import { RegisterClubPage } from './pages/RegisterClubPage';
 
 function ClubRoutes() {
   const { clubId = '' } = useParams();
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<HomePage />} />
             <Route path="/logg-inn" element={<LoginPage />} />
             <Route path="/drift" element={<PlatformPage />} />
+            <Route path="/ny-klubb" element={<RegisterClubPage />} />
             <Route path="/c/:clubId/*" element={<ClubRoutes />} />
             <Route path="*" element={<div className="center-page"><div className="card">Siden finnes ikke.</div></div>} />
           </Routes>

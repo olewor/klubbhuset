@@ -4,7 +4,7 @@
 
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import {
-  db, REGION, requireAdmin, requireAuth, requireString, adminUids, getClub, getField, writeLog,
+  db, REGION, requireAdmin, requireAuth, requireString, adminUids, getClub, getField, writeLog, requireWritable,
 } from './core';
 import { createOne, closureConflict, releaseBooking } from './bookings';
 import { notify, sendMail } from './notify';
@@ -36,6 +36,7 @@ interface RequestInput {
 export const rentalRequest = onCall<RequestInput>({ region: REGION }, async (req) => {
   const d = req.data ?? ({} as RequestInput);
   const clubId = requireString(d.clubId, 'klubb');
+  await requireWritable(clubId);
   const fieldId = requireString(d.fieldId, 'rom');
   const errors = validateRental(d);
   if (errors.length) throw new HttpsError('invalid-argument', errors.join(' '));

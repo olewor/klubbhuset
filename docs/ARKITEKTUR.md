@@ -35,6 +35,7 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   trainingWishes/{roundId}_{teamId}    Lagets ønsker: antall økter, 1./2./3. prioritet (dag, tid, bane, andel), kommentar
   meta/sync                            Status for siste kampsynk
   log/{id}                             Endringslogg
+billing/{clubId}                       Abonnement og fakturakontakt (baneansvarlig og driftssiden leser, bare funksjoner skriver)
 contactMessages/{id}                   Henvendelse fra kontaktskjemaet på nettsiden (bare driftssiden)
 supportTickets/{id}                    Supportsak fra appen, med eventuell samtale med AI-hjelpen (bare driftssiden)
 helpChats/{id}                         Samtale med AI-hjelpen: klubb, rolle og meldinger, ingen navn (slettes etter 90 dager)

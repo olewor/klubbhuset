@@ -12,8 +12,14 @@ service cloud.firestore {
     function member(clubId) {
       return get(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid)).data;
     }
+    // Oppsagt klubb der perioden er ute (clubs/{id}.readOnly, settes av funksjon): alle kan lese, ingen kan endre.
+    function writable(clubId) {
+      return request.method in ['get', 'list']
+        || get(/databases/$(database)/documents/clubs/$(clubId)).data.get('readOnly', false) != true;
+    }
     function isMember(clubId) {
-      return signedIn() && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid));
+      return signedIn() && exists(/databases/$(database)/documents/clubs/$(clubId)/members/$(request.auth.uid))
+        && writable(clubId);
     }
     function isAdmin(clubId) {
       return isMember(clubId) && member(clubId).role == 'admin';
@@ -323,6 +329,10 @@ service cloud.firestore {
     }
     match /helpChats/{id} {
       allow read: if platformAdmin();
+    }
+    // Abonnement og fakturakontakt. Skrives bare av funksjoner. Baneansvarlig ser sin klubb.
+    match /billing/{clubId} {
+      allow read: if platformAdmin() || isAdmin(clubId);
     }
 
     match /users/{uid} {

@@ -186,3 +186,23 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 - **Supportsaker** (`supportTickets`) kommer fra «Send til support» i hjelpen, også fra folk som ikke er logget inn.
   De og henvendelsene fra nettsiden (`contactMessages`) besvares på driftssiden, og svaret går på e-post.
   Avsluttede saker slettes etter ett år (`cleanupPlatform`, hver natt).
+
+## Abonnement og fakturering
+
+- Prisen er lik for alle: 249 kr i måneden eller 1.245 kr for et halvår, inkl. mva (`functions/src/shared/subscription.ts`).
+  Det står aldri «eks. mva» og ordet «binding» brukes ikke i appen.
+- Abonnementet ligger i `billing/{clubId}`: status (prøveperiode, aktiv, oppsagt), sluttdato for gratisperioden som fast dato,
+  betaling (månedlig eller halvår), første fakturamåned, kontaktperson, e-post og organisasjonsnummer.
+  Baneansvarlig ser det under Admin → Innstillinger, og kan si opp eller angre og endre fakturakontakt.
+- **Selvregistrering:** `/ny-klubb`. Brukeren logger inn først (bekreftet e-post), registrerer klubben med
+  organisasjonsnummer og blir baneansvarlig. Gratisperioden settes til `DEFAULT_TRIAL_ENDS` (30.06.2027).
+  Samme organisasjonsnummer kan bare registreres én gang, og én bruker kan registrere høyst tre klubber.
+- **Oppsigelse:** månedlig løper ut måneden. Halvår løper ut perioden hvis det sies opp senest én måned før periodeslutt,
+  ellers neste periode. I prøveperioden løper det ut gratisperioden. Deretter settes `clubs/{id}.readOnly`, og reglene og
+  funksjonene stopper alle endringer. Ingenting slettes. Prøveperioden alene sperrer aldri.
+- **Daglig jobb** (`subscriptionDaily`, kl. 07.17): e-post til kontaktperson og baneansvarlige 30 dager før gratisperioden
+  slutter, med pris og hva som skjer videre, og lesetilgang for oppsagte klubber der perioden er ute.
+- **Fakturagrunnlag:** driftssiden → «Fakturagrunnlag». Velg måned og last ned CSV (klubb, kontaktperson, e-post,
+  organisasjonsnummer, periode, beløp). Faktura sendes utenfor Lagtid, forskuddsvis. Halvår faktureres 1. mars og
+  1. september. Starter et halvår midt i en periode, faktureres resten av perioden med månedspris.
+- Når gratisperioden er ute, setter du klubben til «Aktiv» med betaling (eller «Oppsagt») på driftssiden.

@@ -2,6 +2,7 @@
 import { callable } from './firebase';
 import type { BookingKind, PlanSlot, SyncStatus } from '@shared/model';
 import type { HelpMessage } from '@shared/platform';
+import type { Billing } from '@shared/subscription';
 
 export interface OccurrenceResult {
   day: string;
@@ -40,7 +41,11 @@ export const api = {
   askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
-  platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  platformCreateClub: callable<{ id: string; name: string; shortName?: string; primaryColor?: string; adminEmail: string; adminName?: string; trialEnds?: string; orgNumber?: string }, { id: string; emailed: boolean }>('platformCreateClub'),
+  registerClub: callable<{ name: string; shortName?: string; id: string; orgNumber: string; contactName: string; acceptTerms: boolean }, { id: string; trialEnds: string }>('registerClub'),
+  cancelSubscription: callable<{ clubId: string; undo?: boolean }, { status: string; accessUntil: string | null }>('cancelSubscription'),
+  updateBillingContact: callable<{ clubId: string; contactName: string; contactEmail: string; orgNumber: string }, { ok: boolean }>('updateBillingContact'),
+  platformUpdateBilling: callable<{ clubId: string } & Partial<Pick<Billing, 'status' | 'plan' | 'trialEnds' | 'billingFrom' | 'accessUntil' | 'contactName' | 'contactEmail' | 'orgNumber' | 'note'>>, { ok: boolean }>('platformUpdateBilling'),
   platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
 };
 
@@ -53,4 +58,5 @@ export interface ClubOverview {
   invites: number;
   bookings30: number;
   lastActivity: number | null;
+  billing: Billing | null;
 }

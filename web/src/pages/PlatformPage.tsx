@@ -1,11 +1,16 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
 import { useAuth, logout } from '../auth';
 import { api, type ClubOverview } from '../api';
 import { db } from '../firebase';
 import { CenterSpinner, Spinner } from '../components/ui';
 import { useRun } from '../useRun';
+import {
+  DEFAULT_TRIAL_ENDS, PLAN_LABEL, STATUS_LABEL, invoiceCsv, invoiceLines, trialNoticeDate, formatOrgNumber,
+  type Billing, type Plan, type SubscriptionStatus,
+} from '@shared/subscription';
+import { addMonths, osloDay } from '@shared/time';
 import { CASE_STATUS_LABEL, type CaseReply, type CaseStatus, type HelpChat, type HelpMessage } from '@shared/platform';
 
 const TABS = [
@@ -13,6 +18,7 @@ const TABS = [
   ['support', 'Support'],
   ['henvendelser', 'Nettsiden'],
   ['ai', 'AI-samtaler'],
+  ['faktura', 'Fakturagrunnlag'],
 ] as const;
 
 const dateTime = (ms: number | null | undefined) =>
@@ -61,6 +67,7 @@ export function PlatformPage() {
         {tab === 'support' && <Cases kind="support" />}
         {tab === 'henvendelser' && <Cases kind="contact" />}
         {tab === 'ai' && <Chats />}
+        {tab === 'faktura' && <Invoices />}
       </main>
     </>
   );
@@ -75,6 +82,7 @@ function slug(name: string) {
 
 function Clubs() {
   const [rows, setRows] = useState<ClubOverview[] | null>(null);
+  const [edit, setEdit] = useState<ClubOverview | null>(null);
   const { busy, run } = useRun();
   const load = () => run(async () => setRows((await api.platformOverview({})).clubs));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,14 +100,16 @@ function Clubs() {
             <table className="drift-table">
               <thead>
                 <tr>
-                  <th>Klubb</th><th>Adresse</th><th className="num">Lag</th><th className="num">Personer</th>
+                  <th>Klubb</th><th>Abonnement</th><th>Gratis til</th><th>Adresse</th><th className="num">Lag</th><th className="num">Personer</th>
                   <th className="num">Venter på innlogging</th><th className="num">Bookinger 30 d</th><th>Sist endret</th><th>Opprettet</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id}>
-                    <td><strong>{c.name}</strong></td>
+                    <td><button className="ghost small" style={{ fontWeight: 700, padding: 0, minHeight: 0 }} onClick={() => setEdit(c)}>{c.name}</button></td>
+                    <td>{c.billing ? <>{STATUS_LABEL[c.billing.status]}{c.billing.plan ? `, ${c.billing.plan === 'month' ? 'mnd' : 'halvår'}` : ''}</> : '–'}</td>
+                    <td>{c.billing?.status === 'trial' ? c.billing.trialEnds : c.billing?.status === 'cancelled' ? `Tilgang til ${c.billing.accessUntil}` : '–'}</td>
                     <td><Link to={`/c/${c.id}`}>/c/{c.id}</Link></td>
                     <td className="num">{c.teams}</td>
                     <td className="num">{c.members}</td>
@@ -114,8 +124,128 @@ function Clubs() {
           </div>
         )}
       </section>
+      {edit && <BillingEditor key={edit.id} club={edit} onDone={() => { setEdit(null); void load(); }} />}
       <NewClub onCreated={load} />
     </div>
+  );
+}
+
+function BillingEditor({ club, onDone }: { club: ClubOverview; onDone: () => void }) {
+  const b = club.billing;
+  const [v, setV] = useState({
+    status: (b?.status ?? 'trial') as SubscriptionStatus,
+    plan: (b?.plan ?? '') as Plan | '',
+    trialEnds: b?.trialEnds ?? DEFAULT_TRIAL_ENDS,
+    billingFrom: b?.billingFrom ?? '',
+    accessUntil: b?.accessUntil ?? '',
+    contactName: b?.contactName ?? '',
+    contactEmail: b?.contactEmail ?? '',
+    orgNumber: formatOrgNumber(b?.orgNumber ?? ''),
+    note: b?.note ?? '',
+  });
+  const { busy, run } = useRun();
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await api.platformUpdateBilling({ clubId: club.id, ...v, plan: v.plan || null, billingFrom: v.billingFrom || null, accessUntil: v.accessUntil || null });
+      onDone();
+    }, 'Abonnementet er lagret');
+  };
+  return (
+    <section className="card">
+      <h2 style={{ margin: 0 }}>Abonnement: {club.name}</h2>
+      {b?.status === 'trial' && <p className="muted" style={{ margin: 0 }}>Frist for å si fra: {trialNoticeDate(v.trialEnds)}. Varsel sendes 30 dager før {v.trialEnds}.</p>}
+      <form className="stack" onSubmit={save}>
+        <div className="grid-2 drift-form">
+          <label className="field">Status
+            <select value={v.status} onChange={set('status')}>
+              {(Object.keys(STATUS_LABEL) as SubscriptionStatus[]).map((k) => <option key={k} value={k}>{STATUS_LABEL[k]}</option>)}
+            </select>
+          </label>
+          <label className="field">Betaling
+            <select value={v.plan} onChange={set('plan')}>
+              <option value="">Ikke valgt</option>
+              {(Object.keys(PLAN_LABEL) as Plan[]).map((k) => <option key={k} value={k}>{PLAN_LABEL[k]}</option>)}
+            </select>
+          </label>
+          <label className="field">Gratis til og med<input type="date" required value={v.trialEnds} onChange={set('trialEnds')} /></label>
+          <label className="field">Første fakturamåned<input type="month" value={v.billingFrom} onChange={set('billingFrom')} /></label>
+          {v.status === 'cancelled' && <label className="field">Full tilgang til og med<input type="date" value={v.accessUntil} onChange={set('accessUntil')} /></label>}
+          <label className="field">Kontaktperson<input value={v.contactName} onChange={set('contactName')} /></label>
+          <label className="field">E-post for faktura<input type="email" value={v.contactEmail} onChange={set('contactEmail')} /></label>
+          <label className="field">Organisasjonsnummer<input value={v.orgNumber} onChange={set('orgNumber')} /></label>
+        </div>
+        <label className="field">Merknad (bare her)<textarea value={v.note} onChange={set('note')} rows={3} placeholder="F.eks. ringt 1. juni, fortsetter med halvår" /></label>
+        <div className="row">
+          <button className="primary" type="submit" disabled={busy}>Lagre</button>
+          <button type="button" onClick={onDone}>Lukk</button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// ---------------- Fakturagrunnlag ----------------
+
+function Invoices() {
+  const [month, setMonth] = useState(addMonths(osloDay(Date.now()), 1).slice(0, 7));
+  const [clubs, setClubs] = useState<{ id: string; name: string; billing: Billing }[] | null>(null);
+  const { run } = useRun();
+  useEffect(() => {
+    void run(async () => {
+      const [bs, cs] = await Promise.all([getDocs(collection(db, 'billing')), getDocs(collection(db, 'clubs'))]);
+      const names = new Map(cs.docs.map((d) => [d.id, (d.get('name') as string) ?? d.id]));
+      setClubs(bs.docs.map((d) => ({ id: d.id, name: names.get(d.id) ?? d.id, billing: d.data() as Billing })));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lines = clubs ? invoiceLines(clubs, month) : [];
+  const total = lines.reduce((a, l) => a + l.amount, 0);
+  const download = () => {
+    const blob = new Blob(['\ufeff' + invoiceCsv(lines)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `fakturagrunnlag-${month}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const overdue = (clubs ?? []).filter((c) => c.billing.status === 'trial' && c.billing.trialEnds < osloDay(Date.now()));
+  return (
+    <section className="card">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 style={{ margin: 0 }}>Fakturagrunnlag</h2>
+        <label className="row small">Måned<input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></label>
+      </div>
+      <p className="muted" style={{ margin: 0 }}>
+        Forskuddsvis: månedlige klubber for måneden, halvår når perioden starter 1. mars eller 1. september.
+        Starter et halvår midt i en periode, faktureres resten av perioden med månedspris. Alle beløp inkl. mva.
+      </p>
+      {overdue.length > 0 && (
+        <p className="card warn" style={{ margin: 0 }}>
+          Gratisperioden er ute for {overdue.map((c) => c.name).join(', ')}. Sett dem til aktiv (med betaling) eller oppsagt under Klubber.
+        </p>
+      )}
+      {!clubs ? <Spinner /> : lines.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ingenting å fakturere for denne måneden.</p> : (
+        <>
+          <div className="table-wrap">
+            <table className="drift-table">
+              <thead><tr><th>Klubb</th><th>Kontaktperson</th><th>E-post</th><th>Org.nr.</th><th>Periode</th><th className="num">Beløp</th></tr></thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={l.clubId}>
+                    <td>{l.club}</td><td>{l.contactName}</td><td>{l.contactEmail}</td><td>{formatOrgNumber(l.orgNumber)}</td>
+                    <td>{l.periodFrom} – {l.periodTo}</td><td className="num">{l.amount.toLocaleString('nb-NO')} kr</td>
+                  </tr>
+                ))}
+                <tr><td colSpan={5}><strong>Sum</strong></td><td className="num"><strong>{total.toLocaleString('nb-NO')} kr</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div><button onClick={download}>Last ned CSV</button></div>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -127,15 +257,17 @@ function NewClub({ onCreated }: { onCreated: () => void }) {
   const [color, setColor] = useState('#2b6e1f');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminName, setAdminName] = useState('');
+  const [trialEnds, setTrialEnds] = useState(DEFAULT_TRIAL_ENDS);
+  const [orgNumber, setOrgNumber] = useState('');
   const [done, setDone] = useState<{ id: string; emailed: boolean } | null>(null);
   const { busy, run } = useRun();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const r = await api.platformCreateClub({ id: id || slug(name), name, shortName, primaryColor: color, adminEmail, adminName });
+      const r = await api.platformCreateClub({ id: id || slug(name), name, shortName, primaryColor: color, adminEmail, adminName, trialEnds, orgNumber });
       setDone(r);
-      setName(''); setShortName(''); setId(''); setIdTouched(false); setAdminEmail(''); setAdminName('');
+      setName(''); setShortName(''); setId(''); setIdTouched(false); setAdminEmail(''); setAdminName(''); setOrgNumber('');
       onCreated();
     }, 'Klubben er opprettet');
   };
@@ -175,6 +307,12 @@ function NewClub({ onCreated }: { onCreated: () => void }) {
           </label>
           <label className="field">Navn på baneansvarlig
             <input value={adminName} maxLength={100} onChange={(e) => setAdminName(e.target.value)} />
+          </label>
+          <label className="field">Organisasjonsnummer
+            <input value={orgNumber} inputMode="numeric" maxLength={11} onChange={(e) => setOrgNumber(e.target.value)} />
+          </label>
+          <label className="field">Gratis til og med
+            <input type="date" required value={trialEnds} onChange={(e) => setTrialEnds(e.target.value)} />
           </label>
         </div>
         <div><button className="primary" type="submit" disabled={busy}>{busy ? 'Oppretter …' : 'Opprett klubb'}</button></div>

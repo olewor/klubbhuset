@@ -47,6 +47,8 @@ export interface Club {
    * baneansvarlig booke. `to` mangler = ingen sluttdato.
    */
   bookingLock?: BookingLock | null;
+  /** Oppsagt og perioden er ute: alle kan se, ingen kan endre. Settes av funksjon fra billing/{clubId}. */
+  readOnly?: boolean;
   createdAt?: EpochMs;
 }
 

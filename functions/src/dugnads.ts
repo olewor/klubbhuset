@@ -8,7 +8,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
-import { canManageTeam, db, getMember, paths, REGION, requireString } from './core';
+import { canManageTeam, db, getMember, paths, REGION, requireString, requireWritable } from './core';
 import type { Club, Dugnad, DugnadSignup } from './shared/model';
 import { keepDays, spotsLeft, validateSignup } from './shared/dugnad';
 import { addDays, osloDay } from './shared/time';
@@ -41,6 +41,7 @@ interface SignupInput {
 export const dugnadSignup = onCall<SignupInput>({ region: REGION }, async (req) => {
   const d = req.data ?? ({} as SignupInput);
   const clubId = requireString(d.clubId, 'klubb');
+  await requireWritable(clubId);
   const dugnadId = requireString(d.dugnadId, 'dugnad');
   const errors = validateSignup(d);
   if (errors.length) throw new HttpsError('invalid-argument', errors.join(' '));
