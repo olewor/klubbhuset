@@ -1,9 +1,10 @@
-// Samtykke til statistikk (Google Tag Manager) på produktsiden.
+// Samtykke til statistikk og annonsemåling (Google Tag Manager) på produktsiden.
 // Etter ekomloven § 3-15 må besøkende si ja før vi setter informasjonskapsler
 // som ikke er nødvendige. GTM lastes derfor først etter «Godta», og valget kan
 // endres fra lenken «Informasjonskapsler» nederst på siden.
 (() => {
-  const GTM_ID = 'GTM-PNM38MSG';
+  // Statistikk og Google Ads. Begge lastes bare etter «Godta».
+  const GTM_IDS = ['GTM-PNM38MSG', 'GTM-MND627GC'];
   const KEY = 'lagtid-samtykke'; // 'ja' | 'nei'
 
   window.dataLayer = window.dataLayer || [];
@@ -13,10 +14,12 @@
     if (lastet) return;
     lastet = true;
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
-    document.head.appendChild(s);
+    for (const id of GTM_IDS) {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
+      document.head.appendChild(s);
+    }
   }
 
   const css = `
@@ -42,7 +45,7 @@
     el.setAttribute('aria-labelledby', 'samtykke-tittel');
     el.innerHTML = `
       <h2 id="samtykke-tittel">Informasjonskapsler</h2>
-      <p>Vil du la oss måle besøk på siden med Google? Det hjelper oss å forbedre den. Siden virker like godt om du sier nei.</p>
+      <p>Vil du la oss måle besøk på siden og effekten av annonsene våre med Google? Det hjelper oss å forbedre siden. Den virker like godt om du sier nei.</p>
       <div class="knapper">
         <button type="button" class="ja">Godta</button>
         <button type="button" class="nei">Bare nødvendige</button>
