@@ -141,6 +141,10 @@ Baneansvarlig kan slå av samkjøring under «Admin» → «Innstillinger».
 
 Har klubben slått det på, kan foreldre melde at et barn vil prøve å trene, fra lenken klubben deler (den slutter på /provetrening). Fyll inn barnets navn, fødselsår, eventuelt gutt eller jente, ditt navn og telefon eller e-post. Forespørselen går til lagleder for laget med riktig årskull, ellers til baneansvarlig. Du får bekreftelse på e-post hvis du har oppgitt e-post. Opplysningene slettes automatisk etter 90 dager.
 
+### Klubbens forslagskasse
+
+Har klubben slått på forslagskassen, kan alle sende forslag til klubben fra lenken klubben deler (den slutter på /forslag), eller fra «Har du et forslag til klubben?» nederst på lagsidene. Skriv forslaget og trykk «Send forslag». Navn og e-post er valgfritt; kryss av for «Send anonymt» hvis klubben ikke skal se hvem det er fra. Forslaget går til baneansvarlig og slettes etter ett år.
+
 ### Abonnere på kalender (iCal)
 
 Du kan få treninger og kamper inn i Google-, Outlook- eller iPhone-kalenderen. Endringer kommer automatisk.
@@ -492,6 +496,13 @@ Viser hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, f
 ### Rapport (til kommunen)
 
 Tall til kommunen, idrettsrådet og søknader om anleggsmidler. Velg «I fjor», «I år hittil» eller egne datoer, og trykk «Lag rapport». Rapporten viser antall lag og spillere (fordelt på alder og kjønn der det er kjent), treninger, kamper, arrangementer og timer per bane, og bruk fra eksterne lag. Alt er hentet fra det som allerede ligger i Lagtid: bekreftede bookinger og spillerlistene. «Last ned (CSV)» for regneark, eller «Skriv ut».
+
+### Forslag (admin)
+
+- Kryss av for «Ta imot forslag», skriv eventuelt en kort tekst som vises over skjemaet, og trykk «Lagre».
+- Kopier lenken og del den med medlemmer og foreldre, for eksempel på nettsiden, i Spond eller på Facebook.
+- Du får varsel når det kommer et nytt forslag. Trykk «Lest» eller «Fulgt opp» for å holde oversikten, og «Svar på e-post» hvis avsenderen la igjen e-post. Anonyme forslag kan ikke besvares.
+- Forslagene slettes automatisk etter ett år.
 
 ### Prøvetrening (admin)
 

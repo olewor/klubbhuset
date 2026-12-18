@@ -273,6 +273,9 @@ export function TeamPage() {
         </div>
       )}
       <TeamSponsors clubId={clubId} teamId={teamId} teamName={team.name} />
+      {club?.suggestionBox?.enabled && (
+        <p className="small muted" style={{ textAlign: 'center' }}>Har du et forslag til klubben? <Link to={`/c/${clubId}/forslag`}>Bruk forslagskassen</Link></p>
+      )}
     </ClubLayout>
   );
 }

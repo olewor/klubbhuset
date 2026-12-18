@@ -10,14 +10,14 @@ import { SUGGESTION_AREAS, type HelpMessage, type SuggestionArea } from '@shared
 const CHAT_KEY = 'lagtid.helpChat';
 
 /** Hjelpeknapp i toppmenyen. Åpner AI-hjelpen, skjemaet for support og forslagskassen. */
-export function HelpButton({ clubId }: { clubId?: string | null }) {
+export function HelpButton({ clubId, clubBox }: { clubId?: string | null; clubBox?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className="small help-btn" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Hjelp">
         <span aria-hidden="true" className="help-q">?</span><span className="help-label">Hjelp</span>
       </button>
-      {open && createPortal(<HelpPanel clubId={clubId ?? null} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<HelpPanel clubId={clubId ?? null} clubBox={!!clubBox} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -32,7 +32,7 @@ function loadChat(): SavedChat {
   return { chatId: null, messages: [] };
 }
 
-export function HelpPanel({ clubId, onClose }: { clubId: string | null; onClose: () => void }) {
+export function HelpPanel({ clubId, clubBox, onClose }: { clubId: string | null; clubBox?: boolean; onClose: () => void }) {
   const { user } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const [chat, setChat] = useState<SavedChat>(loadChat);
@@ -53,7 +53,7 @@ export function HelpPanel({ clubId, onClose }: { clubId: string | null; onClose:
         <button className="small" onClick={onClose}>Lukk</button>
       </div>
       {mode === 'idea' ? (
-        <SuggestionForm clubId={clubId} onBack={back} />
+        <SuggestionForm clubId={clubId} clubBox={!!clubBox} onBack={back} onClose={onClose} />
       ) : mode === 'chat' && user ? (
         <HelpChat clubId={clubId} chat={chat} setChat={setChat} onSupport={() => setMode('support')} onIdea={() => setMode('idea')} />
       ) : (
@@ -198,7 +198,7 @@ function SupportForm({ clubId, chat, onBack, onIdea }: { clubId: string | null; 
 }
 
 /** Forslagskassen: forslag til hvordan Lagtid kan bli bedre. Kan sendes uten navn og e-post. */
-function SuggestionForm({ clubId, onBack }: { clubId: string | null; onBack: () => void }) {
+function SuggestionForm({ clubId, clubBox, onBack, onClose }: { clubId: string | null; clubBox: boolean; onBack: () => void; onClose: () => void }) {
   const { user } = useAuth();
   const [message, setMessage] = useState('');
   const [area, setArea] = useState<SuggestionArea>('annet');
@@ -241,7 +241,9 @@ function SuggestionForm({ clubId, onBack }: { clubId: string | null; onBack: () 
     <form className="help-body" onSubmit={send}>
       <p style={{ margin: 0 }}>
         Savner du noe, eller er noe tungvint? Forslagene går til oss som lager Lagtid, ikke til klubben.
-        Gjelder det baner eller lag i klubben din, ta det med baneansvarlig.
+        {clubBox && clubId
+          ? <> Gjelder det klubben din, bruk heller <Link to={`/c/${clubId}/forslag`} onClick={onClose}>klubbens forslagskasse</Link>.</>
+          : ' Gjelder det baner eller lag i klubben din, ta det med baneansvarlig.'}
       </p>
       <label className="field">Hva gjelder det?
         <select value={area} onChange={(e) => setArea(e.target.value as SuggestionArea)}>

@@ -43,6 +43,7 @@ export const api = {
   syncMatchesNow: callable<{ clubId: string }, SyncStatus>('syncMatchesNow', 300_000),
   askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
+  clubSuggestion: callable<{ clubId: string; message: string; name?: string; email?: string; anonymous: boolean; website?: string }, { ok: boolean }>('clubSuggestion'),
   submitSuggestion: callable<{ message: string; area: string; reply: boolean; email?: string; name?: string; clubId?: string | null; website?: string }, { id: string | null }>('submitSuggestion'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
   sendInvite: callable<{ clubId: string; email: string }, { emailed: boolean }>('sendInvite'),

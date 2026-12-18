@@ -12,6 +12,8 @@ export interface Club {
   name: string;
   /** Prøvetrening: offentlig skjema på /c/{klubb}/provetrening. Av som standard. */
   trial?: { enabled: boolean; info?: string };
+  /** Klubbens forslagskasse: offentlig skjema på /c/{klubb}/forslag. Av som standard. */
+  suggestionBox?: { enabled: boolean; info?: string };
   /** Samkjøring til bortekamper på lagsidene. Mangler = på. */
   carpool?: { enabled: boolean };
   shortName?: string;

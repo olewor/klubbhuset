@@ -12,6 +12,7 @@ export const USAGE_KEYS = {
   samkjoring: 'Samkjøring',
   invitasjon: 'Invitasjoner sendt',
   ai: 'AI-verktøy',
+  forslag: 'Forslag til klubben',
 } as const;
 export type UsageKey = keyof typeof USAGE_KEYS;
 

@@ -74,6 +74,7 @@ Lagtid er en nettbasert app for idrettslag. Den samler banebooking, kamper, dugn
 - **Utstyr og ressurser:** minibuss, ballmaskin, telt, kioskvogn og lignende bookes som en bane.
 - **Nøkler:** register over hvem som har hvilken nøkkel eller brikke, med frist, påminnelse og CSV.
 - **Prøvetrening:** åpent skjema for barn som vil prøve å trene. Går til lagleder for riktig årskull. Slettes etter 90 dager.
+- **Forslagskasse:** åpent skjema der medlemmer og foreldre sender forslag til klubben, gjerne anonymt. Slettes etter ett år.
 - **Rapport til kommunen:** lag, spillere etter alder og kjønn, treninger, kamper og banetimer per bane i en periode. CSV og utskrift.
 
 ### Dugnader
@@ -139,6 +140,7 @@ Admin-sidene har disse fanene:
 - Spillere
 - Dommere
 - Prøvetrening
+- Forslag
 - Nøkler
 - Sponsorer
 - Personer

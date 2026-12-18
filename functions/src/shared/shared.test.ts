@@ -537,6 +537,7 @@ describe('kontaktskjema', () => {
   });
 });
 
+import { parseClubSuggestion } from './clubSuggestion';
 import { parseAdminList, parseNewClub, parseSuggestion, parseTicket, cleanChat, chatWindow, nextUsage, HELP_MAX_TURNS } from './platform';
 
 describe('plattform', () => {
@@ -566,6 +567,14 @@ describe('plattform', () => {
     expect(parseSuggestion({ message: 'Uten svar ønsket' }, null)).toMatchObject({ ok: true });
     expect(parseSuggestion({ email: 'nei', message: 'Mørk modus' }, null)).toMatchObject({ ok: false });
     expect(parseSuggestion({ message: 'x' }, null)).toMatchObject({ ok: false });
+  });
+  it('tar imot forslag til klubben, også anonymt', () => {
+    const r = parseClubSuggestion({ message: 'Flere søppelkasser ved banen', name: 'Kari', email: 'Kari@B.no' }, '2026-12-18', 1);
+    expect(r.ok && r.value).toMatchObject({ name: 'Kari', email: 'kari@b.no', status: 'new', deleteAfter: '2027-12-18' });
+    const anon = parseClubSuggestion({ message: 'Flere søppelkasser ved banen', name: 'Kari', email: 'kari@b.no', anonymous: true }, '2026-12-18', 1);
+    expect(anon.ok && anon.value).toMatchObject({ name: '', email: '' });
+    expect(parseClubSuggestion({ message: 'Hei' }, '2026-12-18', 1)).toMatchObject({ ok: false });
+    expect(parseClubSuggestion({ message: 'Flere søppelkasser', email: 'nei' }, '2026-12-18', 1)).toMatchObject({ ok: false });
   });
   it('rydder samtalen fra klienten', () => {
     const chat = cleanChat([{ role: 'user', content: 'Hei' }, { role: 'system', content: 'x' }, { role: 'assistant', content: 1 }, null]);
