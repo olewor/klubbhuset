@@ -8,6 +8,7 @@ import { notify } from './notify';
 import { partsNeeded, slotsOverlap, type FieldInfo } from './shared/allocation';
 import type { Field, PlanSlot, Team, TrainingRound, TrainingWish } from './shared/model';
 import { formatDayShort, WEEKDAY_NAMES } from './shared/time';
+import { track } from './appStats';
 
 const roundRef = (c: string, r: string) => db.doc(`clubs/${c}/trainingRounds/${r}`);
 const wishesCol = (c: string) => db.collection(`clubs/${c}/trainingWishes`);
@@ -188,5 +189,6 @@ export const suggestTrainingPlanAI = onCall<{ clubId: string; roundId: string }>
   const note = (ai.explanation ?? '').slice(0, 2000)
     + (dropped.length ? ` (Lagtid fjernet ${dropped.length} ugyldig(e) tid(er) fra forslaget: ${[...new Set(dropped)].join(', ')}.)` : '');
   await writeLog(clubId, { action: 'wishes-ai', by: me.uid, text: `AI-forslag (${name}) for «${round.title}».` });
+  await track(clubId, 'ai');
   return { plan, note };
 });

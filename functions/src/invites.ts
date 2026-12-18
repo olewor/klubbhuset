@@ -6,6 +6,7 @@ import type { Club, Invite } from './shared/model';
 import { INVITE_DAILY_LIMIT, INVITE_RESEND_MINUTES, inviteMail } from './shared/invite';
 import { nextUsage } from './shared/platform';
 import { osloDay } from './shared/time';
+import { track } from './appStats';
 
 export const sendInvite = onCall<{ clubId: string; email: string }>({ region: REGION }, async (req) => {
   const me = requireAuth(req);
@@ -34,6 +35,6 @@ export const sendInvite = onCall<{ clubId: string; email: string }>({ region: RE
   const base = process.env.APP_URL || '';
   const m = inviteMail({ clubName: club.name, name: inv.name, role: inv.role, teamNames, url: base ? `${base}/c/${clubId}` : `/c/${clubId}`, inviter: admin.name });
   const emailed = await sendMail(email, m.subject, m.text);
-  if (emailed) await ref.update({ sentAt: Date.now() });
+  if (emailed) { await ref.update({ sentAt: Date.now() }); await track(clubId, 'invitasjon'); }
   return { emailed };
 });

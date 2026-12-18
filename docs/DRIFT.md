@@ -195,6 +195,10 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
   «Åpne som admin» gir driftsansvarlig tilgang som baneansvarlig i en klubb (`platformJoinClub`), for oppsett og support.
   Det blir et vanlig medlemskap merket «Lagtid support», som klubben ser under Personer og i loggen, og kan fjerne.
   Driftsansvarlig har ellers ingen tilgang til klubbenes data.
+- **Bruksstatistikk** (fanen «Bruk» på driftssiden): Cloud Functions teller bruk av funksjoner per klubb og dag i
+  `usageStats/{clubId}_{YYYY-MM}` (`appStats.ts`): økter, bookinger, dugnadspåmeldinger, bestillinger, utleie, prøvetrening,
+  samkjøring, invitasjoner og AI-verktøy. Bare tall, ingen personer, ingen informasjonskapsler og ingen sporing i nettleseren,
+  så det trengs ikke samtykke. Én liten skriving per hendelse, og bare driftsansvarlig kan lese.
 - **AI-hjelpen** (knappen «Hjelp» i toppmenyen) er for innloggede brukere og svarer bare ut fra
   `functions/guide/brukerveiledning.md`. Den får ingen data fra klubben. Krever hemmeligheten `ANTHROPIC_API_KEY`.
   Hver bruker kan stille 40 spørsmål i døgnet. Samtalene lagres i `helpChats` uten navn eller e-post og slettes etter 90 dager.

@@ -13,6 +13,7 @@ import { BLOCKING_STATUSES, RENTAL_KEEP_DAYS } from './shared/model';
 import { rentalPrice, validateRental, formatKr, optionPrice, optionErrors, rentalTimes, splitByDay, withDiscount, rentalWhen, RENTAL_MAX_DAYS } from './shared/rental';
 import { overlaps, displayOrder, SLOT_MS } from './shared/slots';
 import { addDays, osloDay } from './shared/time';
+import { track } from './appStats';
 
 const requests = (c: string) => db.collection(`clubs/${c}/rentalRequests`);
 
@@ -96,6 +97,7 @@ export const rentalRequest = onCall<RequestInput>({ region: REGION }, async (req
   });
   await sendMail(r.email, `${club.shortName ?? club.name}: vi har fått forespørselen din`,
     `Hei ${r.name}!\n\nVi har fått forespørselen om å leie ${field.name} ${when}.${r.price !== null ? ` Prisoverslag: ${formatKr(r.price)}.` : ''}\n\nTiden er ikke bekreftet før du får svar fra oss.\n\nHilsen ${club.name}`);
+  await track(clubId, 'utleie');
   return { id: ref.id };
 });
 

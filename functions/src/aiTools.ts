@@ -9,6 +9,7 @@ import {
 } from './shared/aiTools';
 import { nextUsage } from './shared/platform';
 import { osloDay } from './shared/time';
+import { track } from './appStats';
 
 /** Henter nøkkelen og teller bruken per klubb og dag. */
 async function useAi(clubId: string): Promise<PlanningAi> {
@@ -60,6 +61,7 @@ export const aiImport = onCall<{ clubId: string; kind: ImportKind; text: string 
   ]);
   const names = existing.docs.map((d) => String(d.get('name') ?? ''));
   const result = kind === 'teams' ? cleanTeamImport(answer, names) : cleanFieldImport(answer, names);
+  await track(clubId, 'ai');
   return { ...result, removed };
 });
 
@@ -72,5 +74,6 @@ export const aiUsageSummary = onCall<{ clubId: string; data: unknown }>({ region
   if (data.length > 60000) throw new HttpsError('invalid-argument', 'For mye data. Velg færre baner eller en kortere periode.');
   const k = await useAi(clubId);
   const answer = await ask(k, USAGE_SUMMARY_SYSTEM, `Banebruk (JSON):\n${data}`, USAGE_SUMMARY_SCHEMA);
+  await track(clubId, 'ai');
   return cleanUsageSummary(answer);
 });

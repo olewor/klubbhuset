@@ -419,6 +419,10 @@ service cloud.firestore {
     match /helpChats/{id} {
       allow read: if platformAdmin();
     }
+    // Anonym bruksstatistikk: tellere per klubb, funksjon og dag. Bare funksjoner skriver.
+    match /usageStats/{id} {
+      allow read: if platformAdmin();
+    }
     // Abonnement og fakturakontakt. Skrives bare av funksjoner. Baneansvarlig ser sin klubb.
     match /billing/{clubId} {
       allow read: if platformAdmin() || isAdmin(clubId);
