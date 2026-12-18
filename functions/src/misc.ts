@@ -14,6 +14,7 @@ import { buildIcal } from './shared/ical';
 import { partsLabelLower } from './shared/slots';
 import { addDays, osloDay, formatRange, atLocal, dayStart } from './shared/time';
 import { DUGNAD_KIND_LABEL } from './shared/dugnad';
+import { track } from './appStats';
 
 /**
  * Kalles av appen etter innlogging. Gjør om invitasjoner sendt til brukerens
@@ -49,6 +50,9 @@ export const acceptInvites = onCall({ region: REGION }, async (req) => {
     });
     joined.push(clubId);
   }
+  // Én økt per klubb brukeren er med i (bare tellere, ingen personer).
+  const clubs = Object.keys(((await paths.user(me.uid).get()).get('clubs') as Record<string, string> | undefined) ?? {});
+  await Promise.all(clubs.map((c) => track(c, 'okter')));
   return { clubs: joined, platformAdmin };
 });
 

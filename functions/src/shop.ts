@@ -9,6 +9,7 @@ import { keepDays } from './shared/dugnad';
 import { parseOrder, shopClosesDay, shopIsOpen } from './shared/dugnadShop';
 import { addDays, osloDay } from './shared/time';
 import type { Dugnad, DugnadOrder, DugnadSeller } from './shared/model';
+import { track } from './appStats';
 
 export const placeOrder = onCall({ region: REGION, maxInstances: 5 }, async (req) => {
   const d = (req.data ?? {}) as Record<string, unknown>;
@@ -63,6 +64,7 @@ export const placeOrder = onCall({ region: REGION, maxInstances: 5 }, async (req
       `Betaling: ${result.payment}\n${result.delivery ? `Levering: ${result.delivery}\n` : ''}\n` +
       `Bestillingen slettes etter salget. Spørsmål om bestillingen tar du med laget.\n`);
   }
+  await track(clubId, 'bestilling');
   return {
     id: orderRef.id, total: order.total, lines: order.lines, sellerName: order.sellerName,
     payment: result.payment, delivery: result.delivery,

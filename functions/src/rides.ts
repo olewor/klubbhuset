@@ -7,6 +7,7 @@ import type { Club } from './shared/model';
 import { nextUsage } from './shared/platform';
 import { parseRide, RIDES_DAILY_LIMIT, type AwayMatch, type Ride } from './shared/rides';
 import { osloDay } from './shared/time';
+import { track } from './appStats';
 
 const hash = (t: string) => createHash('sha256').update(t).digest('hex');
 
@@ -36,6 +37,7 @@ export const rideAdd = onCall<Record<string, unknown>>({ region: REGION }, async
   const token = randomBytes(18).toString('base64url');
   const ride: Ride = { ...value, matchId, teamId: m.teamId, kickoff: m.kickoff, deleteAfter: m.deleteAfter, tokenHash: hash(token), createdAt: Date.now() };
   const ref = await paths.club(clubId).collection('rides').add(ride);
+  await track(clubId, 'samkjoring');
   return { rideId: ref.id, token };
 });
 

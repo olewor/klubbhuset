@@ -891,3 +891,17 @@ describe('invitasjon', () => {
     expect(inviteMail({ clubName: 'X', role: 'admin', teamNames: [], url: 'u' }).text).toContain('som baneansvarlig');
   });
 });
+
+describe('bruksstatistikk', () => {
+  it('summerer måneder per klubb og teller aktive dager', async () => {
+    const { summarizeUsage, usageDocId } = await import('./appStats');
+    expect(usageDocId('hbk', '2027-03-05')).toBe('hbk_2027-03');
+    const s = summarizeUsage([
+      { clubId: 'a', month: '2027-02', total: { booking: 3, okter: 5 }, days: { '01': { booking: 3 }, '02': { okter: 5 } }, updatedAt: 0 },
+      { clubId: 'a', month: '2027-03', total: { booking: 1 }, days: { '04': { booking: 1 }, '05': { booking: 0 } }, updatedAt: 0 },
+      { clubId: 'b', month: '2027-03', total: { dugnad: 2 }, days: { '04': { dugnad: 2 } }, updatedAt: 0 },
+    ]);
+    expect(s.get('a')).toEqual({ total: { booking: 4, okter: 5 }, activeDays: 3 });
+    expect(s.get('b')?.activeDays).toBe(1);
+  });
+});

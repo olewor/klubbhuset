@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import { useAuth, logout } from '../auth';
 import { api, type ClubOverview } from '../api';
 import { db } from '../firebase';
@@ -11,6 +11,7 @@ import {
   type Billing, type Plan, type SubscriptionStatus,
 } from '@shared/subscription';
 import { addMonths, osloDay } from '@shared/time';
+import { USAGE_KEYS, summarizeUsage, type UsageKey, type UsageMonth } from '@shared/appStats';
 import { CASE_STATUS_LABEL, type CaseReply, type CaseStatus, type HelpChat, type HelpMessage } from '@shared/platform';
 
 const TABS = [
@@ -19,6 +20,7 @@ const TABS = [
   ['henvendelser', 'Nettsiden'],
   ['ai', 'AI-samtaler'],
   ['faktura', 'Fakturagrunnlag'],
+  ['bruk', 'Bruk'],
 ] as const;
 
 const dateTime = (ms: number | null | undefined) =>
@@ -68,6 +70,7 @@ export function PlatformPage() {
         {tab === 'henvendelser' && <Cases kind="contact" />}
         {tab === 'ai' && <Chats />}
         {tab === 'faktura' && <Invoices />}
+        {tab === 'bruk' && <Usage />}
       </main>
     </>
   );
@@ -509,6 +512,61 @@ function Chats() {
           <div className="case-body"><Transcript messages={data.messages} /></div>
         </details>
       ))}
+    </section>
+  );
+}
+
+// ---------------- Bruk ----------------
+
+const PERIODS = [['0', 'Denne måneden'], ['1', 'Forrige måned'], ['3', 'Siste tre måneder']] as const;
+
+/** Anonym bruksstatistikk per klubb: hvilke funksjoner som brukes, og hvor mange dager klubben var aktiv. */
+function Usage() {
+  const [period, setPeriod] = useState<'0' | '1' | '3'>('0');
+  const [rows, setRows] = useState<Array<{ id: string; name: string; total: Partial<Record<UsageKey, number>>; activeDays: number }> | null>(null);
+  useEffect(() => {
+    let gone = false;
+    setRows(null);
+    const now = osloDay(Date.now()).slice(0, 7) + '-01';
+    const months = period === '0' ? [now] : period === '1' ? [addMonths(now, -1)] : [now, addMonths(now, -1), addMonths(now, -2)];
+    const keys = months.map((m) => m.slice(0, 7));
+    Promise.all([
+      getDocs(query(collection(db, 'usageStats'), where('month', 'in', keys))),
+      getDocs(collection(db, 'clubs')),
+    ]).then(([u, c]) => {
+      if (gone) return;
+      const sum = summarizeUsage(u.docs.map((d) => d.data() as UsageMonth));
+      setRows(c.docs.map((d) => ({ id: d.id, name: (d.get('name') as string) ?? d.id, ...(sum.get(d.id) ?? { total: {}, activeDays: 0 }) }))
+        .sort((a, b) => b.activeDays - a.activeDays || a.name.localeCompare(b.name, 'nb')));
+    }).catch(() => { if (!gone) setRows([]); });
+    return () => { gone = true; };
+  }, [period]);
+  const keys = Object.keys(USAGE_KEYS) as UsageKey[];
+  return (
+    <section className="card">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <h2 style={{ margin: 0 }}>Bruk per klubb</h2>
+        <div className="segmented" role="group" aria-label="Periode">
+          {PERIODS.map(([id, label]) => <button key={id} aria-pressed={period === id} onClick={() => setPeriod(id)}>{label}</button>)}
+        </div>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Bare tellere per klubb og dag, ingen personer og ingen informasjonskapsler. «Økter» er antall ganger noen åpnet appen innlogget. Telles fra 18. desember 2026.</p>
+      {!rows ? <Spinner /> : (
+        <div className="table-wrap">
+          <table className="drift-table">
+            <thead><tr><th>Klubb</th><th className="num">Aktive dager</th>{keys.map((k) => <th key={k} className="num">{USAGE_KEYS[k]}</th>)}</tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td><strong>{r.name}</strong></td>
+                  <td className="num">{r.activeDays}</td>
+                  {keys.map((k) => <td key={k} className="num">{r.total[k] ?? ''}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

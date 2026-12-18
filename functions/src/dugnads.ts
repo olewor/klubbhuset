@@ -12,6 +12,7 @@ import { canManageTeam, db, getMember, paths, REGION, requireString, requireWrit
 import type { Club, Dugnad, DugnadSignup } from './shared/model';
 import { keepDays, spotsLeft, validateSignup } from './shared/dugnad';
 import { addDays, osloDay } from './shared/time';
+import { track } from './appStats';
 
 const dugnadRef = (c: string, d: string) => db.doc(`clubs/${c}/dugnads/${d}`);
 const signups = (c: string) => db.collection(`clubs/${c}/dugnadSignups`);
@@ -74,6 +75,7 @@ export const dugnadSignup = onCall<SignupInput>({ region: REGION }, async (req) 
     tx.create(ref, s);
     tx.update(snap.ref, { taken: bump(dug.taken, d.role, 1), takenByTeam: bump(dug.takenByTeam, d.teamId, 1) });
   });
+  await track(clubId, 'dugnad');
   return { signupId: ref.id, token };
 });
 

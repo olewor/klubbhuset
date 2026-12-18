@@ -13,6 +13,7 @@ import { BLOCKING_STATUSES, MAX_SERIES_OCCURRENCES } from './shared/model';
 import { normalizeParts, validateRange, overlaps, partsOverlap, partsLabel, partsLabelLower, floorSlot, MAX_BOOKING_MS } from './shared/slots';
 import { isLockedDay, lockMessage } from './shared/allocation';
 import { osloDay, osloTime, addDays, atLocal, formatDayShort, formatRange } from './shared/time';
+import { track } from './appStats';
 
 interface CreateInput {
   clubId: string;
@@ -153,6 +154,7 @@ export const createBooking = onCall<CreateInput>({ region: REGION }, async (req)
       link: `/c/${clubId}/admin`,
     });
   }
+  await track(clubId, 'booking');
   return { status, results };
 });
 
@@ -372,6 +374,7 @@ export const moveBooking = onCall<MoveInput>({ region: REGION }, async (req) => 
   if (status === 'pending') {
     await notify(await adminUids(clubId), { clubId, title: 'Endret tid må godkjennes', body: `${b.title}: ${to} (var ${from})`, bookingId, link: `/c/${clubId}/admin` });
   }
+  await track(clubId, 'flytting');
   return { status };
 });
 

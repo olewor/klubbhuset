@@ -7,6 +7,7 @@ import type { Club, Team } from './shared/model';
 import { nextUsage } from './shared/platform';
 import { matchTrialTeams, parseTrial, TRIAL_DAILY_LIMIT, TRIAL_KEEP_DAYS, type TrialRequest } from './shared/trial';
 import { addDays, osloDay } from './shared/time';
+import { track } from './appStats';
 
 export const trialRequest = onCall<Record<string, unknown>>({ region: REGION }, async (req) => {
   const d = req.data ?? {};
@@ -51,5 +52,6 @@ export const trialRequest = onCall<Record<string, unknown>>({ region: REGION }, 
       `Hei ${value.parentName}!\n\nTakk for at ${value.childName} vil prøve å trene med ${club.name}${names.length ? ` (${names.join(', ')})` : ''}. ` +
       `Lagleder tar kontakt med deg.\n\nOpplysningene slettes automatisk etter ${TRIAL_KEEP_DAYS} dager.\n\nHilsen ${club.name}\n`);
   }
+  await track(clubId, 'provetrening');
   return { ok: true, teams: names };
 });
