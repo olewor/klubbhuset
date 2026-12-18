@@ -61,7 +61,7 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_GTM_ID` | Google Tag Manager på registreringen av ny klubb (`/ny-klubb`), for å måle annonser. Lastes bare etter «Godta» i samtykkebanneret, og aldri på klubbenes sider. Standard i arbeidsflyten er `GTM-MND627GC`. |
 | Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://app.lagtid.no` |
 | Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
-| Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser, forslag og AI-samtaler. Tilgangen settes ved neste innlogging. |
+| Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser, forslag og AI-samtaler. Tilgangen settes ved neste innlogging. Når en ny klubb registrerer seg, får de varsel i appen og push på mobilen (hvis de har slått på push under Min side), i tillegg til e-post til `CONTACT_EMAIL`. |
 
 ### Eget domene for appen (app.lagtid.no)
 

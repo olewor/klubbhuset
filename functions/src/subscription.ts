@@ -5,7 +5,7 @@ import { onCall, HttpsError, CallableRequest } from 'firebase-functions/v2/https
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
 import { db, paths, REGION, requireAuth, requireAdmin } from './core';
-import { sendMail } from './notify';
+import { notifyPlatformAdmins, sendMail } from './notify';
 import { addDays, formatDayLong, osloDay } from './shared/time';
 import { parseNewClub, newClubDoc } from './shared/platform';
 import {
@@ -79,6 +79,7 @@ export const registerClub = onCall({ region: REGION, maxInstances: 3 }, async (r
     `Trenger du hjelp, trykk «Hjelp» i appen eller svar på denne e-posten.\n\nHilsen Lagtid\n`,
     process.env.CONTACT_EMAIL || undefined);
   const to = process.env.CONTACT_EMAIL;
+  await notifyPlatformAdmins({ clubId: v.id, title: `Ny klubb i Lagtid: ${v.name}`, body: `${contactName} har registrert ${v.name}. Gratis til ${formatDayLong(trialEnds)}.`, link: '/drift' });
   if (to) await sendMail(to, `Ny klubb i Lagtid: ${v.name}`, `${v.name} (/c/${v.id}) har registrert seg.\n\nKontakt: ${contactName} <${email}>\nOrg.nr.: ${orgNumber}\nGratis til: ${trialEnds}\n`, email);
   return { id: v.id, trialEnds };
 });
