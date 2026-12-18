@@ -70,6 +70,10 @@ Er du lagt til i flere klubber, ser du alle. Når du åpner forsiden av appen, f
 
 Knappen «Hjelp» øverst på siden åpner hjelpen. Er du innlogget, kan du stille spørsmål om hvordan Lagtid brukes, og trykke «Spør». «Ny samtale» starter på nytt. Trenger du et menneske, trykker du «Send til support», fyller inn «Navn», «E-post (vi svarer hit)» og «Melding», og trykker «Send». Kryss av for «Ta med samtalen med hjelpen» hvis supporten skal se hva du har spurt om. Uten innlogging kan du sende melding til support, men ikke bruke AI-hjelpen.
 
+### Forslagskassen
+
+Har du en idé til hvordan Lagtid kan bli bedre, trykker du «Hjelp» og så «Foreslå en forbedring». Velg hva det gjelder under «Hva gjelder det?», skriv forslaget og trykk «Send forslag». Forslaget går til oss som lager Lagtid, ikke til klubben. Ønsker du svar, lar du «Dere kan kontakte meg» stå avkrysset; tar du bort krysset, sendes forslaget uten navn og e-post. Gjelder det baner, lag eller regler i klubben din, ta det heller med baneansvarlig.
+
 ### Uten innlogging
 
 Vil du bare se kalenderen eller en lagside, trenger du ikke logge inn. Bruk lenken klubben eller laglederen har delt.

@@ -416,6 +416,11 @@ service cloud.firestore {
       allow read: if platformAdmin();
       allow update: if platformAdmin() && statusChangeOnly();
     }
+    // Forslagskassen: forslag til forbedringer av Lagtid.
+    match /suggestions/{id} {
+      allow read: if platformAdmin();
+      allow update: if platformAdmin() && statusChangeOnly();
+    }
     match /helpChats/{id} {
       allow read: if platformAdmin();
     }

@@ -2,7 +2,7 @@ import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import { useAuth, logout } from '../auth';
-import { api, type ClubOverview } from '../api';
+import { api, type CaseKind, type ClubOverview } from '../api';
 import { db } from '../firebase';
 import { CenterSpinner, Spinner } from '../components/ui';
 import { useRun } from '../useRun';
@@ -12,12 +12,13 @@ import {
 } from '@shared/subscription';
 import { addMonths, osloDay } from '@shared/time';
 import { USAGE_KEYS, summarizeUsage, type UsageKey, type UsageMonth } from '@shared/appStats';
-import { CASE_STATUS_LABEL, type CaseReply, type CaseStatus, type HelpChat, type HelpMessage } from '@shared/platform';
+import { CASE_STATUS_LABEL, SUGGESTION_AREAS, type CaseReply, type CaseStatus, type HelpChat, type HelpMessage, type SuggestionArea } from '@shared/platform';
 
 const TABS = [
   ['klubber', 'Klubber'],
   ['support', 'Support'],
   ['henvendelser', 'Nettsiden'],
+  ['forslag', 'Forslag'],
   ['ai', 'AI-samtaler'],
   ['faktura', 'Fakturagrunnlag'],
   ['bruk', 'Bruk'],
@@ -68,6 +69,7 @@ export function PlatformPage() {
         {tab === 'klubber' && <Clubs />}
         {tab === 'support' && <Cases kind="support" />}
         {tab === 'henvendelser' && <Cases kind="contact" />}
+        {tab === 'forslag' && <Cases kind="suggestion" />}
         {tab === 'ai' && <Chats />}
         {tab === 'faktura' && <Invoices />}
         {tab === 'bruk' && <Usage />}
@@ -376,6 +378,7 @@ interface CaseDoc {
   clubId?: string | null;
   message: string;
   chat?: HelpMessage[];
+  area?: SuggestionArea;
   status?: CaseStatus;
   replies?: CaseReply[];
   createdAt: number;
@@ -383,11 +386,18 @@ interface CaseDoc {
 
 type Filter = 'open' | 'all' | 'closed';
 
-function Cases({ kind }: { kind: 'support' | 'contact' }) {
-  const col = kind === 'support' ? 'supportTickets' : 'contactMessages';
+const CASES: Record<CaseKind, { col: string; title: string }> = {
+  support: { col: 'supportTickets', title: 'Supportsaker fra appen' },
+  contact: { col: 'contactMessages', title: 'Henvendelser fra kontaktskjemaet' },
+  suggestion: { col: 'suggestions', title: 'Forslagskassen' },
+};
+
+function Cases({ kind }: { kind: CaseKind }) {
+  const { col, title } = CASES[kind];
   const [items, setItems] = useState<{ id: string; data: CaseDoc }[] | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<Filter>('open');
+  const [area, setArea] = useState<SuggestionArea | ''>('');
 
   useEffect(() => {
     setItems(null);
@@ -398,6 +408,7 @@ function Cases({ kind }: { kind: 'support' | 'contact' }) {
 
   const shown = (items ?? []).filter((c) => {
     const st = c.data.status ?? 'new';
+    if (area && (c.data.area ?? 'annet') !== area) return false;
     return filter === 'all' || (filter === 'closed' ? st === 'closed' : st !== 'closed');
   });
   const newCount = (items ?? []).filter((c) => (c.data.status ?? 'new') === 'new').length;
@@ -406,9 +417,18 @@ function Cases({ kind }: { kind: 'support' | 'contact' }) {
     <section className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h2 style={{ margin: 0 }}>
-          {kind === 'support' ? 'Supportsaker fra appen' : 'Henvendelser fra kontaktskjemaet'}
+          {title}
           {newCount > 0 && <span className="badge-dot">{newCount}</span>}
         </h2>
+        <div className="row">
+        {kind === 'suggestion' && (
+          <label className="row small">Område
+            <select value={area} onChange={(e) => setArea(e.target.value as SuggestionArea | '')}>
+              <option value="">Alle</option>
+              {(Object.keys(SUGGESTION_AREAS) as SuggestionArea[]).map((a) => <option key={a} value={a}>{SUGGESTION_AREAS[a]}</option>)}
+            </select>
+          </label>
+        )}
         <label className="row small">Vis
           <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
             <option value="open">Åpne</option>
@@ -416,6 +436,7 @@ function Cases({ kind }: { kind: 'support' | 'contact' }) {
             <option value="all">Alle</option>
           </select>
         </label>
+        </div>
       </div>
       {error && <p className="help-error">{error}</p>}
       {!items ? <Spinner /> : shown.length === 0 ? <p className="muted" style={{ margin: 0 }}>Ingen her.</p> : (
@@ -426,7 +447,7 @@ function Cases({ kind }: { kind: 'support' | 'contact' }) {
   );
 }
 
-function CaseItem({ kind, id, c, col }: { kind: 'support' | 'contact'; id: string; c: CaseDoc; col: string }) {
+function CaseItem({ kind, id, c, col }: { kind: CaseKind; id: string; c: CaseDoc; col: string }) {
   const [reply, setReply] = useState('');
   const { busy, run } = useRun();
   const status = c.status ?? 'new';
@@ -442,13 +463,14 @@ function CaseItem({ kind, id, c, col }: { kind: 'support' | 'contact'; id: strin
     <details className="case">
       <summary>
         <span className={`pill st-${status}`}>{CASE_STATUS_LABEL[status]}</span>
-        <span className="who-line">{c.name || c.email}</span>
+        <span className="who-line">{c.name || c.email || 'Anonym'}</span>
+        {c.area && <span className="pill">{SUGGESTION_AREAS[c.area] ?? c.area}</span>}
         {club && <span className="muted">{club}</span>}
         <span className="muted small">{dateTime(c.createdAt)}</span>
         <span className="muted" style={{ flexBasis: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.message}</span>
       </summary>
       <div className="case-body">
-        <p style={{ margin: 0 }}><a href={`mailto:${c.email}`}>{c.email}</a>{c.clubId && <> · <Link to={`/c/${c.clubId}`}>{c.clubId}</Link></>}{c.club && <> · {c.club}</>}</p>
+        <p style={{ margin: 0 }}>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : <span className="muted">Ingen e-post – kan ikke besvares</span>}{c.clubId && <> · <Link to={`/c/${c.clubId}`}>{c.clubId}</Link></>}{c.club && <> · {c.club}</>}</p>
         <p className="case-text">{c.message}</p>
         {c.chat && c.chat.length > 0 && (
           <details>
@@ -460,11 +482,13 @@ function CaseItem({ kind, id, c, col }: { kind: 'support' | 'contact'; id: strin
           <p key={i} className="case-reply"><span className="small muted">Svar {dateTime(r.at)} · {r.by}</span>{'\n'}{r.text}</p>
         ))}
         <form className="stack" onSubmit={send}>
-          <label className="field">Svar på e-post til {c.email}
-            <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={4} maxLength={8000} />
-          </label>
+          {c.email && (
+            <label className="field">Svar på e-post til {c.email}
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={4} maxLength={8000} />
+            </label>
+          )}
           <div className="row">
-            <button className="primary" type="submit" disabled={busy || reply.trim().length < 2}>Send svar</button>
+            {c.email && <button className="primary" type="submit" disabled={busy || reply.trim().length < 2}>Send svar</button>}
             <label className="row small">Status
               <select value={status} onChange={(e) => setStatus(e.target.value as CaseStatus)} disabled={busy}>
                 {(Object.keys(CASE_STATUS_LABEL) as CaseStatus[]).map((s) => <option key={s} value={s}>{CASE_STATUS_LABEL[s]}</option>)}

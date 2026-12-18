@@ -124,7 +124,8 @@ export const platformOverview = onCall({ region: REGION, timeoutSeconds: 120 }, 
 /** Svar på en supportsak eller en henvendelse fra nettsiden. Sendes på e-post. */
 export const platformReply = onCall({ region: REGION }, async (req) => {
   const me = requirePlatformAdmin(req);
-  const kind = req.data?.kind === 'contact' ? 'contactMessages' : req.data?.kind === 'support' ? 'supportTickets' : null;
+  const kinds: Record<string, string> = { contact: 'contactMessages', support: 'supportTickets', suggestion: 'suggestions' };
+  const kind = typeof req.data?.kind === 'string' ? kinds[req.data.kind] ?? null : null;
   if (!kind) throw new HttpsError('invalid-argument', 'Ukjent type.');
   const id = requireString(req.data.id, 'sak');
   const text = typeof req.data.text === 'string' ? req.data.text.trim().slice(0, 8000) : '';
@@ -133,9 +134,11 @@ export const platformReply = onCall({ region: REGION }, async (req) => {
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found', 'Fant ikke saken.');
   const to = snap.get('email') as string;
+  if (!to) throw new HttpsError('failed-precondition', 'Avsenderen la ikke igjen e-postadresse, så det går ikke å svare.');
   const original = (snap.get('message') as string) ?? '';
   const quoted = original.split('\n').map((l) => `> ${l}`).join('\n');
-  const sent = await sendMail(to, 'Svar fra Lagtid', `${text}\n\n—\nDu skrev:\n${quoted}\n`, process.env.CONTACT_EMAIL || undefined);
+  const subject = req.data.kind === 'suggestion' ? 'Svar på forslaget ditt til Lagtid' : 'Svar fra Lagtid';
+  const sent = await sendMail(to, subject, `${text}\n\n—\nDu skrev:\n${quoted}\n`, process.env.CONTACT_EMAIL || undefined);
   if (!sent) throw new HttpsError('failed-precondition', 'E-post er ikke satt opp, eller sendingen feilet. Svaret ble ikke sendt.');
   const reply: CaseReply = { text, at: Date.now(), by: me.email ?? me.uid };
   const replies = [...((snap.get('replies') as CaseReply[] | undefined) ?? []), reply];
@@ -151,7 +154,7 @@ export const cleanupPlatform = onSchedule({ schedule: '40 3 * * *', timeZone: 'E
   let n = 0;
   const chats = await db.collection('helpChats').where('updatedAt', '<', now - HELP_KEEP_DAYS * DAY).limit(400).get();
   chats.forEach((d) => { batch.delete(d.ref); n++; });
-  for (const col of ['supportTickets', 'contactMessages']) {
+  for (const col of ['supportTickets', 'contactMessages', 'suggestions']) {
     const old = await db.collection(col).where('updatedAt', '<', now - CASE_KEEP_DAYS * DAY).limit(200).get();
     old.forEach((d) => { if (d.get('status') === 'closed') { batch.delete(d.ref); n++; } });
   }

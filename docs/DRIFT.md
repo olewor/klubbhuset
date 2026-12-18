@@ -60,7 +60,7 @@ Repo → Settings → Environments: lag `test` og `prod`. Gi `prod` gjerne «Req
 | Variable | `VITE_APP_HOST` | Eget domene for appen, f.eks. `app.lagtid.no`. Når den er satt, sendes besøk på `{prosjekt}.web.app` og `.firebaseapp.com` videre dit. Sett den først når domenet virker. |
 | Variable | `MAIL_FROM`, `APP_URL` | For eksempel `Lagtid <varsel@lagtid.no>` og `https://app.lagtid.no` |
 | Variable | `CONTACT_EMAIL` | Mottaker for kontaktskjemaet på produktsiden (kun testprosjektet). Tom: henvendelser lagres bare i `contactMessages`. |
-| Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser og AI-samtaler. Tilgangen settes ved neste innlogging. |
+| Variable | `PLATFORM_ADMINS` | E-postadressene (kommaseparert) som får tilgang til driftssiden `/drift`: alle klubber, ny klubb, support, henvendelser, forslag og AI-samtaler. Tilgangen settes ved neste innlogging. |
 
 ### Eget domene for appen (app.lagtid.no)
 
@@ -206,6 +206,9 @@ Gjenoppretting gjøres til en ny database. Se Googles dokumentasjon.
 - **Supportsaker** (`supportTickets`) kommer fra «Send til support» i hjelpen, også fra folk som ikke er logget inn.
   De og henvendelsene fra nettsiden (`contactMessages`) besvares på driftssiden, og svaret går på e-post.
   Avsluttede saker slettes etter ett år (`cleanupPlatform`, hver natt).
+- **Forslagskassen** (`suggestions`, fanen «Forslag»): «Foreslå en forbedring» i hjelpen. Brukeren velger område og kan
+  sende uten navn og e-post; da kan forslaget ikke besvares. Uten innlogging tas det imot maks 100 forslag i døgnet
+  (`meta/suggestionUsage`). Nye forslag varsles til `CONTACT_EMAIL`. Avsluttede forslag slettes etter ett år.
 
 ## Abonnement og fakturering
 

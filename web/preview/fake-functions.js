@@ -19,6 +19,7 @@ const handlers = {
     answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
   }),
   createSupportTicket: () => ({ id: 'demo' }),
+  submitSuggestion: () => ({ id: 'demo' }),
   // Samkjøring, som functions/src/rides.ts.
   rideAdd: (d) => {
     const { value, errors } = parseRide(d);

@@ -12,7 +12,7 @@ export { rentalRequest, reviewRental } from './rental';
 export { notifyTrainingRound, suggestTrainingPlanAI } from './planning';
 export { contact } from './contact';
 export { platformCreateClub, platformJoinClub, platformOverview, platformReply, cleanupPlatform } from './platform';
-export { askHelp, createSupportTicket } from './help';
+export { askHelp, createSupportTicket, submitSuggestion } from './help';
 export { registerClub, cancelSubscription, updateBillingContact, platformUpdateBilling, subscriptionDaily } from './subscription';
 export { placeOrder } from './shop';
 export { setClubAiKey } from './aiKey';

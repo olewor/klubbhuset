@@ -537,7 +537,7 @@ describe('kontaktskjema', () => {
   });
 });
 
-import { parseAdminList, parseNewClub, parseTicket, cleanChat, chatWindow, nextUsage, HELP_MAX_TURNS } from './platform';
+import { parseAdminList, parseNewClub, parseSuggestion, parseTicket, cleanChat, chatWindow, nextUsage, HELP_MAX_TURNS } from './platform';
 
 describe('plattform', () => {
   it('leser listen over driftsansvarlige', () => {
@@ -557,6 +557,15 @@ describe('plattform', () => {
     expect(r.ok && r.value.email).toBe('meg@b.no');
     expect(parseTicket({ message: 'Får ikke booket' }, null)).toMatchObject({ ok: false });
     expect(parseTicket({ email: 'a@b.no', message: 'x' }, null)).toMatchObject({ ok: false });
+  });
+  it('tar imot forslag med eller uten e-post', () => {
+    const r = parseSuggestion({ email: 'annen@b.no', message: 'Kalender i Outlook', area: 'baner' }, 'Meg@b.no');
+    expect(r.ok && r.value).toMatchObject({ email: 'meg@b.no', area: 'baner' });
+    const anon = parseSuggestion({ email: 'a@b.no', name: 'Ola', message: 'Mørk modus', reply: false, area: 'tull' }, 'meg@b.no');
+    expect(anon.ok && anon.value).toMatchObject({ email: '', name: '', area: 'annet' });
+    expect(parseSuggestion({ message: 'Uten svar ønsket' }, null)).toMatchObject({ ok: true });
+    expect(parseSuggestion({ email: 'nei', message: 'Mørk modus' }, null)).toMatchObject({ ok: false });
+    expect(parseSuggestion({ message: 'x' }, null)).toMatchObject({ ok: false });
   });
   it('rydder samtalen fra klienten', () => {
     const chat = cleanChat([{ role: 'user', content: 'Hei' }, { role: 'system', content: 'x' }, { role: 'assistant', content: 1 }, null]);
