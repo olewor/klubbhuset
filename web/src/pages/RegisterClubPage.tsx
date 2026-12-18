@@ -4,6 +4,7 @@ import { useAuth } from '../auth';
 import { api } from '../api';
 import { errorText } from '../firebase';
 import { CenterSpinner } from '../components/ui';
+import { ConsentBanner, trackConversion } from '../components/ConsentBanner';
 import { DEFAULT_TRIAL_ENDS, PRICE_HALFYEAR, PRICE_MONTH, TRIAL_NOTICE_DAYS, validOrgNumber } from '@shared/subscription';
 import { formatDayLong } from '@shared/time';
 
@@ -35,6 +36,7 @@ export function RegisterClubPage() {
           <p style={{ margin: 0 }}>Gratis til og med {formatDayLong(DEFAULT_TRIAL_ENDS)}. Logg inn først, så registrerer du klubben på neste side. Du blir baneansvarlig og kan invitere andre etterpå.</p>
           <Link className="btn primary big" to="/logg-inn?neste=%2Fny-klubb">Logg inn og fortsett</Link>
         </div>
+        <ConsentBanner />
       </div>
     );
   }
@@ -48,6 +50,7 @@ export function RegisterClubPage() {
     setBusy(true);
     try {
       const r = await api.registerClub({ name, shortName, id: id || slug(name), orgNumber, contactName: contactName || user.displayName || '', acceptTerms: accept });
+      trackConversion('klubb_registrert');
       navigate(`/c/${r.id}/oppstart`, { replace: true });
     } catch (err) {
       setError(errorText(err));
@@ -106,6 +109,7 @@ export function RegisterClubPage() {
           <Link to="/">Avbryt</Link>
         </div>
       </form>
+      <ConsentBanner />
     </div>
   );
 }

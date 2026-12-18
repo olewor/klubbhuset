@@ -31,6 +31,8 @@ jobs:
       VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
       VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'Lagtid' }}
       VITE_APP_HOST: ${{ vars.VITE_APP_HOST }}
+      # Google Tag Manager på registreringen av ny klubb (bare etter samtykke). Tom = ingen måling.
+      VITE_GTM_ID: ${{ vars.VITE_GTM_ID || 'GTM-MND627GC' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
