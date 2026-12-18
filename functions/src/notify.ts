@@ -1,9 +1,11 @@
 // Varsler: lagres i appen, sendes som push (FCM) og eventuelt som e-post.
 // E-post sendes bare hvis RESEND_API_KEY er satt (se DRIFT.md).
 
+import { getAuth } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
 import { db, paths } from './core';
+import { parseAdminList } from './shared/platform';
 
 export interface NotifyInput {
   clubId: string;
@@ -36,6 +38,24 @@ export async function notify(uids: string[], n: NotifyInput): Promise<void> {
   await batch.commit();
 
   await Promise.all([sendPush(unique, n), n.email ? sendEmail(unique, n) : Promise.resolve()]);
+}
+
+/**
+ * Varsel i appen og push til driftsansvarlige for Lagtid (PLATFORM_ADMINS), f.eks. når en ny klubb registrerer seg.
+ * Bare de som har logget inn minst én gang og slått på push, får push.
+ */
+export async function notifyPlatformAdmins(n: NotifyInput): Promise<void> {
+  const uids: string[] = [];
+  for (const email of parseAdminList(process.env.PLATFORM_ADMINS)) {
+    try {
+      uids.push((await getAuth().getUserByEmail(email)).uid);
+    } catch { /* har ikke logget inn ennå */ }
+  }
+  try {
+    await notify(uids, { ...n, email: false });
+  } catch (e) {
+    logger.warn('Varsel til driftsansvarlige feilet', e);
+  }
 }
 
 async function sendPush(uids: string[], n: NotifyInput) {

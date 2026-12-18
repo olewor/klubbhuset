@@ -62,6 +62,11 @@ jobs:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       - name: Publiser til Firebase
         run: npx --yes firebase-tools@latest deploy --project "${{ vars.VITE_FIREBASE_PROJECT_ID }}" --only hosting,functions,firestore --force --non-interactive
+      # Demoen med testdata (Eksempel IL) legges på lagtid.no/demo.
+      - name: Bygg demoen til lagtid.no/demo
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') && !(github.event_name == 'workflow_dispatch' && inputs.target == 'prod') }}
+        working-directory: web
+        run: npx vite build --config vite.demo-static.config.ts && rm -rf ../site/demo && cp -r dist-demo ../site/demo
       # Produktsiden (site/) har egen firebase.json og publiseres bare fra testprosjektet,
       # etter funksjonene, siden skjemaet bruker funksjonen «contact».
       - name: Publiser nettsiden (lagtid.no)
