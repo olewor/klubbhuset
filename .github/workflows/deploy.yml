@@ -34,7 +34,7 @@ jobs:
       # Google Tag Manager på registreringen av ny klubb (bare etter samtykke). Tom = ingen måling.
       VITE_GTM_ID: ${{ vars.VITE_GTM_ID || 'GTM-MND627GC' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
