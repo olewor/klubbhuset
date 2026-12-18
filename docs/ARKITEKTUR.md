@@ -37,6 +37,7 @@ clubs/{clubId}                         Klubb: navn, farge, bookingMode, garderob
   dugnadOrders/{id}                    Bestilling fra bestillingssiden: kjøper, produkter, sum, status (slettes etter salget)
   keys/{id}                            Nøkkel/brikke: hva den går til, hvem som har den (holderUid), frister (admin; innehaver ser sin)
   trialRequests/{id}                   Prøvetrening: barn, fødselsår, foresatt, kontakt, lag, leaderUids (slettes etter 90 dager)
+  suggestions/{id}                     Forslagskassen: forslag, valgfritt navn og e-post, status (slettes etter ett år)
   sponsors/{id}                        Sponsor: navn, logo (data-URL), nettside, teamIds (tom = hele klubben). Offentlig
   awayMatches/{id}                     Bortekamp fra kampsynken (bare kampinfo). Offentlig
   rides/{id}                           Samkjøring: kamp, tilbyr/trenger, fornavn, plasser, kommentar. Offentlig, ryddes etter kampen
@@ -236,6 +237,7 @@ Bruker klubbens egen AI-nøkkel (se AI-forslag over), via `askJson` i `aiProvide
 
 - **Utstyr og ressurser** er baner med `resource: true` og én del. De bookes som baner, men får ikke kamper og vises ikke på infoskjermen.
 - **Nøkler** (`keys`): bare baneansvarlig skriver. Personen som har nøkkelen, ser den på Min side (`holderUid`). `remindKeys` sender varsel og e-post til alle som har nøkler ute, eller bare dem over fristen.
+- **Forslagskassen** (`clubSuggestion`, uten innlogging): av som standard (`Club.suggestionBox`). Honningfelt og grense per klubb per dag (`meta/suggestionUsage`). Lagres uten uid, så anonyme forslag forblir anonyme. Baneansvarlig får varsel. Forslag til Lagtid (`submitSuggestion`) ligger i rotsamlingen `suggestions` og leses på driftssiden; ryddejobben filtrerer på `deleteAfter`, som bare klubbforslagene har.
 - **Prøvetrening** (`trialRequest`, uten innlogging): honningfelt og grense per klubb per dag (`meta/trialUsage`). Lagene velges ut fra `Team.birthYears` og `Team.gender`. Laglederne lagres i `leaderUids`, så reglene kan gi dem lesetilgang med `array-contains`.
 - **Rapport til kommunen** regnes ut i nettleseren (`shared/report.ts`) fra bookinger i perioden og spillerlistene. Ingen nye data lagres.
 - **Sponsorer** (`sponsors`) er åpne for lesing og skrives bare av baneansvarlig. Infoskjermen følger endringer live; lagsiden leser én gang.

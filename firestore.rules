@@ -133,8 +133,9 @@ service cloud.firestore {
       allow read: if true;
       // Klubber opprettes på driftssiden (platformCreateClub) eller med scripts/create-club.mjs.
       allow update: if isAdmin(clubId)
-        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial', 'carpool'])
+        && onlyChanges(['name', 'shortName', 'primaryColor', 'logoUrl', 'bookingMode', 'lockerRooms', 'dayStartHour', 'dayEndHour', 'reminders', 'groupColors', 'dugnadTemplates', 'dugnadKeepDays', 'rental', 'usageReport', 'rosterChecks', 'refereeFees', 'bookingLock', 'trial', 'carpool', 'suggestionBox'])
         && (!('carpool' in request.resource.data) || (request.resource.data.carpool is map && request.resource.data.carpool.keys().hasOnly(['enabled']) && request.resource.data.carpool.enabled is bool))
+        && (!('suggestionBox' in request.resource.data) || (request.resource.data.suggestionBox is map && request.resource.data.suggestionBox.keys().hasOnly(['enabled', 'info']) && request.resource.data.suggestionBox.enabled is bool && (!('info' in request.resource.data.suggestionBox) || (request.resource.data.suggestionBox.info is string && request.resource.data.suggestionBox.info.size() <= 2000))))
         && (!('trial' in request.resource.data) || (request.resource.data.trial is map && request.resource.data.trial.keys().hasOnly(['enabled', 'info']) && request.resource.data.trial.enabled is bool && (!('info' in request.resource.data.trial) || (request.resource.data.trial.info is string && request.resource.data.trial.info.size() <= 2000))))
         && (!('logoUrl' in request.resource.data) || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 200000))
         && (!('bookingLock' in request.resource.data) || request.resource.data.bookingLock == null || (request.resource.data.bookingLock is map && request.resource.data.bookingLock.keys().hasOnly(['from', 'to', 'note']) && request.resource.data.bookingLock.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
@@ -341,6 +342,14 @@ service cloud.firestore {
         allow create: if false;
       }
 
+      // Forslagskassen: opprettes av funksjonen clubSuggestion. Bare baneansvarlig leser.
+      match /suggestions/{id} {
+        allow read, delete: if isAdmin(clubId);
+        allow update: if isAdmin(clubId) && onlyChanges(['status', 'updatedAt'])
+          && request.resource.data.status in ['new', 'read', 'done'];
+        allow create: if false;
+      }
+
       // Nøkler og tilgang. Baneansvarlig fører registeret. Den som har en nøkkel, ser sine egne.
       match /keys/{keyId} {
         allow read: if isAdmin(clubId) || (signedIn() && resource.data.holderUid == request.auth.uid);
@@ -413,6 +422,11 @@ service cloud.firestore {
       allow update: if platformAdmin() && statusChangeOnly();
     }
     match /supportTickets/{id} {
+      allow read: if platformAdmin();
+      allow update: if platformAdmin() && statusChangeOnly();
+    }
+    // Forslagskassen: forslag til forbedringer av Lagtid.
+    match /suggestions/{id} {
       allow read: if platformAdmin();
       allow update: if platformAdmin() && statusChangeOnly();
     }

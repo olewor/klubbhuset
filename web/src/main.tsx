@@ -20,6 +20,7 @@ import { PlatformPage } from './pages/PlatformPage';
 import { RegisterClubPage } from './pages/RegisterClubPage';
 import { SetupPage } from './pages/SetupPage';
 import { ShopPage } from './pages/ShopPage';
+import { ClubSuggestionPage } from './pages/ClubSuggestionPage';
 import { TrialPage } from './pages/TrialPage';
 import { firebaseConfig } from './firebase';
 
@@ -57,6 +58,7 @@ function ClubRoutes() {
           <Route path="lag/:teamId" element={<TeamPage />} />
           <Route path="leie" element={<RentalPage />} />
           <Route path="provetrening" element={<TrialPage />} />
+          <Route path="forslag" element={<ClubSuggestionPage />} />
           <Route path="onsker/:roundId" element={<WishPage />} />
           <Route path="salg/:dugnadId" element={<ShopPage />} />
           <Route path="salg/:dugnadId/:sellerId" element={<ShopPage />} />

@@ -5,19 +5,19 @@ import { useAuth } from '../auth';
 import { api } from '../api';
 import { errorText } from '../firebase';
 import { Spinner } from './ui';
-import type { HelpMessage } from '@shared/platform';
+import { SUGGESTION_AREAS, type HelpMessage, type SuggestionArea } from '@shared/platform';
 
 const CHAT_KEY = 'lagtid.helpChat';
 
-/** Hjelpeknapp i toppmenyen. Åpner AI-hjelpen og skjemaet for support. */
-export function HelpButton({ clubId }: { clubId?: string | null }) {
+/** Hjelpeknapp i toppmenyen. Åpner AI-hjelpen, skjemaet for support og forslagskassen. */
+export function HelpButton({ clubId, clubBox }: { clubId?: string | null; clubBox?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className="small help-btn" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Hjelp">
         <span aria-hidden="true" className="help-q">?</span><span className="help-label">Hjelp</span>
       </button>
-      {open && createPortal(<HelpPanel clubId={clubId ?? null} onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<HelpPanel clubId={clubId ?? null} clubBox={!!clubBox} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -32,11 +32,12 @@ function loadChat(): SavedChat {
   return { chatId: null, messages: [] };
 }
 
-export function HelpPanel({ clubId, onClose }: { clubId: string | null; onClose: () => void }) {
+export function HelpPanel({ clubId, clubBox, onClose }: { clubId: string | null; clubBox?: boolean; onClose: () => void }) {
   const { user } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const [chat, setChat] = useState<SavedChat>(loadChat);
-  const [mode, setMode] = useState<'chat' | 'support'>(user ? 'chat' : 'support');
+  const [mode, setMode] = useState<'chat' | 'support' | 'idea'>(user ? 'chat' : 'support');
+  const back = user ? () => setMode('chat') : () => setMode('support');
 
   useEffect(() => {
     const d = ref.current;
@@ -48,23 +49,26 @@ export function HelpPanel({ clubId, onClose }: { clubId: string | null; onClose:
   return (
     <dialog ref={ref} className="help-dialog" aria-labelledby="help-title" onClose={onClose} onCancel={onClose}>
       <div className="help-head">
-        <h2 id="help-title">{mode === 'chat' ? 'Hjelp' : 'Kontakt support'}</h2>
+        <h2 id="help-title">{mode === 'chat' ? 'Hjelp' : mode === 'idea' ? 'Forslagskassen' : 'Kontakt support'}</h2>
         <button className="small" onClick={onClose}>Lukk</button>
       </div>
-      {mode === 'chat' && user ? (
-        <HelpChat clubId={clubId} chat={chat} setChat={setChat} onSupport={() => setMode('support')} />
+      {mode === 'idea' ? (
+        <SuggestionForm clubId={clubId} clubBox={!!clubBox} onBack={back} onClose={onClose} />
+      ) : mode === 'chat' && user ? (
+        <HelpChat clubId={clubId} chat={chat} setChat={setChat} onSupport={() => setMode('support')} onIdea={() => setMode('idea')} />
       ) : (
-        <SupportForm clubId={clubId} chat={chat.messages} onBack={user ? () => setMode('chat') : undefined} />
+        <SupportForm clubId={clubId} chat={chat.messages} onBack={user ? () => setMode('chat') : undefined} onIdea={() => setMode('idea')} />
       )}
     </dialog>
   );
 }
 
-function HelpChat({ clubId, chat, setChat, onSupport }: {
+function HelpChat({ clubId, chat, setChat, onSupport, onIdea }: {
   clubId: string | null;
   chat: SavedChat;
   setChat: (c: SavedChat) => void;
   onSupport: () => void;
+  onIdea: () => void;
 }) {
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -121,6 +125,7 @@ function HelpChat({ clubId, chat, setChat, onSupport }: {
       </form>
       <div className="help-foot">
         <button className="small" onClick={onSupport}>Send til support</button>
+        <button className="small" onClick={onIdea}>Foreslå en forbedring</button>
         {chat.messages.length > 0 && <button className="small" onClick={() => setChat({ chatId: null, messages: [] })}>Ny samtale</button>}
       </div>
       <p className="small muted" style={{ margin: 0 }}>
@@ -131,7 +136,7 @@ function HelpChat({ clubId, chat, setChat, onSupport }: {
   );
 }
 
-function SupportForm({ clubId, chat, onBack }: { clubId: string | null; chat: HelpMessage[]; onBack?: () => void }) {
+function SupportForm({ clubId, chat, onBack, onIdea }: { clubId: string | null; chat: HelpMessage[]; onBack?: () => void; onIdea: () => void }) {
   const { user } = useAuth();
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
@@ -185,8 +190,86 @@ function SupportForm({ clubId, chat, onBack }: { clubId: string | null; chat: He
       <div className="row">
         <button className="primary" type="submit" disabled={busy || message.trim().length < 5}>{busy ? 'Sender …' : 'Send'}</button>
         {onBack && <button type="button" onClick={onBack}>Tilbake</button>}
+        <button type="button" className="small" onClick={onIdea}>Har du heller et forslag?</button>
       </div>
       <p className="small muted" style={{ margin: 0 }}>Vi bruker opplysningene bare til å svare deg, og sletter saken når den er avsluttet.</p>
+    </form>
+  );
+}
+
+/** Forslagskassen: forslag til hvordan Lagtid kan bli bedre. Kan sendes uten navn og e-post. */
+function SuggestionForm({ clubId, clubBox, onBack, onClose }: { clubId: string | null; clubBox: boolean; onBack: () => void; onClose: () => void }) {
+  const { user } = useAuth();
+  const [message, setMessage] = useState('');
+  const [area, setArea] = useState<SuggestionArea>('annet');
+  const [reply, setReply] = useState(true);
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [website, setWebsite] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.submitSuggestion({ message, area, reply, clubId, website, ...(!user && reply ? { email, name } : {}) });
+      setSent(true);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sent) {
+    return (
+      <div className="help-body">
+        <p className="card ok" role="status" style={{ margin: 0 }}>
+          Takk for forslaget! Vi leser alle forslag{reply && (user?.email || email) ? ', og tar kontakt hvis vi har spørsmål' : ''}.
+        </p>
+        <div className="row">
+          <button className="small" onClick={() => { setSent(false); setMessage(''); }}>Send et forslag til</button>
+          <button className="small" onClick={onBack}>Tilbake</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <form className="help-body" onSubmit={send}>
+      <p style={{ margin: 0 }}>
+        Savner du noe, eller er noe tungvint? Forslagene går til oss som lager Lagtid, ikke til klubben.
+        {clubBox && clubId
+          ? <> Gjelder det klubben din, bruk heller <Link to={`/c/${clubId}/forslag`} onClick={onClose}>klubbens forslagskasse</Link>.</>
+          : ' Gjelder det baner eller lag i klubben din, ta det med baneansvarlig.'}
+      </p>
+      <label className="field">Hva gjelder det?
+        <select value={area} onChange={(e) => setArea(e.target.value as SuggestionArea)}>
+          {(Object.keys(SUGGESTION_AREAS) as SuggestionArea[]).map((a) => <option key={a} value={a}>{SUGGESTION_AREAS[a]}</option>)}
+        </select>
+      </label>
+      <label className="field">Forslag<textarea required value={message} onChange={(e) => setMessage(e.target.value)} maxLength={4000} rows={5} /></label>
+      <label className="check">
+        <input type="checkbox" checked={reply} onChange={(e) => setReply(e.target.checked)} />
+        {user?.email ? `Dere kan kontakte meg på ${user.email}` : 'Jeg vil gjerne ha svar'}
+      </label>
+      {!user && reply && (
+        <>
+          <label className="field">Navn (valgfritt)<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} /></label>
+          <label className="field">E-post<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} /></label>
+        </>
+      )}
+      <label className="sr-only" aria-hidden="true">Nettside<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+      {error && <p className="help-error" role="alert">{error}</p>}
+      <div className="row">
+        <button className="primary" type="submit" disabled={busy || message.trim().length < 5}>{busy ? 'Sender …' : 'Send forslag'}</button>
+        <button type="button" onClick={onBack}>Tilbake</button>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        {reply ? 'Navn og e-post brukes bare til å svare deg.' : 'Forslaget sendes uten navn og e-post.'} Ikke skriv personopplysninger om andre.
+      </p>
     </form>
   );
 }

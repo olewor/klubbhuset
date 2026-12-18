@@ -10,8 +10,8 @@ import { db, REGION, requireAuth, getMember } from './core';
 import { sendMail } from './notify';
 import { osloDay } from './shared/time';
 import {
-  chatWindow, cleanChat, nextUsage, parseTicket, HELP_QUESTION_MAX,
-  type HelpChat, type HelpMessage, type SupportTicket,
+  chatWindow, cleanChat, nextUsage, parseSuggestion, parseTicket, HELP_QUESTION_MAX, SUGGESTION_AREAS,
+  type HelpChat, type HelpMessage, type Suggestion, type SupportTicket,
 } from './shared/platform';
 
 const MODEL = 'claude-sonnet-5-5';
@@ -111,6 +111,45 @@ export const createSupportTicket = onCall({ region: REGION, maxInstances: 3 }, a
   if (to) {
     await sendMail(to, `Lagtid support: ${name || v.email}${v.clubId ? ` (${v.clubId})` : ''}`,
       `Ny supportsak\n\nFra: ${name || '–'} <${v.email}>\nKlubb: ${v.clubId ?? '–'}\n\n${v.message}\n`, v.email);
+  }
+  return { id: ref.id };
+});
+
+/**
+ * Forslagskassen: forslag til forbedringer av Lagtid. Kan sendes anonymt.
+ * Forslagene leses på driftssiden (fanen «Forslag»).
+ */
+export const submitSuggestion = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
+  const b = (req.data && typeof req.data === 'object' ? req.data : {}) as Record<string, unknown>;
+  // Felle for roboter: feltet er skjult for mennesker.
+  if (typeof b.website === 'string' && b.website) return { id: null };
+  const verified = req.auth?.token.email_verified === true;
+  const authEmail = verified ? ((req.auth?.token.email as string | undefined) ?? null) : null;
+  const parsed = parseSuggestion(b, authEmail);
+  if (!parsed.ok) throw new HttpsError('invalid-argument', parsed.error);
+  const v = parsed.value;
+  const now = Date.now();
+  // Uten innlogging: et lite døgntak, så skjemaet ikke kan brukes til å fylle databasen.
+  if (!req.auth) {
+    const ref = db.doc('meta/suggestionUsage');
+    await db.runTransaction(async (tx) => {
+      const cur = (await tx.get(ref)).data() as { day?: string; count?: number } | undefined;
+      const next = nextUsage(cur, osloDay(now), 100);
+      if (!next) throw new HttpsError('resource-exhausted', 'Forslagskassen tar ikke imot flere anonyme forslag i dag. Prøv igjen i morgen.');
+      tx.set(ref, next);
+    });
+  }
+  const name = v.email ? (v.name || ((req.auth?.token.name as string | undefined) ?? '')) : '';
+  const doc: Suggestion = {
+    uid: v.email ? (req.auth?.uid ?? null) : null, email: v.email, name, clubId: v.clubId, area: v.area, message: v.message,
+    status: 'new', createdAt: now, updatedAt: now,
+  };
+  const ref = await db.collection('suggestions').add(doc);
+  const to = process.env.CONTACT_EMAIL;
+  if (to) {
+    await sendMail(to, `Lagtid forslag: ${SUGGESTION_AREAS[v.area]}${v.clubId ? ` (${v.clubId})` : ''}`,
+      `Nytt forslag i forslagskassen\n\nOmråde: ${SUGGESTION_AREAS[v.area]}\nFra: ${v.email ? `${name || '–'} <${v.email}>` : 'anonym'}\nKlubb: ${v.clubId ?? '–'}\n\n${v.message}\n`,
+      v.email || undefined);
   }
   return { id: ref.id };
 });

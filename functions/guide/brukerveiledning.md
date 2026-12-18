@@ -70,6 +70,10 @@ Er du lagt til i flere klubber, ser du alle. Når du åpner forsiden av appen, f
 
 Knappen «Hjelp» øverst på siden åpner hjelpen. Er du innlogget, kan du stille spørsmål om hvordan Lagtid brukes, og trykke «Spør». «Ny samtale» starter på nytt. Trenger du et menneske, trykker du «Send til support», fyller inn «Navn», «E-post (vi svarer hit)» og «Melding», og trykker «Send». Kryss av for «Ta med samtalen med hjelpen» hvis supporten skal se hva du har spurt om. Uten innlogging kan du sende melding til support, men ikke bruke AI-hjelpen.
 
+### Forslagskassen
+
+Har du en idé til hvordan Lagtid kan bli bedre, trykker du «Hjelp» og så «Foreslå en forbedring». Velg hva det gjelder under «Hva gjelder det?», skriv forslaget og trykk «Send forslag». Forslaget går til oss som lager Lagtid, ikke til klubben. Ønsker du svar, lar du «Dere kan kontakte meg» stå avkrysset; tar du bort krysset, sendes forslaget uten navn og e-post. Gjelder det baner, lag eller regler i klubben din, ta det heller med baneansvarlig.
+
 ### Uten innlogging
 
 Vil du bare se kalenderen eller en lagside, trenger du ikke logge inn. Bruk lenken klubben eller laglederen har delt.
@@ -136,6 +140,10 @@ Baneansvarlig kan slå av samkjøring under «Admin» → «Innstillinger».
 ### Prøvetrening
 
 Har klubben slått det på, kan foreldre melde at et barn vil prøve å trene, fra lenken klubben deler (den slutter på /provetrening). Fyll inn barnets navn, fødselsår, eventuelt gutt eller jente, ditt navn og telefon eller e-post. Forespørselen går til lagleder for laget med riktig årskull, ellers til baneansvarlig. Du får bekreftelse på e-post hvis du har oppgitt e-post. Opplysningene slettes automatisk etter 90 dager.
+
+### Klubbens forslagskasse
+
+Har klubben slått på forslagskassen, kan alle sende forslag til klubben fra lenken klubben deler (den slutter på /forslag), eller fra «Har du et forslag til klubben?» nederst på lagsidene. Skriv forslaget og trykk «Send forslag». Navn og e-post er valgfritt; kryss av for «Send anonymt» hvis klubben ikke skal se hvem det er fra. Forslaget går til baneansvarlig og slettes etter ett år.
 
 ### Abonnere på kalender (iCal)
 
@@ -488,6 +496,13 @@ Viser hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, f
 ### Rapport (til kommunen)
 
 Tall til kommunen, idrettsrådet og søknader om anleggsmidler. Velg «I fjor», «I år hittil» eller egne datoer, og trykk «Lag rapport». Rapporten viser antall lag og spillere (fordelt på alder og kjønn der det er kjent), treninger, kamper, arrangementer og timer per bane, og bruk fra eksterne lag. Alt er hentet fra det som allerede ligger i Lagtid: bekreftede bookinger og spillerlistene. «Last ned (CSV)» for regneark, eller «Skriv ut».
+
+### Forslag (admin)
+
+- Kryss av for «Ta imot forslag», skriv eventuelt en kort tekst som vises over skjemaet, og trykk «Lagre».
+- Kopier lenken og del den med medlemmer og foreldre, for eksempel på nettsiden, i Spond eller på Facebook.
+- Du får varsel når det kommer et nytt forslag. Trykk «Lest» eller «Fulgt opp» for å holde oversikten, og «Svar på e-post» hvis avsenderen la igjen e-post. Anonyme forslag kan ikke besvares.
+- Forslagene slettes automatisk etter ett år.
 
 ### Prøvetrening (admin)
 

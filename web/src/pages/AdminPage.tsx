@@ -20,6 +20,7 @@ import { KeysAdmin } from './KeysAdmin';
 import { SponsorsAdmin } from './SponsorsAdmin';
 import { MunicipalReport } from './MunicipalReport';
 import { TrialList } from '../components/TrialList';
+import { ClubSuggestionsAdmin } from './ClubSuggestionsAdmin';
 import { parseBirthYears } from '@shared/trial';
 import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
@@ -44,6 +45,7 @@ const INTROS: Record<string, string> = {
   dugnader: 'Dugnader klubben gir til lagene. En salgsdugnad kan gå til alle lag, en gruppe (for eksempel alle barnelag) eller enkeltlag. En kampdugnad lages fra en hjemmekamp, og malen for laget fyller inn oppmøtetid og hvor mange som trengs til kiosk, billettsalg og vakt. Velg gjerne hvor mange hvert lag skal stille med. Dugnadene vises på lagsidene og i kalenderen, og foreldre melder seg på oppgavene uten å logge inn. Etter dugnaden krysser lagleder av for oppmøte, og her ser du oppmøtet per lag for året, med navneliste til rapportering.',
   utleie: 'Utleie av klubbhus, møterom og andre lokaler. Hva som kan leies, og prisene, velger du under Baner og rom. Her skriver du leievilkår, betaling og medlemsrabatt. Hvem som helst kan da sende forespørsel fra utleiesiden. Når du godkjenner, blir tiden booket i kalenderen og leietaker får svar på e-post.',
   provetrening: 'Et åpent skjema der foreldre melder at barnet vil prøve å trene. Forespørselen går til lagleder for lagene med riktig årskull (sett årskull under Lag), ellers hit. Kontaktinfoen slettes automatisk etter 90 dager.',
+  forslag: 'Klubbens forslagskasse. Slå den på, og del lenken med medlemmer og foreldre på nettsiden, Spond eller Facebook. Alle kan sende forslag uten å logge inn, og velge å være anonyme. Du får varsel om nye forslag, og kan merke dem som lest og fulgt opp. Forslagene slettes etter ett år. Forslag til hvordan Lagtid kan bli bedre sendes fra «Hjelp» → «Foreslå en forbedring».',
   rapport: 'Tall til kommunen, idrettsrådet og søknader om anleggsmidler: antall lag og spillere, treninger, kamper og banetimer per bane i en periode. Hentet fra det som allerede ligger i Lagtid. Last ned som CSV eller skriv ut.',
   nokler: 'Hvem som har nøkkel eller brikke til hvilken garderobe, bod eller dør, når de fikk den, og fristen for å levere den tilbake. Marker som levert når nøkkelen kommer inn. Ved sesongslutt kan du minne alle som har nøkler, og laste ned listen.',
   sponsorer: 'Logoene til sponsorene, som vises etter tur på infoskjermen i klubbhuset og nederst på lagsidene. Velg om sponsoren støtter hele klubben eller bestemte lag. Dette er bare visning; avtaler og fakturaer følger dere opp utenfor Lagtid.',
@@ -68,6 +70,7 @@ const TABS = [
   ['spillere', 'Spillere'],
   ['dommere', 'Dommere'],
   ['provetrening', 'Prøvetrening'],
+  ['forslag', 'Forslag'],
   ['nokler', 'Nøkler'],
   ['sponsorer', 'Sponsorer'],
   ['personer', 'Personer'],
@@ -103,6 +106,7 @@ export function AdminPage() {
       {tab === 'nokler' && <KeysAdmin />}
       {tab === 'sponsorer' && <SponsorsAdmin />}
       {tab === 'provetrening' && <TrialAdmin />}
+      {tab === 'forslag' && <ClubSuggestionsAdmin />}
       {tab === 'spillere' && <PlayersAdmin />}
       {tab === 'dommere' && <RefereesAdmin />}
       {tab === 'personer' && <People />}

@@ -72,6 +72,7 @@ export function seed() {
     name: 'Eksempel IL', shortName: 'EIL', primaryColor: '#1D4F91', logoUrl: LOGO, bookingMode: 'direct',
     lockerRooms: ['1', '2', '3', '4', 'Dommer'], dayStartHour: 12, dayEndHour: 22, reminders: true, groupColors: {},
     dugnadKeepDays: 365,
+    suggestionBox: { enabled: true },
     dugnadTemplates: [
       { id: 'herrer', name: 'Kamp A-lag herrer', teamId: 'herrer', arriveMinutes: 90, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 3 }, { label: 'Kiosk', count: 4 }, { label: 'Vakt', count: 4 }] },
       { id: 'damer', name: 'Kamp A-lag damer', teamId: 'damer', arriveMinutes: 75, doneMinutes: 120, roles: [{ label: 'Billettsalg', count: 2 }, { label: 'Kiosk', count: 3 }, { label: 'Vakt', count: 2 }] },
@@ -118,6 +119,10 @@ export function seed() {
     };
     return id;
   };
+
+  // Forslagskassen
+  s[`${c}/suggestions/f1`] = { message: 'Kan vi få en tavle i klubbhuset som viser hvilke garderober lagene har i dag?', name: '', email: '', status: 'new', deleteAfter: addDays(today, 365), createdAt: Date.now() - 86400000, updatedAt: Date.now() - 86400000 };
+  s[`${c}/suggestions/f2`] = { message: 'Fint om foreldre kunne få påminnelse dagen før dugnaden.', name: 'Ola Foreldre', email: 'ola@example.no', status: 'read', deleteAfter: addDays(today, 365), createdAt: Date.now() - 5 * 86400000, updatedAt: Date.now() - 4 * 86400000 };
 
   const saturday = addDays(today, (5 - weekdayOf(today) + 7) % 7 || 7);
   const friday = addDays(today, (4 - weekdayOf(today) + 7) % 7 || 7);

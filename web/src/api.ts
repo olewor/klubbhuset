@@ -4,6 +4,9 @@ import type { BookingKind, PlanSlot, SyncStatus } from '@shared/model';
 import type { HelpMessage } from '@shared/platform';
 import type { Billing } from '@shared/subscription';
 
+/** Sakstypene på driftssiden. */
+export type CaseKind = 'support' | 'contact' | 'suggestion';
+
 export interface OccurrenceResult {
   day: string;
   bookingId?: string;
@@ -40,6 +43,8 @@ export const api = {
   syncMatchesNow: callable<{ clubId: string }, SyncStatus>('syncMatchesNow', 300_000),
   askHelp: callable<{ question: string; chatId?: string | null; clubId?: string | null }, { chatId: string; answer: string }>('askHelp', 90_000),
   createSupportTicket: callable<{ message: string; email?: string; name?: string; clubId?: string | null; chat?: HelpMessage[] }, { id: string }>('createSupportTicket'),
+  clubSuggestion: callable<{ clubId: string; message: string; name?: string; email?: string; anonymous: boolean; website?: string }, { ok: boolean }>('clubSuggestion'),
+  submitSuggestion: callable<{ message: string; area: string; reply: boolean; email?: string; name?: string; clubId?: string | null; website?: string }, { id: string | null }>('submitSuggestion'),
   platformOverview: callable<Record<string, never>, { clubs: ClubOverview[] }>('platformOverview', 120_000),
   sendInvite: callable<{ clubId: string; email: string }, { emailed: boolean }>('sendInvite'),
   platformJoinClub: callable<{ clubId: string }, { ok: boolean; already: boolean }>('platformJoinClub'),
@@ -59,7 +64,7 @@ export const api = {
   aiImport: callable<{ clubId: string; kind: 'teams' | 'fields'; text: string }, { rows: ({ name: string; group: string; external?: boolean; org?: string; parts?: 1 | 2 | 4; exists: boolean })[]; note: string; removed: number }>('aiImport'),
   aiUsageSummary: callable<{ clubId: string; data: unknown }, { summary: string; points: string[] }>('aiUsageSummary'),
   setClubAiKey: callable<{ clubId: string; provider?: string; key: string | null; model?: string | null }, { hint: string | null }>('setClubAiKey'),
-  platformReply: callable<{ kind: 'support' | 'contact'; id: string; text: string }, { ok: boolean }>('platformReply'),
+  platformReply: callable<{ kind: CaseKind; id: string; text: string }, { ok: boolean }>('platformReply'),
 };
 
 export interface ClubOverview {

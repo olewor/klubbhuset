@@ -67,7 +67,7 @@ export function ClubLayout({ children, narrow }: { children: ReactNode; narrow?:
               </select>
             )}
             {platformAdmin && <Link className="btn small drift-link" to="/drift">Drift</Link>}
-            <HelpButton clubId={clubId} />
+            <HelpButton clubId={clubId} clubBox={!!club?.suggestionBox?.enabled} />
             {user ? (
               <>
                 <span className="who-name">{member?.name || user.displayName || user.email}</span>

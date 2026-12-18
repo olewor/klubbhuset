@@ -8,6 +8,7 @@ import { displayOrder, partsOverlap } from '@shared/slots';
 import { parseOrder, shopIsOpen } from '@shared/dugnadShop';
 import { parseRide } from '@shared/rides';
 import { parseTrial, matchTrialTeams, TRIAL_KEEP_DAYS } from '@shared/trial';
+import { parseClubSuggestion } from '@shared/clubSuggestion';
 
 const bump = (m, k, by) => { const o = { ...(m ?? {}) }; const n = (o[k] ?? 0) + by; if (n > 0) o[k] = n; else delete o[k]; return o; };
 const fail = (message) => { const e = new Error(message); e.code = 'functions/failed-precondition'; throw e; };
@@ -19,6 +20,7 @@ const handlers = {
     answer: 'I demoen svarer ikke AI-hjelpen. I Lagtid får du her svar på hvordan du bruker appen, for eksempel:\n1. Trykk «Ny booking».\n2. Velg bane, del av banen og tid.\n3. Trykk «Book».\nFinner ikke hjelpen svaret, trykker du «Send til support».',
   }),
   createSupportTicket: () => ({ id: 'demo' }),
+  submitSuggestion: () => ({ id: 'demo' }),
   // Samkjøring, som functions/src/rides.ts.
   rideAdd: (d) => {
     const { value, errors } = parseRide(d);
@@ -41,6 +43,14 @@ const handlers = {
     store.set(`clubs/${d.clubId}/trialRequests/t${Date.now()}`, { ...value, teamIds, leaderUids: [], status: 'new', deleteAfter: addDays(today, TRIAL_KEEP_DAYS), createdAt: Date.now(), updatedAt: Date.now() });
     notify();
     return { ok: true, teams: teams.filter((t) => teamIds.includes(t.id)).map((t) => t.name) };
+  },
+  // Klubbens forslagskasse, som functions/src/clubSuggestions.ts (uten varsler).
+  clubSuggestion: (d) => {
+    const r = parseClubSuggestion(d, osloDay(Date.now()), Date.now());
+    if (!r.ok) fail(r.error);
+    store.set(`clubs/${d.clubId}/suggestions/s${Date.now()}`, r.value);
+    notify();
+    return { ok: true };
   },
   sendInvite: (d) => { const p = `clubs/${d.clubId}/invites/${d.email}`; const i = store.get(p); if (i) store.set(p, { ...i, sentAt: Date.now() }); notify(); return { emailed: true }; },
   platformJoinClub: () => ({ ok: true, already: false }),

@@ -30,6 +30,31 @@ export interface SupportTicket {
   updatedAt: number;
 }
 
+/** Områder et forslag kan gjelde. Brukes til å sortere forslagene på driftssiden. */
+export const SUGGESTION_AREAS = {
+  baner: 'Baner og booking',
+  dugnad: 'Dugnad',
+  lag: 'Lag og personer',
+  kommunikasjon: 'Varsler og e-post',
+  annet: 'Annet',
+} as const;
+export type SuggestionArea = keyof typeof SUGGESTION_AREAS;
+
+/** Forslag til forbedring fra en bruker (forslagskassen). Lagres i suggestions. */
+export interface Suggestion {
+  uid: string | null;
+  /** Tom hvis brukeren ikke ønsker svar */
+  email: string;
+  name: string;
+  clubId: string | null;
+  area: SuggestionArea;
+  message: string;
+  status: CaseStatus;
+  replies?: CaseReply[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface HelpMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -145,4 +170,19 @@ export function nextUsage(cur: { day?: string; count?: number } | undefined, tod
   const count = cur?.day === today ? (cur.count ?? 0) : 0;
   if (count >= limit) return null;
   return { day: today, count: count + 1 };
+}
+
+/**
+ * Leser et forslag fra klienten. E-post er valgfri: uten e-post kan vi ikke svare,
+ * men forslaget tas likevel imot. Innlogget bruker sender med sin bekreftede adresse.
+ */
+export function parseSuggestion(body: unknown, signedInEmail: string | null): { ok: true; value: { email: string; name: string; message: string; clubId: string | null; area: SuggestionArea } } | { ok: false; error: string } {
+  const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const wantsReply = b.reply !== false;
+  const email = wantsReply ? (signedInEmail ?? text(b.email, 200)).toLowerCase() : '';
+  const message = text(b.message, 4000);
+  const area = (typeof b.area === 'string' && b.area in SUGGESTION_AREAS ? b.area : 'annet') as SuggestionArea;
+  if (email && !EMAIL.test(email)) return { ok: false, error: 'E-postadressen ser ikke riktig ut. La feltet stå tomt hvis du ikke trenger svar.' };
+  if (message.length < 5) return { ok: false, error: 'Skriv litt om forslaget ditt.' };
+  return { ok: true, value: { email, name: wantsReply ? text(b.name, 100) : '', message, clubId: text(b.clubId, 40) || null, area } };
 }
