@@ -21,6 +21,7 @@ import { SponsorsAdmin } from './SponsorsAdmin';
 import { MunicipalReport } from './MunicipalReport';
 import { TrialList } from '../components/TrialList';
 import { parseBirthYears } from '@shared/trial';
+import { inviteMail } from '@shared/invite';
 import { PlayersAdmin } from './PlayersAdmin';
 import { RefereesAdmin } from './RefereesAdmin';
 import { TrainingAdmin } from './TrainingAdmin';
@@ -655,7 +656,7 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
 // ---------------- Personer ----------------
 
 function People() {
-  const { clubId, teams, teamById } = useClub();
+  const { clubId, club, member, teams, teamById } = useClub();
   const { user } = useAuth();
   const { busy, run } = useRun();
   const [members, setMembers] = useState<WithId<Member>[]>([]);
@@ -671,12 +672,17 @@ function People() {
     const r = await api.sendInvite({ clubId, email: to });
     toast(r.emailed
       ? `${again ? 'Invitasjonen er sendt på nytt' : 'Personen er lagt til, og invitasjonen er sendt'} til ${to}.`
-      : `${again ? '' : 'Personen er lagt til. '}E-posten kunne ikke sendes nå. Send ${location.origin}/c/${clubId} til ${to} selv.`);
+      : `${again ? '' : 'Personen er lagt til. '}Lagtid kunne ikke sende e-posten. Trykk «Send fra egen e-post» for å sende invitasjonen fra din egen e-post.`);
   });
 
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'members'), (s) => setMembers(s.docs.map((d) => ({ id: d.id, data: d.data() as Member })).sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb'))), () => {}), [clubId]);
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'invites'), (s) => setInvites(s.docs.map((d) => ({ id: d.id, data: d.data() as Invite }))), () => {}), [clubId]);
 
+  /** Invitasjonen som e-post fra baneansvarliges egen e-postapp, når Lagtid ikke kan sende selv. */
+  const mailto = (i: Invite) => {
+    const m = inviteMail({ clubName: club?.name ?? '', name: i.name, role: i.role, teamNames: i.teamIds.map((id) => teamById.get(id)?.name ?? '').filter(Boolean), url: `${location.origin}/c/${clubId}`, inviter: member?.name });
+    return `mailto:${encodeURIComponent(i.email)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.text)}`;
+  };
   const teamNames = (ids: string[]) => ids.map((id) => teamById.get(id)?.name ?? id).join(', ') || '–';
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
 
@@ -725,9 +731,10 @@ function People() {
             <h2>Invitert, ikke logget inn ennå</h2>
             <ul className="list">
               {invites.map((i) => (
-                <li key={i.id} className="spread">
+                <li key={i.id} className="spread" style={{ flexWrap: 'wrap', gap: 8 }}>
                   <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {i.data.role === 'admin' ? 'baneansvarlig' : 'lagleder'} · {teamNames(i.data.teamIds)}{i.data.sentAt ? ` · sendt ${new Date(i.data.sentAt).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}` : ' · ikke sendt på e-post'}</span></div>
                   <button className="small" disabled={busy} onClick={() => invite(i.data.email, true)}>{i.data.sentAt ? 'Send på nytt' : 'Send invitasjon'}</button>
+                  <a className="btn small" href={mailto(i.data)}>Send fra egen e-post</a>
                   <button className="small" disabled={busy} onClick={() => run(() => deleteDoc(doc(db, 'clubs', clubId, 'invites', i.id)), 'Invitasjonen er slettet')}>Slett</button>
                 </li>
               ))}
