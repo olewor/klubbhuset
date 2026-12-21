@@ -53,6 +53,7 @@ export const api = {
   rideCancel: callable<{ clubId: string; rideId: string; token?: string }, { ok: boolean }>('rideCancel'),
   trialRequest: callable<Record<string, unknown>, { ok: boolean; teams: string[] }>('trialRequest'),
   remindKeys: callable<{ clubId: string; onlyOverdue?: boolean }, { notified: number; withoutUser: number }>('remindKeys'),
+  deleteUnused: callable<{ clubId: string; kind: 'field' | 'team'; id: string }, { ok: boolean }>('deleteUnused'),
   placeOrder: callable<
     { clubId: string; dugnadId: string; sellerId: string | null; qty: Record<string, number>; buyerName: string; buyerPhone: string; buyerEmail: string; comment: string },
     { id: string; total: number; lines: { productId: string; name: string; price: number; qty: number }[]; sellerName: string; payment: string; delivery: string }

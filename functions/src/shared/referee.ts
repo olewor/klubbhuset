@@ -49,7 +49,7 @@ export function groupPayouts(list: { id: string; p: RefereePayout }[], accountOf
  * Kjenner igjen kolonnene Navn (eller Fornavn + Etternavn), Fødselsår/Fødselsdato og Lag.
  * Uten overskrift: første kolonne er navn. Gir bare fødselsåret, aldri hele datoen.
  */
-export function parsePlayerList(text: string): { rows: { name: string; birthYear?: number; team?: string }[]; errors: string[] } {
+export function parsePlayerList(text: string, thisYear = new Date().getFullYear()): { rows: { name: string; birthYear?: number; team?: string }[]; errors: string[] } {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (!lines.length) return { rows: [], errors: [] };
   const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ',';
@@ -65,17 +65,49 @@ export function parsePlayerList(text: string): { rows: { name: string; birthYear
   const hasHead = iName >= 0 || iFirst >= 0;
   const rows: { name: string; birthYear?: number; team?: string }[] = [];
   const errors: string[] = [];
+  const seen = new Set<string>();
   (hasHead ? lines.slice(1) : lines).forEach((l, i) => {
+    const line = `Linje ${i + (hasHead ? 2 : 1)}`;
     const c = split(l);
     const name = (hasHead ? (iName >= 0 ? c[iName] : [c[iFirst], c[iLast]].filter(Boolean).join(' ')) : c[0])?.replace(/\s+/g, ' ').trim() ?? '';
     if (!name) return;
-    if (name.length > 80) { errors.push(`Linje ${i + (hasHead ? 2 : 1)}: navnet er for langt.`); return; }
+    if (name.length > 80) { errors.push(`${line}: navnet er for langt.`); return; }
     const raw = iYear >= 0 ? c[iYear] ?? '' : '';
-    const m = raw.match(/(19|20)\d{2}/);
     const row: { name: string; birthYear?: number; team?: string } = { name };
-    if (m) row.birthYear = Number(m[0]);
+    if (raw) {
+      const y = parseBirth(raw);
+      if (y === null) { errors.push(`${line} (${name}): «${raw}» er ikke en gyldig dato eller et gyldig år.`); return; }
+      const bad = birthYearError(y, thisYear);
+      if (bad) { errors.push(`${line} (${name}): ${bad}`); return; }
+      row.birthYear = y;
+    }
     if (iTeam >= 0 && c[iTeam]) row.team = c[iTeam];
+    const k = `${(row.team ?? '').toLowerCase()}|${name.toLowerCase()}`;
+    if (seen.has(k)) { errors.push(`${line}: ${name} står flere ganger i listen. Bare den første tas med.`); return; }
+    seen.add(k);
     rows.push(row);
   });
   return { rows, errors };
+}
+
+/** Leser fødselsår fra «2014», «12.03.2014», «2014-03-12» o.l. null = ugyldig (f.eks. 31.02.2016). */
+export function parseBirth(raw: string): number | null {
+  const v = raw.trim().split(/\s+/)[0]; // «12.03.2014 00:00» fra Excel
+  if (/^\d{4}$/.test(v)) return Number(v);
+  let m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(v);
+  let d: number, mo: number, y: number;
+  if (m) { d = Number(m[1]); mo = Number(m[2]); y = Number(m[3]); } else {
+    m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+    if (!m) return null;
+    y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+  }
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return y;
+}
+
+/** Feilmelding for et urimelig fødselsår, eller null når det er greit. */
+export function birthYearError(y: number, thisYear = new Date().getFullYear()): string | null {
+  if (!Number.isInteger(y) || y < thisYear - 100 || y > thisYear) return `Fødselsåret må være mellom ${thisYear - 100} og ${thisYear}.`;
+  return null;
 }

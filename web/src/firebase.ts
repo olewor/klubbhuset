@@ -46,5 +46,8 @@ export function errorText(e: unknown): string {
   if (err?.code === 'auth/unauthorized-domain') return `Innlogging er ikke slått på for ${location.hostname} ennå. Logg inn med lenke på e-post, eller si fra til support.`;
   if (err?.code === 'auth/operation-not-allowed') return 'Denne innloggingsmåten er ikke slått på. Logg inn med lenke på e-post, eller si fra til support.';
   if (err?.code === 'permission-denied') return 'Du har ikke tilgang til dette.';
-  return msg.replace(/^Firebase: /, '').replace(/\s*\(.*\)\.?$/, '');
+  // Tekniske rester som statuskoder («[400]») og Firebase-koder skal ikke vises for brukeren.
+  const clean = msg.replace(/^Firebase: /, '').replace(/\s*\(.*\)\.?$/, '').replace(/\s*\[\d{3}\]\s*/g, ' ').trim();
+  if (!clean || /^(internal|INTERNAL|bad request|Bad Request)$/.test(clean)) return 'Noe gikk galt. Prøv igjen, eller si fra til support hvis det skjer flere ganger.';
+  return clean;
 }

@@ -279,7 +279,7 @@ dl.kv dd { margin: 0; }
 .matrix { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; table-layout: fixed; }
 .matrix.single { min-width: 0; }
 .matrix th, .matrix td { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px; vertical-align: top; }
-.matrix thead th { position: sticky; top: 0; background: #f8f9f6; font-size: 13px; font-weight: 600; text-transform: capitalize; text-align: left; z-index: 1; }
+.matrix thead th { position: sticky; top: 0; background: #f8f9f6; font-size: 13px; font-weight: 600; text-align: left; z-index: 1; }
 .matrix thead th.today, .matrix td.today { background: var(--brand-tint); }
 .matrix .matrix-row-head { position: sticky; left: 0; z-index: 2; width: 150px; background: #fff; border-left: 0; font-size: 13px; font-weight: 600; text-align: left; }
 .matrix thead .matrix-row-head { background: #f8f9f6; z-index: 3; }
@@ -287,7 +287,7 @@ dl.kv dd { margin: 0; }
 .matrix tr.matrix-group th { position: sticky; left: 0; background: var(--bg); border-left: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding: 8px 10px 4px; }
 .matrix tbody tr:last-child > * { border-bottom: 0; }
 .matrix td { min-height: 44px; }
-.matrix .link-btn { min-height: 0; font-size: 13px; font-weight: 600; text-transform: capitalize; }
+.matrix .link-btn { min-height: 0; font-size: 13px; font-weight: 600; }
 
 /* Månedsark */
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
@@ -421,6 +421,8 @@ table.roster tr.req-remove td { background: #fbefe9; }
 table.roster input[type='checkbox'] { width: 20px; height: 20px; }
 .sub-form { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fafbf8; }
 .print-area { display: none; }
+/* Rapporter som skal vises på skjermen og kunne skrives ut. */
+.print-area.on-screen { display: flex; }
 @media print {
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }

@@ -51,10 +51,15 @@ export function dugnadFromMatch(match: Booking, team: Team | undefined, template
 }
 
 /** Sjekker en dugnad før lagring. Gir feilmeldinger på norsk; tom liste = ok. */
-export function validateDugnad(d: { title: string; day: string; from?: string; to?: string; teamIds: string[]; roles?: DugnadRole[]; perTeam?: Record<string, number> }): string[] {
+export function validateDugnad(
+  d: { title: string; day: string; from?: string; to?: string; teamIds: string[]; roles?: DugnadRole[]; perTeam?: Record<string, number> },
+  /** today: dagens dato (YYYY-MM-DD). originalDay: datoen før endring, så en gammel dugnad kan rettes uten å flytte datoen. */
+  opts: { today?: string; originalDay?: string } = {},
+): string[] {
   const e: string[] = [];
   if (!d.title.trim()) e.push('Dugnaden må ha et navn.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.day)) e.push('Velg en dato.');
+  else if (opts.today && d.day < opts.today && d.day !== opts.originalDay) e.push('Datoen har passert. Velg en dato fra i dag og fremover.');
   const t = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (d.from && !t.test(d.from)) e.push('Fra-tiden må skrives som TT:MM.');
   if (d.to && !t.test(d.to)) e.push('Til-tiden må skrives som TT:MM.');

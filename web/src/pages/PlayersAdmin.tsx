@@ -12,6 +12,7 @@ import { Spinner } from '../components/ui';
 import { TeamOptions } from '../components/TeamOptions';
 import type { Player, RosterCheck } from '@shared/model';
 import { parsePlayerList } from '@shared/referee';
+import { plural } from '@shared/text';
 
 const key = (teamId: string, name: string) => `${teamId}|${name.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 
@@ -41,7 +42,7 @@ export function PlayersAdmin() {
               {withList.map((t) => (
                 <li key={t.id} className="spread">
                   <Link to={`/c/${clubId}/lag/${t.id}`}>{t.data.name}</Link>
-                  <span className="small muted">{count.get(t.id)} spillere</span>
+                  <span className="small muted">{plural(count.get(t.id) ?? 0, 'spiller', 'spillere')}</span>
                 </li>
               ))}
             </ul>
@@ -110,8 +111,8 @@ function Import({ players }: { players: WithId<Player>[] }) {
       await b.commit();
     }
     setText('');
-  }, `${fresh.length} spillere er lagt inn`);
-  const removeMissing = () => confirm(`Fjerne ${notInList.length} spillere som ikke står i listen?`) && run(async () => {
+  }, `${plural(fresh.length, 'spiller', 'spillere')} er lagt inn`);
+  const removeMissing = () => confirm(`Fjerne ${plural(notInList.length, 'spiller', 'spillere')} som ikke står i listen?`) && run(async () => {
     const b = writeBatch(db);
     notInList.forEach((p) => b.delete(doc(db, 'clubs', clubId, 'players', p.id)));
     await b.commit();
@@ -145,7 +146,7 @@ function Import({ players }: { players: WithId<Player>[] }) {
           )}
         </div>
       )}
-      <button className="primary" style={{ alignSelf: 'flex-start' }} disabled={busy || fresh.length === 0} onClick={save}>Legg inn {fresh.length || ''} spillere</button>
+      <button className="primary" style={{ alignSelf: 'flex-start' }} disabled={busy || fresh.length === 0} onClick={save}>{fresh.length ? `Legg inn ${plural(fresh.length, 'spiller', 'spillere')}` : 'Legg inn spillere'}</button>
     </div>
   );
 }
@@ -193,14 +194,14 @@ function DeleteTeam({ players }: { players: WithId<Player>[] }) {
         <TeamOptions teams={teams} />
       </select>
       <button className="small danger" style={{ alignSelf: 'flex-start' }} disabled={busy || !list.length}
-        onClick={() => confirm(`Slette alle ${list.length} spillere på ${teamById.get(teamId)?.name}?`) && run(async () => {
+        onClick={() => confirm(`Slette ${list.length === 1 ? '1 spiller' : `alle ${list.length} spillere`} på ${teamById.get(teamId)?.name}?`) && run(async () => {
           for (let i = 0; i < list.length; i += 400) {
             const b = writeBatch(db);
             list.slice(i, i + 400).forEach((p) => b.delete(doc(db, 'clubs', clubId, 'players', p.id)));
             await b.commit();
           }
         }, 'Spillerlisten er slettet')}>
-        Slett {list.length || ''} spillere
+        {list.length ? `Slett ${plural(list.length, 'spiller', 'spillere')}` : 'Slett spillere'}
       </button>
     </div>
   );

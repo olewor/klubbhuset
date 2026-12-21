@@ -272,6 +272,9 @@ export function NewBookingPage() {
         {activeFields.length === 0 && (
           <div className="alert warn"><Icon.warn />Klubben har ingen baner åpne for booking fra eksterne lag nå.</div>
         )}
+        {isAdmin && field && !field.externalBooking && myTeams.find((t) => t.id === teamId)?.data.external && (
+          <div className="alert warn" role="status"><Icon.warn />{field.name} er ikke åpnet for eksterne lag. Som baneansvarlig kan du booke likevel, og bookingen blir bekreftet med en gang.</div>
+        )}
         {field && activeFields.some((f) => f.id === fieldId) && (
           <div className="stack" style={{ gap: 6 }}>
             <span className="small" style={{ fontWeight: 600, color: 'var(--ink-2)' }}>Banedel · trykk for å velge</span>

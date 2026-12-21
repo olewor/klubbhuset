@@ -453,7 +453,7 @@ export async function displaceForClosure(clubId: string, closure: Closure, closu
   await writeLog(clubId, {
     action: 'closure',
     by: closure.createdBy,
-    text: `${field.name} stengt ${formatDayShort(osloDay(closure.start))} ${formatRange(closure.start, closure.end)}: ${closure.reason}. ${moved} booking(er) må flyttes.`,
+    text: `${field.name} stengt ${formatDayShort(osloDay(closure.start))} ${formatRange(closure.start, closure.end)}: ${closure.reason}. ${moved === 0 ? 'Ingen bookinger måtte flyttes.' : moved === 1 ? '1 booking må flyttes.' : `${moved} bookinger må flyttes.`}`,
   });
   return moved;
 }

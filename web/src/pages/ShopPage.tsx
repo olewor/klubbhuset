@@ -5,7 +5,7 @@ import { db, errorText } from '../firebase';
 import { useClub } from '../club';
 import { api } from '../api';
 import { CenterSpinner } from '../components/ui';
-import { MAX_QTY, shopClosesDay, shopIsOpen } from '@shared/dugnadShop';
+import { MAX_QTY, parseOrder, shopClosesDay, shopIsOpen } from '@shared/dugnadShop';
 import { formatDayLong, osloDay } from '@shared/time';
 import type { Dugnad, DugnadSeller } from '@shared/model';
 
@@ -72,6 +72,9 @@ export function ShopPage() {
   const total = d.shop.products.reduce((a, p) => a + p.price * (qty[p.id] ?? 0), 0);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    // Samme sjekk som på serveren, så feil vises med en gang.
+    const local = parseOrder({ ...buyer, qty }, d.shop!);
+    if (!local.ok) { setError(local.error); return; }
     setError('');
     setBusy(true);
     try {

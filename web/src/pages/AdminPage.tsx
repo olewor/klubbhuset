@@ -1,4 +1,4 @@
-import { useEffect, useState, ReactNode } from 'react';
+import { useEffect, useRef, useState, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
@@ -34,7 +34,8 @@ import { api } from '../api';
 import { db } from '../firebase';
 import type { BookingMode, Closure, Field, Invite, Member, PartCount, SyncStatus, Team } from '@shared/model';
 import { atLocal, formatDayShort, osloDay, osloTime, addDays } from '@shared/time';
-import { partsLabelLower } from '@shared/slots';
+import { partsLabel, partsLabelLower } from '@shared/slots';
+import { validateField, validateTeam } from '@shared/validate';
 
 const INTROS: Record<string, string> = {
   oversikt: 'Det som trenger handling nå: forespørsler som venter på godkjenning, bookinger som må flyttes fordi en kamp er lagt på samme tid, og når kampene sist ble hentet fra fotball.no. Her finner du også adressen til infoskjermen i klubbhuset.',
@@ -81,7 +82,9 @@ const TABS = [
 export function AdminPage() {
   const { isAdmin, loading } = useClub();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('fane') ?? 'oversikt';
+  // Ukjent fane i adressen (f.eks. en gammel lenke): vis oversikten i stedet for en tom side.
+  const asked = params.get('fane') ?? 'oversikt';
+  const tab = TABS.some(([id]) => id === asked) ? asked : 'oversikt';
   if (!loading && !isAdmin) {
     return <ClubLayout narrow><div className="card">Bare baneansvarlig har tilgang til denne siden.</div></ClubLayout>;
   }
@@ -258,7 +261,8 @@ function Closures() {
     setItems(s.docs.map((d) => ({ id: d.id, data: d.data() as Closure })).sort((a, b) => a.data.start - b.data.start)), () => {}), [clubId]);
 
   const field = fieldById.get(fieldId);
-  const partOptions = field?.parts === 4 ? [['', 'Hele banen'], ['0,2', 'Halv A'], ['1,3', 'Halv B']] : field?.parts === 2 ? [['', 'Hele banen'], ['0', 'Halv A'], ['1', 'Halv B']] : [['', 'Hele banen']];
+  const partOptions = field?.parts === 4
+    ? [['', 'Hele banen'], ['0,2', 'Halv A'], ['1,3', 'Halv B'], ...[0, 1, 2, 3].map((q) => [String(q), partsLabel(4, [q])])] : field?.parts === 2 ? [['', 'Hele banen'], ['0', 'Halv A'], ['1', 'Halv B']] : [['', 'Hele banen']];
   const start = atLocal(fromDay, fromTime);
   const end = toTime === '24:00' ? atLocal(addDays(toDay, 1), '00:00') : atLocal(toDay, toTime);
 
@@ -367,13 +371,28 @@ function Fields() {
   );
 }
 
+/** Skjemaet kan stå langt unna knappen man trykket på (særlig på mobil). Rull dit og sett fokus i første felt. */
+function useScrollIntoView() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.top > window.innerHeight - 80) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+  }, []);
+  return ref;
+}
+
 function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Field>; onDone: () => void }) {
   const { busy, run } = useRun();
   const { fields } = useClub();
   const fieldGroups = [...new Set(['Kunstgress', 'Gress', 'Hall', ...fields.map((x) => x.data.group?.trim() ?? '').filter(Boolean)])];
   const [f, setF] = useState(item.data);
   const [names, setNames] = useState(item.data.matchNames.join(', '));
+  const formRef = useScrollIntoView();
   const rentalErr = rentalErrors(f.rental);
+  const fieldErr = f.name.trim() ? validateField(f, fields.map((x) => ({ id: x.id, name: x.data.name })), item.id) : [];
   const save = () => run(async () => {
     const data: Field = { ...f, name: f.name.trim(), group: (f.group ?? '').trim(), matchNames: names.split(',').map((s) => s.trim()).filter(Boolean), order: Math.round(Number(f.order) || 0) };
     if (f.rental) data.rental = cleanRental({ ...f.rental, options: f.rental.options?.map((o) => ({ ...o, label: o.label.trim() })) });
@@ -385,7 +404,7 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
     onDone();
   }, 'Banen er lagret');
   return (
-    <div className="card">
+    <div className="card" ref={formRef}>
       <h2>{item.id ? `Endre ${item.data.name}` : 'Ny bane, rom eller utstyr'}</h2>
       <label className="field">Navn<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Kunstgress 1" /></label>
       <label className="field">Gruppe
@@ -413,8 +432,10 @@ function FieldForm({ clubId, item, onDone }: { clubId: string; item: WithId<Fiel
       <label className="check"><input type="checkbox" checked={!!f.resource} onChange={(e) => setF({ ...f, resource: e.target.checked, ...(e.target.checked && !item.id ? { parts: 1 as PartCount, group: f.group || 'Utstyr', favorite: false } : {}) })} />Utstyr eller ressurs, ikke bane (for eksempel minibuss, ballmaskin, telt, kioskvogn eller videokamera)</label>
       {!f.resource && <label className="check"><input type="checkbox" checked={!!f.externalBooking} onChange={(e) => setF({ ...f, externalBooking: e.target.checked })} />Eksterne lag kan søke om tid her (må godkjennes)</label>}
       <RentalEditor value={f.rental} onChange={(rental) => setF({ ...f, rental })} />
-      {rentalErr.length > 0 && <div className="alert err small" role="alert">{rentalErr.join(' ')}</div>}
-      <div className="row"><button className="primary" disabled={busy || !f.name.trim() || rentalErr.length > 0} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
+      {[...fieldErr, ...rentalErr].length > 0 && <div className="alert err small" role="alert">{[...fieldErr, ...rentalErr].join(' ')}</div>}
+      <div className="row"><button className="primary" disabled={busy || !f.name.trim() || rentalErr.length > 0 || fieldErr.length > 0} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button>
+        {item.id && <button className="danger" style={{ marginLeft: 'auto' }} disabled={busy} onClick={() => confirm(`Slette «${item.data.name}»? Det går bare hvis den aldri er brukt. Ellers fjerner du haken for «Aktiv».`) && run(async () => { await api.deleteUnused({ clubId, kind: 'field', id: item.id }); onDone(); }, 'Banen er slettet')}>Slett</button>}
+      </div>
     </div>
   );
 }
@@ -592,9 +613,11 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
   const { busy, run } = useRun();
   const [t, setT] = useState(item.data);
   const [years, setYears] = useState((item.data.birthYears ?? []).join(', '));
+  const formRef = useScrollIntoView();
   const mp = (t.matchParts ?? []).join(',');
+  const teamErr = validateTeam(t, teams.map((x) => ({ id: x.id, name: x.data.name })), item.id).filter((m) => m !== 'Laget må ha et navn.');
   const save = () => run(async () => {
-    const data: Team = { ...t, org: (t.org ?? '').trim(), name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Math.max(15, Math.min(360, Math.round(Number(t.matchBlockMinutes) || 120))), warmupMinutes: Math.max(0, Math.min(120, Math.round(Number(t.warmupMinutes) || 0))), order: Math.round(Number(t.order) || 0) };
+    const data: Team = { ...t, org: (t.org ?? '').trim(), name: t.name.trim(), group: (t.group ?? '').trim(), colorGroup: (t.colorGroup ?? '').trim(), icalUrl: (t.icalUrl ?? '').trim(), matchBlockMinutes: Number(t.matchBlockMinutes), warmupMinutes: Number(t.warmupMinutes), order: Math.round(Number(t.order) || 0) };
     const by = parseBirthYears(years);
     if (by.length && !data.external) data.birthYears = by; else delete data.birthYears;
     if (!data.gender || data.external) delete data.gender;
@@ -604,7 +627,7 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
     onDone();
   }, 'Laget er lagret');
   return (
-    <div className="card">
+    <div className="card" ref={formRef}>
       <h2>{item.id ? 'Endre lag' : 'Nytt lag'}</h2>
       <div className="grid-2">
         <label className="field">Navn<input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="G14" /></label>
@@ -644,8 +667,8 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
         <span className="muted" style={{ fontWeight: 400 }}>Finn laget på fotball.no, åpne kamper og kopier lenken til «Abonner på kalender».</span>
       </label>
       <div className="grid-2">
-        <label className="field">Hold av banen (min)<input type="number" step={15} value={t.matchBlockMinutes} onChange={(e) => setT({ ...t, matchBlockMinutes: Number(e.target.value) })} /></label>
-        <label className="field">Før avspark (min)<input type="number" step={15} value={t.warmupMinutes} onChange={(e) => setT({ ...t, warmupMinutes: Number(e.target.value) })} /></label>
+        <label className="field">Hold av banen (min)<input type="number" step={15} min={15} max={360} value={t.matchBlockMinutes} onChange={(e) => setT({ ...t, matchBlockMinutes: Number(e.target.value) })} /></label>
+        <label className="field">Før avspark (min)<input type="number" step={15} min={0} max={120} value={t.warmupMinutes} onChange={(e) => setT({ ...t, warmupMinutes: Number(e.target.value) })} /></label>
       </div>
       <label className="field">Hjemmekamper bruker
         <select value={mp} onChange={(e) => setT({ ...t, matchParts: e.target.value ? e.target.value.split(',').map(Number) : [] })}>
@@ -660,7 +683,10 @@ function TeamForm({ clubId, item, onDone }: { clubId: string; item: WithId<Team>
         <label className="field">Rekkefølge<input type="number" value={t.order} onChange={(e) => setT({ ...t, order: Number(e.target.value) })} /></label>
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={t.active} onChange={(e) => setT({ ...t, active: e.target.checked })} />Aktivt</label>
       </div>
-      <div className="row"><button className="primary" disabled={busy || !t.name.trim()} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button></div>
+      {teamErr.length > 0 && <div className="alert err small" role="alert"><div>{teamErr.map((m) => <div key={m}>{m}</div>)}</div></div>}
+      <div className="row"><button className="primary" disabled={busy || !t.name.trim() || teamErr.length > 0} onClick={save}>Lagre</button><button onClick={onDone}>Avbryt</button>
+        {item.id && <button className="danger" style={{ marginLeft: 'auto' }} disabled={busy} onClick={() => confirm(`Slette «${item.data.name}»? Det går bare hvis laget aldri er brukt. Ellers fjerner du haken for «Aktivt».`) && run(async () => { await api.deleteUnused({ clubId, kind: 'team', id: item.id }); onDone(); }, 'Laget er slettet')}>Slett</button>}
+      </div>
     </div>
   );
 }

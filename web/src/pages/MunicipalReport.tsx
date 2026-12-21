@@ -91,7 +91,7 @@ export function MunicipalReport() {
       </div>
 
       {res && t && (
-        <div className="print-area stack" style={{ gap: 18 }}>
+        <div className="print-area on-screen stack" style={{ gap: 18 }}>
           <div className="card stack" style={{ gap: 10 }}>
             <h2>{club?.name}: {formatDayShort(res.from)} – {formatDayShort(res.to)}</h2>
             <div className="stats">
