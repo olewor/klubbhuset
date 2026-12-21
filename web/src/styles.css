@@ -578,3 +578,4 @@ a.sponsor-logo:hover, a.sponsor-logo:focus-visible { border-color: var(--brand);
 /* Samtykke til måling (bare på registrering av ny klubb) */
 .consent { position: fixed; z-index: 60; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); max-width: 560px; margin: 0 auto; gap: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
 .consent h2 { margin: 0; font-size: 20px; }
+.err-text { color: var(--danger); }

@@ -12,7 +12,7 @@ import { api, OccurrenceResult } from '../api';
 import { errorText } from '../firebase';
 import { addDays, atLocal, formatDayShort, osloDay, parseDay, formatRange, dayStart } from '@shared/time';
 import { normalizeParts, overlaps, partsLabelLower, partsOverlap, SLOT_MS } from '@shared/slots';
-import type { PartCount } from '@shared/model';
+import { MAX_SERIES_OCCURRENCES, type PartCount } from '@shared/model';
 
 function timeOptions() {
   const out: string[] = [];
@@ -21,6 +21,8 @@ function timeOptions() {
   return out;
 }
 const TIMES = timeOptions();
+/** Største antall ganger i en serie (samme grense som i createBooking). */
+const MAX_SERIES = MAX_SERIES_OCCURRENCES;
 const toMs = (day: string, hhmm: string) => (hhmm === '24:00' ? atLocal(addDays(day, 1), '00:00') : atLocal(day, hhmm));
 
 export function NewBookingPage() {
@@ -103,12 +105,23 @@ export function NewBookingPage() {
       if (b.id === ignoreId || d.fieldId !== fieldId || (d.status !== 'confirmed' && d.status !== 'pending')) continue;
       if (overlaps(d.start, d.end, start, end)) d.parts.forEach((p) => set.add(p));
     }
+    // Stengte baner vises også som opptatt på banekartet.
+    for (const c of closures) {
+      if (c.data.fieldId !== fieldId || !overlaps(c.data.start, c.data.end, start, end)) continue;
+      (c.data.parts?.length ? c.data.parts : [0, 1, 2, 3].slice(0, field.parts)).forEach((p) => set.add(p));
+    }
     return Array.from(set);
-  }, [bookings, field, fieldId, start, end, timeError, ignoreId]);
+  }, [bookings, closures, field, fieldId, start, end, timeError, ignoreId]);
 
-  const weeks = repeat ? Math.max(0, Math.min(39, Math.floor((dayStart(until) - dayStart(day)) / (7 * 86400000) + 0.01))) : 0;
+  // En serie kan ha høyst MAX_SERIES ganger. Sluttdato før neste uke, eller for langt fram, gir feilmelding.
+  const rawWeeks = Math.floor((dayStart(until) - dayStart(day)) / (7 * 86400000) + 0.01);
+  const repeatError = !repeat || moveId ? null
+    : rawWeeks < 1 ? '«Til og med» må være minst én uke etter datoen.'
+    : rawWeeks + 1 > MAX_SERIES ? `En serie kan ha høyst ${MAX_SERIES} ganger (til og med ${formatDayShort(addDays(day, 7 * (MAX_SERIES - 1)))} ${addDays(day, 7 * (MAX_SERIES - 1)).slice(0, 4)}). Velg en tidligere dato, og book en ny serie senere.`
+    : null;
+  const weeks = repeat && !repeatError ? rawWeeks : 0;
   const needsTitle = !teamId && !moveId;
-  const canSubmit = !!field && parts.length > 0 && !timeError && conflicts.length === 0 && (!needsTitle || title.trim().length > 0) && !busy;
+  const canSubmit = !!field && parts.length > 0 && !timeError && !repeatError && conflicts.length === 0 && (!needsTitle || title.trim().length > 0) && !busy;
 
   async function submit() {
     if (!field) return;
@@ -277,17 +290,17 @@ export function NewBookingPage() {
           <div className="alert ok"><Icon.check />Ledig. {pendingMode ? 'Søknaden må godkjennes av baneansvarlig.' : 'Bookingen blir bekreftet med en gang.'}</div>
         ) : null}
 
-        {!moveId && <label className="check">
-          <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+        {!moveId && <label className="check" htmlFor="repeat-weekly">
+          <input id="repeat-weekly" type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
           Gjenta hver uke
         </label>}
         {repeat && !moveId && (
           <label className="field">
             Til og med
-            <input type="date" value={until} min={addDays(day, 7)} max={addDays(day, 7 * 39)} onChange={(e) => e.target.value && setUntil(e.target.value)} />
-            <span className="muted" style={{ fontWeight: 400 }}>
-              {weeks + 1} ganger, hver {['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'][(new Date(Date.UTC(parseDay(day).year, parseDay(day).month - 1, parseDay(day).day)).getUTCDay() + 6) % 7]}. Uker som er opptatt hoppes over.
-            </span>
+            <input type="date" value={until} min={addDays(day, 7)} max={addDays(day, 7 * (MAX_SERIES - 1))} aria-invalid={!!repeatError} onChange={(e) => e.target.value && setUntil(e.target.value)} />
+            {repeatError ? <span className="err-text" role="alert" style={{ fontWeight: 400 }}>{repeatError}</span> : <span className="muted" style={{ fontWeight: 400 }}>
+              {weeks + 1} {weeks + 1 === 1 ? 'gang' : 'ganger'}, hver {['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'][(new Date(Date.UTC(parseDay(day).year, parseDay(day).month - 1, parseDay(day).day)).getUTCDay() + 6) % 7]}. Uker som er opptatt hoppes over. Høyst {MAX_SERIES} ganger.
+            </span>}
           </label>
         )}
         {!moveId && <label className="field">

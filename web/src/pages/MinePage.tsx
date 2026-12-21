@@ -181,7 +181,8 @@ export function MinePage() {
                     <div className="grow stack" style={{ gap: 2 }}>
                       <strong style={{ fontSize: 15 }}>
                         {!n.data.read && <span className="badge-dot" aria-label="Ny" style={{ minWidth: 10, height: 10, padding: 0, margin: '0 8px 1px 0' }} />}
-                        {n.data.title}
+                        {/* Eldre påminnelser het bare «I morgen», uten dato. */}
+                        {n.data.title === 'I morgen' && Date.now() - n.data.createdAt > 36 * 3600000 ? `Påminnelse ${formatDayShort(osloDay(n.data.createdAt + 86400000))}` : n.data.title}
                       </strong>
                       <span className="small" style={{ whiteSpace: 'pre-line', color: 'var(--ink-2)' }}>{n.data.body}</span>
                       <span className="small muted">{ago(n.data.createdAt)}</span>

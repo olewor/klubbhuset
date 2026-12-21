@@ -61,6 +61,7 @@ export function useBookingDrag({ pxPerHour, enabled }: { pxPerHour: number; enab
     const now = `${formatDayShort(t.day)} ${formatRange(t.start, t.end)}`;
     if (!window.confirm(`Endre ${b.data.title} fra ${was} til ${now}?${b.data.seriesId ? '\n\nBare denne gangen endres. Resten av serien er som før.' : ''}`)) { setDrag(null); return; }
     setDrag((d) => (d ? { ...d, saving: true } : d));
+    toast('Lagrer ny tid …');
     try {
       const res = await api.moveBooking({ clubId, bookingId: b.id, start: t.start, end: t.end });
       toast(res.status === 'pending' && b.data.status !== 'pending' ? 'Endringen er sendt til godkjenning' : 'Tiden er endret');

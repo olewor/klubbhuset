@@ -172,7 +172,12 @@ function Overview() {
           <Stat label="Må flyttes" value={conflicts.length} warn={conflicts.length > 0} />
           <div className="card" style={{ gap: 4 }}>
             <span className="small muted">Kamper fra fotball.no</span>
-            {sync ? (
+            {sync && sync.teams === 0 ? (
+              <>
+                <strong>Ingen lag koblet til</strong>
+                <span className="small muted">Lim inn kalenderlenken fra fotball.no under <Link to={`/c/${clubId}/admin?fane=lag`}>Lag</Link>.</span>
+              </>
+            ) : sync ? (
               <>
                 <strong style={{ color: sync.ok ? 'var(--brand-ink)' : 'var(--danger)' }}>{sync.ok ? 'Hentet' : 'Feil ved henting'} {formatDayShort(osloDay(sync.lastRunAt))} {osloTime(sync.lastRunAt)}</strong>
                 <span className="small muted">{sync.teams} lag · {sync.created} nye · {sync.updated} endret · {sync.removed} fjernet</span>
@@ -299,13 +304,17 @@ function Closures() {
               {partOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </label>
-          <div className="grid-2">
+          {/* Datoen får mest plass, så årstallet ikke skjules av kalenderikonet. */}
+          <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)' }}>
             <label className="field">Fra dato<input type="date" value={fromDay} onChange={(e) => { setFromDay(e.target.value); if (e.target.value > toDay) setToDay(e.target.value); }} /></label>
             <label className="field">Klokken<select value={fromTime} onChange={(e) => setFromTime(e.target.value)}>{QUARTERS.slice(0, -1).map((t) => <option key={t}>{t}</option>)}</select></label>
             <label className="field">Til dato<input type="date" value={toDay} min={fromDay} onChange={(e) => setToDay(e.target.value)} /></label>
             <label className="field">Klokken<select value={toTime} onChange={(e) => setToTime(e.target.value)}>{QUARTERS.slice(1).map((t) => <option key={t}>{t}</option>)}</select></label>
           </div>
           <label className="field">Grunn<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="F.eks. snø, vedlikehold, vintersesong" maxLength={120} /></label>
+          {end <= start
+            ? <p className="small err-text" role="alert" style={{ margin: 0 }}>Til-tidspunktet må være etter fra-tidspunktet.</p>
+            : !reason.trim() && <p className="small muted" style={{ margin: 0 }}>Skriv grunnen, så kan du stenge banen.</p>}
           <button className="dark" disabled={busy || !reason.trim() || end <= start || !fieldId} onClick={() => run(() => addDoc(collection(db, 'clubs', clubId, 'closures'), {
             fieldId, parts: partsKey ? partsKey.split(',').map(Number) : [], start, end, reason: reason.trim(), createdBy: user!.uid, createdAt: Date.now(),
           }).then(() => setReason('')), 'Banen er stengt')}>Steng bane</button>
