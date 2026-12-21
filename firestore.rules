@@ -173,6 +173,8 @@ service cloud.firestore {
           && request.resource.data.warmupMinutes is int
           && request.resource.data.warmupMinutes >= 0 && request.resource.data.warmupMinutes <= 120
           && request.resource.data.active is bool
+          && (!('icalUrl' in request.resource.data) || request.resource.data.icalUrl == ''
+            || (request.resource.data.icalUrl is string && request.resource.data.icalUrl.lower().matches('(https|webcal)://.+')))
           && (!('group' in request.resource.data) || request.resource.data.group is string)
           && (!('colorGroup' in request.resource.data) || request.resource.data.colorGroup is string)
           && (!('external' in request.resource.data) || request.resource.data.external is bool)

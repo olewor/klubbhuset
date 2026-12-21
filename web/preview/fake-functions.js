@@ -52,6 +52,21 @@ const handlers = {
     notify();
     return { ok: true };
   },
+  // Sletting av ubrukte baner og lag, som functions/src/deleteUnused.ts (forenklet).
+  deleteUnused: (d) => {
+    const c = `clubs/${d.clubId}`;
+    const rows = (col) => [...store.entries()].filter(([k]) => k.startsWith(`${c}/${col}/`)).map(([, v]) => v);
+    const inUse = d.kind === 'field'
+      ? rows('bookings').some((b) => b.fieldId === d.id) || rows('closures').some((x) => x.fieldId === d.id)
+      : rows('bookings').some((b) => b.teamId === d.id) || rows('players').some((x) => x.teamId === d.id)
+        || rows('dugnads').some((x) => x.teamIds?.includes(d.id)) || rows('members').some((x) => x.teamIds?.includes(d.id));
+    if (inUse) fail(d.kind === 'field'
+      ? 'Banen har bookinger og kan ikke slettes. Fjern haken for «Aktiv» i stedet, så skjules den uten at historikken forsvinner.'
+      : 'Laget har bookinger, spillere eller lagledere og kan ikke slettes. Fjern haken for «Aktivt» i stedet, så skjules det uten at historikken forsvinner.');
+    store.delete(`${c}/${d.kind === 'field' ? 'fields' : 'teams'}/${d.id}`);
+    notify();
+    return { ok: true };
+  },
   sendInvite: (d) => { const p = `clubs/${d.clubId}/invites/${d.email}`; const i = store.get(p); if (i) store.set(p, { ...i, sentAt: Date.now() }); notify(); return { emailed: true }; },
   platformJoinClub: () => ({ ok: true, already: false }),
   remindKeys: () => ({ notified: 2, withoutUser: 1 }),

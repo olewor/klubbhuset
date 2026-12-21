@@ -1,5 +1,5 @@
 // Admin: dugnader per lag, kampdugnader fra hjemmekamper, og maler for kampdugnad.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, deleteDoc, doc, runTransaction, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub, type WithId } from '../club';
@@ -103,7 +103,7 @@ export function DugnadAdmin() {
           </div>
           <label className="check small"><input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />Vis også dugnader det siste året</label>
           {dugnads === null ? <Spinner /> : shown.length === 0 ? (
-            <p className="small muted" style={{ margin: 0 }}>Ingen dugnader ennå. Lag en salgsdugnad for alle eller noen lag, eller en kampdugnad fra en hjemmekamp under.</p>
+            <p className="small muted" style={{ margin: 0 }}>{showPast ? 'Ingen dugnader det siste året.' : 'Ingen kommende dugnader. Tidligere dugnader ser du med avkrysningen over.'} Lag en salgsdugnad for alle eller noen lag, eller en kampdugnad fra en hjemmekamp under.</p>
           ) : (
             <ul className="list">
               {shown.map((d) => (
@@ -195,12 +195,25 @@ export function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draf
     setTeams(all ? d.teamIds.filter((x) => !ids.includes(x)) : [...new Set([...d.teamIds, ...ids])]);
   };
 
+  const today = osloDay(Date.now());
+  const validate = () => {
+    const perTeam = Object.fromEntries(Object.entries(d.perTeam).filter(([k, v]) => d.teamIds.includes(k) && v > 0));
+    const roles = d.roles.map((r) => ({ label: r.label.trim(), count: r.count })).filter((r) => r.label || r.count);
+    const shop = d.kind === 'sale' && d.shop ? cleanShop(d.shop) : null;
+    return [
+      ...validateDugnad({ ...d, title: d.title.trim(), roles, perTeam }, { today, originalDay: id ? initial.day : undefined }),
+      ...(shop ? validateShop(shop, { today, originalClosesDay: id ? initial.shop?.closesDay : undefined }) : []),
+    ];
+  };
+  // Når feilene først vises, oppdateres de mens man retter, så gamle meldinger ikke blir stående.
+  useEffect(() => { if (errors.length) setErrors(validate()); }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const save = async () => {
     const perTeam = Object.fromEntries(Object.entries(d.perTeam).filter(([k, v]) => d.teamIds.includes(k) && v > 0));
     const roles = d.roles.map((r) => ({ label: r.label.trim(), count: r.count })).filter((r) => r.label || r.count);
     const check = { ...d, title: d.title.trim(), roles, perTeam };
     const shop = d.kind === 'sale' && d.shop ? cleanShop(d.shop) : null;
-    const e = [...validateDugnad(check), ...(shop ? validateShop(shop) : [])];
+    const e = validate();
     setErrors(e);
     if (e.length) return;
     const now = Date.now();
@@ -270,7 +283,7 @@ export function DugnadForm({ id, initial, onDone }: { id?: string; initial: Draf
         </div>
       </fieldset>
 
-      {d.kind === 'sale' && <ShopEditor shop={d.shop} onChange={(shop) => setD({ ...d, shop })} />}
+      {d.kind === 'sale' && <ShopEditor shop={d.shop} day={d.day} today={today} onChange={(shop) => setD({ ...d, shop })} />}
 
       {!d.ownerTeamId && <fieldset className="fieldset">
         <legend>Lag ({d.teamIds.length} valgt)</legend>
@@ -337,7 +350,7 @@ function cleanShop(shop: DugnadShop): DugnadShop {
 }
 
 /** Produkter, betaling og levering for bestillingssiden til en salgsdugnad. */
-function ShopEditor({ shop, onChange }: { shop: DugnadShop | null; onChange: (s: DugnadShop | null) => void }) {
+function ShopEditor({ shop, day, today, onChange }: { shop: DugnadShop | null; day: string; today: string; onChange: (s: DugnadShop | null) => void }) {
   if (!shop) {
     return (
       <fieldset className="fieldset">
@@ -374,6 +387,9 @@ function ShopEditor({ shop, onChange }: { shop: DugnadShop | null; onChange: (s:
         <label className="field">Siste dag for bestilling (valgfritt)<input type="date" value={shop.closesDay ?? ''} onChange={(e) => set({ closesDay: e.target.value })} /></label>
         <label className="check" style={{ alignSelf: 'end' }}><input type="checkbox" checked={shop.open} onChange={(e) => set({ open: e.target.checked })} />Bestillingssiden er åpen</label>
       </div>
+      {shop.open && day && (shop.closesDay || day) < today && (
+        <div className="alert warn" role="status">Siste dag for bestilling ({formatDayShort(shop.closesDay || day)}) har passert, så bestillingssiden er stengt for kjøpere. Velg en senere dag for å åpne den igjen.</div>
+      )}
       <span className="small muted">Prisene er det kjøperen betaler. Selgerne legges inn etter at dugnaden er lagret.</span>
       <div><button type="button" className="small danger" onClick={() => onChange(null)}>Fjern bestillingssiden</button></div>
     </fieldset>

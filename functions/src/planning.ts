@@ -187,7 +187,7 @@ export const suggestTrainingPlanAI = onCall<{ clubId: string; roundId: string }>
     });
   }
   const note = (ai.explanation ?? '').slice(0, 2000)
-    + (dropped.length ? ` (Lagtid fjernet ${dropped.length} ugyldig(e) tid(er) fra forslaget: ${[...new Set(dropped)].join(', ')}.)` : '');
+    + (dropped.length ? ` (Lagtid fjernet ${dropped.length === 1 ? '1 ugyldig tid' : `${dropped.length} ugyldige tider`} fra forslaget: ${[...new Set(dropped)].join(', ')}.)` : '');
   await writeLog(clubId, { action: 'wishes-ai', by: me.uid, text: `AI-forslag (${name}) for «${round.title}».` });
   await track(clubId, 'ai');
   return { plan, note };

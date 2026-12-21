@@ -39,8 +39,19 @@ function halfFor(field: Field, part: number): number[] {
   return [part];
 }
 
-export function DayCalendar({ day, fields, bookings, closures, startHour, endHour, selectedId, myTeamIds = [], onSelect, onEmpty, draggable = false }: Props) {
-  const base = dayStart(day) + startHour * 3600000;
+export function DayCalendar({ day, fields, bookings, closures, startHour: clubStart, endHour: clubEnd, selectedId, myTeamIds = [], onSelect, onEmpty, draggable = false }: Props) {
+  // Klubbens tidsrom, utvidet så bookinger og stengninger utenfor det også vises på riktig klokkeslett.
+  const ds = dayStart(day);
+  const fieldIds = new Set(fields.map((f) => f.id));
+  let startHour = clubStart, endHour = clubEnd;
+  for (const x of [...bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending'), ...closures]) {
+    if (!fieldIds.has(x.data.fieldId)) continue;
+    const s = Math.max(x.data.start, ds), e = Math.min(x.data.end, ds + 24 * 3600000);
+    if (e <= s) continue;
+    startHour = Math.min(startHour, Math.floor((s - ds) / 3600000));
+    endHour = Math.max(endHour, Math.ceil((e - ds) / 3600000));
+  }
+  const base = ds + startHour * 3600000;
   const hours = Math.max(1, endHour - startHour);
   const height = hours * HOUR_PX;
   const y = (ms: number) => Math.max(0, Math.min(height, ((ms - base) / 3600000) * HOUR_PX));
@@ -50,7 +61,9 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
     return () => window.clearInterval(t);
   }, []);
   const isToday = osloDay(now) === day;
-  const { teamColor, fieldColor } = useClub();
+  const { teamColor, fieldColor, teamById } = useClub();
+  // Samme navn som i uke- og månedsvisningen: lagets navn for treninger, kampens tittel for kamper.
+  const label = (d: Booking) => (d.kind !== 'match' && d.teamId && teamById.get(d.teamId)?.name) || d.title;
   const dnd = useBookingDrag({ pxPerHour: HOUR_PX, enabled: draggable });
 
   const visible = bookings.filter((b) => b.data.status === 'confirmed' || b.data.status === 'pending');
@@ -137,10 +150,10 @@ export function DayCalendar({ day, fields, bookings, closures, startHour, endHou
                     style={{ ...colorVars(tc), top, height: h, left: `calc(${r.from * w}% + 3px)`, width: `calc(${r.len * w}% - 6px)` }}
                     {...dnd.bind(orig)}
                     onClick={() => { if (!dnd.consumeClick()) onSelect?.(b.id); }}
-                    aria-label={`${d.title}, ${formatRange(d.start, d.end)}, ${partsLabel(f.data.parts, d.parts)}`}
+                    aria-label={`${label(d)}, ${formatRange(d.start, d.end)}, ${partsLabel(f.data.parts, d.parts)}`}
                   >
                     {d.kind === 'match' && h > 50 && <span className="kicker">Kamp</span>}
-                    <strong>{d.title}</strong>
+                    <strong>{label(d)}</strong>
                     {h > 34 && <span>{formatRange(d.start, d.end)}{d.lockerRooms?.length ? ` · G${d.lockerRooms.join('/')}` : ''}</span>}
                     {d.status === 'pending' && h > 50 && <span>Venter</span>}
                   </button>

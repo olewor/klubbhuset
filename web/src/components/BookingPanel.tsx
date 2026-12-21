@@ -6,7 +6,7 @@ import { formatDayLong, formatRange, osloTime } from '@shared/time';
 import { useClub } from '../club';
 import { api } from '../api';
 import { errorText } from '../firebase';
-import { useToast } from './ui';
+import { Spinner, useToast } from './ui';
 
 const STATUS: Record<Booking['status'], string> = {
   confirmed: 'Bekreftet',
@@ -48,6 +48,7 @@ export function BookingPanel({ id, booking, onClose }: { id: string; booking: Bo
         {onClose && <button className="small ghost" onClick={onClose} aria-label="Lukk">Lukk</button>}
       </div>
       <h2 style={{ fontSize: 22 }}>{booking.title}</h2>
+      {busy && <p className="row small muted" role="status" style={{ margin: 0, gap: 8 }}><Spinner /> Lagrer …</p>}
       <dl className="kv">
         <dt>Bane</dt>
         <dd>{field ? `${field.name}, ${partsLabelLower(field.parts, booking.parts)}` : '–'}</dd>

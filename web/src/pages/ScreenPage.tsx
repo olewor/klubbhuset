@@ -53,7 +53,8 @@ export function ScreenPage() {
                   <div key={b.id} className={`screen-item ${state} ${d.kind === 'match' ? 'match' : ''}`}>
                     <span className="t">{formatRange(d.start, d.end)}</span>
                     <span className="title">
-                      {d.title}
+                      {/* Lagnavnet, ikke notatet, for treninger. Kamper har «Hjemme – Borte» som tittel. */}
+                      {(d.kind !== 'match' && d.teamId && teamById.get(d.teamId)?.name) || d.title}
                       <span className="lr" style={{ display: 'block' }}>
                         {f.data.parts > 1 ? partsLabel(f.data.parts, d.parts) : ''}
                         {d.lockerRooms?.length ? `${f.data.parts > 1 ? ' · ' : ''}Garderobe ${d.lockerRooms.join(', ')}` : ''}

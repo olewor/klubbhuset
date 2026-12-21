@@ -10,6 +10,7 @@ import { useRun } from '../useRun';
 import { db } from '../firebase';
 import { Spinner } from './ui';
 import type { Player } from '@shared/model';
+import { birthYearError } from '@shared/referee';
 
 export function Roster({ teamId }: { teamId: string }) {
   const { clubId, club, isAdmin, teamById } = useClub();
@@ -35,10 +36,13 @@ export function Roster({ teamId }: { teamId: string }) {
     if (why === null) return;
     return run(() => updateDoc(ref(id), { request: 'remove', ...(why.trim() ? { requestNote: why.trim().slice(0, 200) } : {}), ...stamp() }), 'Baneansvarlig får beskjed');
   };
+  const cleanName = name.trim().replace(/\s+/g, ' ');
+  const dupName = !!cleanName && (players ?? []).some((p) => p.data.name.toLowerCase() === cleanName.toLowerCase());
+  const yearErr = year ? birthYearError(Number(year)) : null;
   const add = () => {
     const y = Number(year);
     const data: Player = {
-      teamId, name: name.trim().replace(/\s+/g, ' '), ...(year && y > 1900 && y < 2100 ? { birthYear: Math.round(y) } : {}),
+      teamId, name: name.trim().replace(/\s+/g, ' '), ...(year && !yearErr ? { birthYear: y } : {}),
       ...(isAdmin ? {} : { request: 'add' as const }), ...stamp(),
     };
     return run(async () => { await addDoc(collection(db, 'clubs', clubId, 'players'), data); setName(''); setYear(''); },
@@ -60,10 +64,13 @@ export function Roster({ teamId }: { teamId: string }) {
       {open && (
         <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className="field" style={{ flex: 2, minWidth: 180 }}>Navn<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" /></label>
-          <label className="field" style={{ flex: 1, minWidth: 100 }}>Fødselsår<input type="number" inputMode="numeric" min={1950} max={2030} value={year} onChange={(e) => setYear(e.target.value)} /></label>
-          <button className="primary" disabled={busy || name.trim().length < 2} onClick={add}>{isAdmin ? 'Legg til' : 'Meld inn'}</button>
+          <label className="field" style={{ flex: 1, minWidth: 100 }}>Fødselsår<input type="number" inputMode="numeric" min={1950} max={2030} value={year} onChange={(e) => setYear(e.target.value)}
+            aria-invalid={!!yearErr} aria-describedby={yearErr ? 'roster-year-err' : undefined} /></label>
+          <button className="primary" disabled={busy || name.trim().length < 2 || !!yearErr || dupName} onClick={add}>{isAdmin ? 'Legg til' : 'Meld inn'}</button>
         </div>
       )}
+      {open && dupName && <p className="small err-text" role="alert" style={{ margin: 0 }}>{cleanName} står allerede på listen.</p>}
+      {open && yearErr && <p id="roster-year-err" className="small err-text" role="alert" style={{ margin: 0 }}>{yearErr}</p>}
       {players === null ? <Spinner /> : list.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Ingen spillere er lagt inn ennå.</p> : (
         <div className="table-wrap">
           <table className="report roster">

@@ -923,3 +923,79 @@ describe('bruksstatistikk', () => {
     expect(s.get('b')?.activeDays).toBe(1);
   });
 });
+
+// ---------- Test 2: validering og logg ----------
+import { describeChange, pluralizePlayers } from './audit';
+import { parseBirth, birthYearError } from './referee';
+import { validPhone } from './dugnadShop';
+import { validateTeam, validateField, validCalendarUrl } from './validate';
+import { validateDugnad as validateDugnad2 } from './dugnad';
+import { validateShop as validateShop2 } from './dugnadShop';
+import { plural } from './text';
+
+describe('endringslogg', () => {
+  const ctx = { who: 'Kari' };
+  it('beskriver baner og lag', () => {
+    expect(describeChange('fields', null, { name: 'Kunstgress 1' }, ctx)?.text).toBe('Kari opprettet banen «Kunstgress 1».');
+    expect(describeChange('fields', { name: 'K1', active: false }, { name: 'K1', active: true }, ctx)?.text).toBe('Kari aktiverte banen «K1».');
+    expect(describeChange('teams', { name: 'G14' }, { name: 'G2014' }, ctx)?.text).toBe('Kari endret navn på laget «G14» til «G2014».');
+    expect(describeChange('teams', { name: 'G14', order: 1 }, { name: 'G14', order: 2 }, ctx)).toBeNull();
+  });
+  it('logger åpning av stengt bane, ikke ny stenging (den logges med antall flyttede)', () => {
+    expect(describeChange('closures', null, { reason: 'Snø' }, { ...ctx, fieldName: 'K1' })).toBeNull();
+    expect(describeChange('closures', { reason: 'Snø' }, null, { ...ctx, fieldName: 'K1' })?.text).toBe('Kari åpnet K1 igjen (Snø).');
+  });
+  it('skriver ikke spillernavn, og avkrysninger logges ikke', () => {
+    const e = describeChange('players', null, { name: 'Ola Nordmann', teamId: 't' }, { ...ctx, teamName: 'G14' });
+    expect(e?.text).toBe('Kari la til spiller på G14.');
+    expect(e?.text).not.toContain('Ola');
+    expect(describeChange('players', { name: 'A', checks: {} }, { name: 'A', checks: { x: true } }, ctx)).toBeNull();
+    expect(pluralizePlayers(e!.text, 12)).toBe('Kari la til 12 spillere på G14.');
+  });
+  it('tilganger og nøkler', () => {
+    expect(describeChange('members', { name: 'Per', role: 'leader', teamIds: [] }, { name: 'Per', role: 'admin', teamIds: [] }, ctx)?.text).toBe('Kari endret rollen til Per til baneansvarlig.');
+    expect(describeChange('keys', { label: 'Bod', holderName: 'Per' }, { label: 'Bod', holderName: 'Per', returnedDay: '2026-01-01' }, ctx)?.text).toBe('Kari registrerte at nøkkelen «Bod» er levert.');
+  });
+});
+
+describe('validering fra test 2', () => {
+  it('fødselsdato og -år', () => {
+    expect(parseBirth('12.03.2014')).toBe(2014);
+    expect(parseBirth('31.02.2016')).toBeNull();
+    expect(parseBirth('2014-03-12')).toBe(2014);
+    expect(parseBirth('12.03.2014 00:00')).toBe(2014);
+    expect(birthYearError(1850, 2026)).toMatch(/mellom 1926 og 2026/);
+    expect(birthYearError(2014, 2026)).toBeNull();
+  });
+  it('spillerimport stopper ugyldige datoer og doble linjer', () => {
+    const r = parsePlayerList('Navn\tFødselsdato\nOla\t31.02.2016\nKari\t2014\nKari\t2014', 2026);
+    expect(r.rows).toEqual([{ name: 'Kari', birthYear: 2014 }]);
+    expect(r.errors.length).toBe(2);
+  });
+  it('telefonnummer', () => {
+    expect(validPhone('912 34 567')).toBe(true);
+    expect(validPhone('+47 912 34 567')).toBe(true);
+    expect(validPhone('00000000')).toBe(false);
+    expect(validPhone('12345')).toBe(false);
+  });
+  it('lag og baner', () => {
+    const others = [{ id: 'a', name: 'G14' }];
+    const t = { name: 'g14', icalUrl: 'ftp://x.no/a.ics', matchBlockMinutes: -5, warmupMinutes: 30 };
+    expect(validateTeam(t, others, 'b')).toHaveLength(3);
+    expect(validateTeam({ ...t, name: 'G14' }, others, 'a').some((m) => m.includes('finnes allerede'))).toBe(false);
+    expect(validCalendarUrl('webcal://www.fotball.no/x.ics')).toBe(true);
+    expect(validCalendarUrl('https://fotball.no/x')).toBe(true);
+    expect(validateField({ name: 'Kunstgress 1 ' }, [{ id: 'k', name: 'kunstgress 1' }], '')).toHaveLength(1);
+  });
+  it('dugnad og salg med dato som har passert', () => {
+    const d = { title: 'Rydding', day: '2026-01-01', teamIds: ['a'] };
+    expect(validateDugnad2(d, { today: '2026-02-01' })).toHaveLength(1);
+    expect(validateDugnad2(d, { today: '2026-02-01', originalDay: '2026-01-01' })).toEqual([]);
+    const shop = { open: true, payment: 'Vipps', products: [{ id: 'p', name: 'Brikett', price: 100 }], closesDay: '2026-01-01' };
+    expect(validateShop2(shop, { today: '2026-02-01' })).toHaveLength(1);
+  });
+  it('flertall', () => {
+    expect(plural(1, 'spiller', 'spillere')).toBe('1 spiller');
+    expect(plural(3, 'spiller', 'spillere')).toBe('3 spillere');
+  });
+});
