@@ -2,7 +2,7 @@ import { __store as store, __notify as notify } from './fake-firestore.js';
 import { spotsLeft, validateSignup, keepDays } from '@shared/dugnad';
 import { rentalPrice, validateRental, optionPrice, optionErrors, withDiscount, splitByDay } from '@shared/rental';
 import { demoUserKey } from './fake-auth.js';
-import { addDays, atLocal, osloDay, osloTime } from '@shared/time';
+import { addDays, atLocal, dayStart, osloDay, osloTime } from '@shared/time';
 import { isLockedDay, lockMessage, suggestPlan } from '@shared/allocation';
 import { displayOrder, partsOverlap } from '@shared/slots';
 import { parseOrder, shopIsOpen } from '@shared/dugnadShop';
@@ -202,6 +202,36 @@ const handlers = {
       ...(b.seriesId && !b.seriesDay && b.day !== day ? { seriesDay: b.day } : {}), updatedAt: Date.now() });
     notify();
     return { status };
+  },
+  // Flytt denne og senere ganger i serien (som moveSeries). Forenklet: sjekker overlapp mot andre bookinger.
+  moveSeries: (d) => {
+    const c = `clubs/${d.clubId}/bookings/`;
+    const b = store.get(`${c}${d.bookingId}`);
+    const shift = Math.round((dayStart(d.day) - dayStart(b.day)) / 86400000);
+    const fieldId = d.fieldId || b.fieldId;
+    const parts = d.parts ?? b.parts;
+    const plan = [...store.entries()]
+      .filter(([k, o]) => k.startsWith(c) && o.seriesId === b.seriesId && o.start >= b.start && ['confirmed', 'pending', 'conflict'].includes(o.status))
+      .map(([k, o]) => { const day = addDays(o.day, shift); return { k, o, day, start: atLocal(day, d.from), end: d.to === '24:00' ? atLocal(addDays(day, 1), '00:00') : atLocal(day, d.to) }; });
+    const mine = new Set(plan.map((x) => x.k));
+    const clashes = [];
+    for (const x of plan) {
+      for (const [k, o] of store) {
+        if (!k.startsWith(c) || mine.has(k) || o.fieldId !== fieldId || !['confirmed', 'pending'].includes(o.status)) continue;
+        if (o.start < x.end && o.end > x.start && partsOverlap(o.parts, parts)) { clashes.push({ day: x.day, error: `Opptatt: ${o.title}.` }); break; }
+      }
+    }
+    if (clashes.length && !d.skipBusy) return { moved: 0, total: plan.length, clashes, status: null };
+    const busy = new Set(clashes.map((x) => x.day));
+    const results = [...clashes];
+    for (const x of plan) {
+      if (busy.has(x.day)) continue;
+      store.set(x.k, { ...x.o, fieldId, parts, start: x.start, end: x.end, day: x.day, status: x.o.status === 'conflict' ? 'confirmed' : x.o.status,
+        conflictReason: null, ...(!x.o.seriesDay && x.o.day !== x.day ? { seriesDay: x.o.day } : {}), updatedAt: Date.now() });
+      results.push({ day: x.day, bookingId: x.k.split('/').pop() });
+    }
+    notify();
+    return { moved: results.filter((r) => r.bookingId).length, total: plan.length, clashes: [], status: 'confirmed', results: results.sort((a, b2) => a.day.localeCompare(b2.day)) };
   },
   cancelBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: 'cancelled' }); notify(); return { released: 1 }; },
   reviewBooking: (d) => { const p = `clubs/${d.clubId}/bookings/${d.bookingId}`; store.set(p, { ...store.get(p), status: d.approve ? 'confirmed' : 'rejected' }); notify(); return { count: 1 }; },
