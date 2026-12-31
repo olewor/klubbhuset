@@ -60,6 +60,8 @@ export function NewBookingPage() {
   const replaceId = params.get('replace');
   // «flytt»: endre tid for én booking (også én gang i en serie). Resten av serien røres ikke.
   const moveId = params.get('flytt');
+  /** Hele serien fra denne gangen og utover flyttes (moveSeries). */
+  const wholeSeries = !!moveId && params.get('serie') === '1';
   const ignoreId = moveId ?? replaceId;
 
   useEffect(() => {
@@ -127,6 +129,19 @@ export function NewBookingPage() {
     if (!field) return;
     setBusy(true);
     try {
+      if (moveId && wholeSeries) {
+        const args = { clubId, bookingId: moveId, fieldId, parts, day, from, to };
+        let res = await api.moveSeries(args);
+        if (res.clashes.length) {
+          const list = res.clashes.slice(0, 8).map((c) => `• ${formatDayShort(c.day)}: ${c.error}`).join('\n');
+          const rest = res.total - res.clashes.length;
+          if (!rest) { toast(`Ingen av gangene kunne flyttes. ${res.clashes[0].error}`); return; }
+          if (!confirm(`${res.clashes.length === 1 ? 'Én gang' : `${res.clashes.length} ganger`} i serien er opptatt på den nye tiden:\n${list}${res.clashes.length > 8 ? `\n… og ${res.clashes.length - 8} til` : ''}\n\nFlytte de andre ${rest} gangene og beholde disse som før?`)) return;
+          res = await api.moveSeries({ ...args, skipBusy: true });
+        }
+        setResult({ status: res.status ?? 'confirmed', results: res.results ?? [] });
+        return;
+      }
       if (moveId) {
         const res = await api.moveBooking({ clubId, bookingId: moveId, fieldId, parts, start, end });
         setResult({ status: res.status, results: [{ day, bookingId: moveId }] });
@@ -169,17 +184,17 @@ export function NewBookingPage() {
       <ClubLayout narrow>
         <div className="card">
           <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--brand-tint)', display: 'grid', placeItems: 'center', color: 'var(--brand)' }}><Icon.check /></div>
-          <h1 style={{ fontSize: 24 }}>{moveId ? (result.status === 'pending' ? 'Endringen er sendt til godkjenning' : 'Tiden er endret') : result.status === 'pending' ? 'Forespørselen er sendt' : 'Banen er booket'}</h1>
+          <h1 style={{ fontSize: 24 }}>{wholeSeries ? (result.status === 'pending' ? 'Endringen av serien er sendt til godkjenning' : 'Serien er flyttet') : moveId ? (result.status === 'pending' ? 'Endringen er sendt til godkjenning' : 'Tiden er endret') : result.status === 'pending' ? 'Forespørselen er sendt' : 'Banen er booket'}</h1>
           <p style={{ margin: 0 }}>
             {field?.name}, {partsLabelLower(field!.parts, parts)}, {formatDayShort(day)} kl. {from}–{to}
-            {ok.length > 1 ? `, ${ok.length} uker` : ''}.
+            {ok.length > 1 ? `, ${ok.length} ${wholeSeries ? 'ganger' : 'uker'}` : ''}.
             {result.status === 'pending' ? ' Du får beskjed når baneansvarlig har svart.' : ' Du får en påminnelse dagen før.'}
           </p>
           {failed.length > 0 && (
             <div className="alert warn">
               <Icon.warn />
               <div>
-                <strong>Disse ukene var opptatt og ble ikke booket:</strong>
+                <strong>{wholeSeries ? 'Disse gangene var opptatt og er som før:' : 'Disse ukene var opptatt og ble ikke booket:'}</strong>
                 <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                   {failed.map((f) => <li key={f.day}>{formatDayShort(f.day)}: {f.error}</li>)}
                 </ul>
@@ -198,14 +213,15 @@ export function NewBookingPage() {
   return (
     <ClubLayout narrow>
       <div className="spread">
-        <h1 className="display" style={{ fontSize: 32 }}>{moveId ? 'Endre tid' : replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
+        <h1 className="display" style={{ fontSize: 32 }}>{wholeSeries ? 'Endre tid for serien' : moveId ? 'Endre tid' : replaceId ? 'Finn ny tid' : 'Ny booking'}</h1>
         <Link to={`/c/${clubId}?dag=${day}`}>Til kalenderen</Link>
       </div>
       <PageIntro id="ny-booking">
         <p>Her booker du bane for laget ditt, én gang eller hver uke. Velg lag, dato, tid, bane og banedel. Mens du velger, sjekker appen om tiden er ledig, så det kan ikke bli dobbeltbooking.</p>
         <p>{external ? 'Som eksternt lag søker du om tid på banene klubben leier ut. Søknaden må godkjennes av baneansvarlig, og du får varsel når den er behandlet. Tider dere ikke bruker likevel, frigir du under Min side.' : club?.bookingMode === 'approval' ? 'Bookingen blir sendt til baneansvarlig og er ikke bekreftet før den er godkjent. Du får varsel når det skjer.' : 'Bookingen blir bekreftet med en gang og vises i kalenderen for alle.'} De mest brukte banene står som knapper. Resten finner du i listen under.</p>
       </PageIntro>
-      {moveId && <div className="alert ok"><Icon.check />Bare denne gangen endres. {params.get('day') ? `Bookingen ${formatDayShort(params.get('day')!)} kl. ${params.get('from')}–${params.get('to')} flyttes til tiden du velger. ` : ''}Resten av serien er som før.</div>}
+      {wholeSeries && <div className="alert ok"><Icon.check />Denne gangen ({params.get('day') ? `${formatDayShort(params.get('day')!)} kl. ${params.get('from')}–${params.get('to')}` : ''}) og alle senere ganger i serien flyttes. Velger du en annen dag, flyttes alle gangene like mange dager. Er noen ganger opptatt på den nye tiden, får du se hvilke før noe endres.</div>}
+      {moveId && !wholeSeries && <div className="alert ok"><Icon.check />Bare denne gangen endres. {params.get('day') ? `Bookingen ${formatDayShort(params.get('day')!)} kl. ${params.get('from')}–${params.get('to')} flyttes til tiden du velger. ` : ''}Resten av serien er som før.</div>}
       {!isAdmin && club?.bookingLock?.from && (!club.bookingLock.to || club.bookingLock.to >= osloDay(Date.now())) && (
         <div className={`alert ${isLockedDay(club.bookingLock, day) ? 'warn' : 'ok'}`} role="status">
           <Icon.warn />
@@ -311,7 +327,7 @@ export function NewBookingPage() {
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="F.eks. trenger mål på tvers" />
         </label>}
         <button className="primary big" disabled={!canSubmit} onClick={submit}>
-          {busy ? 'Lagrer …' : moveId ? (pendingMode ? 'Send endringen til godkjenning' : 'Lagre ny tid') : pendingMode ? 'Send søknad' : 'Book bane'}
+          {busy ? 'Lagrer …' : wholeSeries ? (pendingMode ? 'Send endringen til godkjenning' : 'Flytt serien') : moveId ? (pendingMode ? 'Send endringen til godkjenning' : 'Lagre ny tid') : pendingMode ? 'Send søknad' : 'Book bane'}
         </button>
         <p className="small muted" style={{ margin: 0 }}>Tider bookes i hele kvarter. Maks {Math.round((16 * 3600000) / SLOT_MS / 4)} timer per booking.</p>
       </div>

@@ -29,6 +29,10 @@ export const api = {
     },
     { status: 'confirmed' | 'pending'; results: OccurrenceResult[] }
   >('createBooking'),
+  moveSeries: callable<
+    { clubId: string; bookingId: string; fieldId?: string; parts?: number[]; day: string; from: string; to: string; skipBusy?: boolean },
+    { moved: number; total: number; clashes: { day: string; error: string }[]; status: string | null; results?: { day: string; bookingId?: string; error?: string }[] }
+  >('moveSeries', 120_000),
   moveBooking: callable<{ clubId: string; bookingId: string; fieldId?: string; parts?: number[]; start: number; end: number }, { status: string }>('moveBooking'),
   cancelBooking: callable<{ clubId: string; bookingId: string; series?: boolean }, { released: number }>('cancelBooking'),
   reviewBooking: callable<{ clubId: string; bookingId: string; approve: boolean; reason?: string; series?: boolean }, { count: number }>('reviewBooking'),

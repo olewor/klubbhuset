@@ -109,9 +109,13 @@ export function BookingPanel({ id, booking, onClose }: { id: string; booking: Bo
             const key = isMatch && !isAdmin ? 'replace' : 'flytt';
             const href = `/c/${clubId}/book?${key}=${id}${booking.teamId ? `&team=${booking.teamId}` : ''}&day=${booking.day}&from=${osloTime(booking.start)}&to=${to}&field=${booking.fieldId}&parts=${booking.parts.join(',')}`;
             if (booking.end <= Date.now() || (isMatch && booking.status !== 'conflict')) return null;
-            return booking.status === 'conflict'
-              ? <Link className="btn primary small" to={href}>Finn ny tid</Link>
-              : <Link className="btn small" to={href}>{booking.seriesId ? 'Endre tid for denne gangen' : 'Endre tid'}</Link>;
+            if (booking.status === 'conflict') return <Link className="btn primary small" to={href}>Finn ny tid</Link>;
+            return (
+              <>
+                <Link className="btn small" to={href}>{booking.seriesId ? 'Endre tid for denne gangen' : 'Endre tid'}</Link>
+                {booking.seriesId && !isMatch && <Link className="btn small" to={`${href}&serie=1`}>Endre tid for hele serien</Link>}
+              </>
+            );
           })()}
           <button className="small danger" disabled={busy} onClick={() => {
             const past = booking.end <= Date.now();
