@@ -311,7 +311,7 @@ export function CalendarPage() {
         <span><i className="swatch" style={{ background: 'var(--ink)' }} />Kamp (fra fotball.no)</span>
         <span><i className="swatch" style={{ background: '#fff', boxShadow: 'inset 0 0 0 2px #b5651d' }} />Venter på godkjenning</span>
         <span><i className="swatch" style={{ background: 'repeating-linear-gradient(45deg,#e2e4df 0 4px,#cdd0c9 4px 8px)' }} />Stengt</span>
-        {member && mode === 'dag' && by === 'bane' && <span className="muted">Trykk på en ledig plass for å booke.</span>}
+        {member && mode === 'dag' && by === 'bane' && day >= today && <span className="muted">Trykk på en ledig plass for å booke.</span>}
       </div>
       {by === 'bane' && legendFields.length > 1 && (
         <div className="legend">
@@ -351,7 +351,7 @@ export function CalendarPage() {
           ) : mode === 'dag' ? (
             <div className="card">
               <h2>Ledige tider</h2>
-              {free.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen ledige tider på minst én time.</p> : (
+              {day < today ? <p className="muted small" style={{ margin: 0 }}>Dagen har passert.</p> : free.length === 0 ? <p className="muted small" style={{ margin: 0 }}>Ingen ledige tider på minst én time.</p> : (
                 <ul className="list">
                   {free.map((f, i) => (
                     <li key={i} className="spread" style={{ fontSize: 14 }}>

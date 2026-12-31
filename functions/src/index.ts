@@ -22,3 +22,5 @@ export { remindKeys } from './keys';
 export { trialRequest } from './trial';
 export { rideAdd, rideCancel } from './rides';
 export { sendInvite } from './invites';
+export { auditFields, auditTeams, auditDugnads, auditKeys, auditMembers, auditInvites, auditClosures, auditPlayers } from './audit';
+export { deleteUnused } from './deleteUnused';

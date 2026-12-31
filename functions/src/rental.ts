@@ -61,7 +61,7 @@ export const rentalRequest = onCall<RequestInput>({ region: REGION }, async (req
     if (errs.length) throw new HttpsError('invalid-argument', errs.join(' '));
     const t = rentalTimes(day, '00:00', '00:00', option);
     if ((option.from && t.start !== d.start) || (option.to && t.end !== d.end)) throw new HttpsError('invalid-argument', `Tidene for «${option.label}» er faste.`);
-    if (!option.to && osloDay(d.end - 1) > addDays(day, (option.days ?? 1) - 1)) throw new HttpsError('invalid-argument', `«${option.label}» varer høyst ${option.days ?? 1} dag(er).`);
+    if (!option.to && osloDay(d.end - 1) > addDays(day, (option.days ?? 1) - 1)) throw new HttpsError('invalid-argument', `«${option.label}» varer høyst ${(option.days ?? 1) === 1 ? '1 dag' : `${option.days} dager`}.`);
   }
 
   // Sjekk at tiden er ledig nå. Den holdes ikke av før klubben har godkjent.

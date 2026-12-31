@@ -7,7 +7,7 @@ export const MAX_PRODUCTS = 20;
 export const MAX_QTY = 99;
 
 /** Feil i oppsettet av bestillingssiden, for skjemaet. */
-export function validateShop(shop: DugnadShop): string[] {
+export function validateShop(shop: DugnadShop, opts: { today?: string; originalClosesDay?: string } = {}): string[] {
   const e: string[] = [];
   if (!shop.products.length) e.push('Legg inn minst ett produkt.');
   if (shop.products.length > MAX_PRODUCTS) e.push(`Høyst ${MAX_PRODUCTS} produkter.`);
@@ -17,6 +17,9 @@ export function validateShop(shop: DugnadShop): string[] {
   }
   if (!shop.payment.trim()) e.push('Skriv hvordan kjøperne betaler, f.eks. Vipps-nummeret til laget.');
   if (shop.closesDay && !/^\d{4}-\d{2}-\d{2}$/.test(shop.closesDay)) e.push('Velg en gyldig siste dag for bestilling.');
+  else if (shop.closesDay && opts.today && shop.closesDay < opts.today && shop.closesDay !== opts.originalClosesDay) {
+    e.push('Siste dag for bestilling har passert. Da vil ingen kunne bestille. Velg en dag fra i dag og fremover.');
+  }
   return [...new Set(e)];
 }
 
@@ -37,6 +40,14 @@ export interface OrderInput {
   total: number;
 }
 
+/** Telefonnummer: 8–15 sifre (med eller uten landkode), ikke bare like sifre som 00000000. */
+export function validPhone(phone: string): boolean {
+  const v = phone.trim().replace(/[\s-]/g, '');
+  if (!/^(\+|00)?\d{8,15}$/.test(v)) return false;
+  const digits = v.replace(/^(\+|00)/, '');
+  return !/^(\d)\1+$/.test(digits);
+}
+
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** Sjekker en bestilling mot produktene i dugnaden. Prisene hentes fra dugnaden, ikke fra kjøperen. */
@@ -47,7 +58,7 @@ export function parseOrder(body: unknown, shop: DugnadShop): { ok: true; value: 
   const buyerEmail = text(b.buyerEmail, 200).toLowerCase();
   if (!buyerName) return { ok: false, error: 'Skriv navnet ditt.' };
   if (buyerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return { ok: false, error: 'E-postadressen ser ikke riktig ut.' };
-  if (buyerPhone && !/^[+\d][\d\s]{5,}$/.test(buyerPhone)) return { ok: false, error: 'Telefonnummeret ser ikke riktig ut.' };
+  if (buyerPhone && !validPhone(buyerPhone)) return { ok: false, error: 'Telefonnummeret ser ikke riktig ut. Skriv minst 8 sifre, f.eks. 912 34 567.' };
   if (!buyerPhone && !buyerEmail) return { ok: false, error: 'Skriv telefonnummer eller e-post, så laget kan nå deg om bestillingen.' };
   const qty = (b.qty && typeof b.qty === 'object' ? b.qty : {}) as Record<string, unknown>;
   const lines: OrderInput['lines'] = [];

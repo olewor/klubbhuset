@@ -33,6 +33,8 @@ jobs:
       VITE_APP_HOST: ${{ vars.VITE_APP_HOST }}
       # Google Tag Manager på registreringen av ny klubb (bare etter samtykke). Tom = ingen måling.
       VITE_GTM_ID: ${{ vars.VITE_GTM_ID || 'GTM-MND627GC' }}
+      # AI-hjelpen vises bare når nøkkelen er lagt inn som hemmelighet. Ellers går «Hjelp» rett til support.
+      VITE_AI_HELP: ${{ secrets.ANTHROPIC_API_KEY != '' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

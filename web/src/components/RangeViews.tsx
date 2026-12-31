@@ -140,7 +140,7 @@ export function WeekMatrix({ days, rows, bookings, closures = [], rowOf, chipOf,
             <th scope="col" className="matrix-row-head" />
             {days.map((d) => (
               <th scope="col" key={d} className={d === today ? 'today' : ''}>
-                {onDay && !single ? <button type="button" className="link-btn" onClick={() => onDay(d)}>{formatDayShort(d)}</button> : formatDayShort(d)}
+                {onDay && !single ? <button type="button" className="link-btn" onClick={() => onDay(d)}>{cap(formatDayShort(d))}</button> : cap(formatDayShort(d))}
               </th>
             ))}
           </tr>
@@ -278,3 +278,6 @@ export function MonthGrid({ month, days, bookings, chipOf, selectedId, onSelect,
     </div>
   );
 }
+
+/** Stor forbokstav bare på første ord: «Man 22. des», ikke «Man 22. Des». */
+const cap = (s: string) => s.replace(/^./, (c) => c.toUpperCase());

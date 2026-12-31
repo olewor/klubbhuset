@@ -23,6 +23,7 @@ import { ShopPage } from './pages/ShopPage';
 import { ClubSuggestionPage } from './pages/ClubSuggestionPage';
 import { TrialPage } from './pages/TrialPage';
 import { firebaseConfig } from './firebase';
+import { NotFound } from './components/NotFound';
 
 /**
  * Når appen har eget domene (VITE_APP_HOST, f.eks. app.lagtid.no), sendes besøk på standardadressene
@@ -62,6 +63,7 @@ function ClubRoutes() {
           <Route path="onsker/:roundId" element={<WishPage />} />
           <Route path="salg/:dugnadId" element={<ShopPage />} />
           <Route path="salg/:dugnadId/:sellerId" element={<ShopPage />} />
+          <Route path="*" element={<NotFound home={`/c/${clubId}`} homeLabel="Til kalenderen" />} />
         </Routes>
       </ClubGate>
     </ClubProvider>
@@ -96,7 +98,7 @@ if (!redirectToAppHost()) createRoot(document.getElementById('root')!).render(
             <Route path="/drift" element={<PlatformPage />} />
             <Route path="/ny-klubb" element={<RegisterClubPage />} />
             <Route path="/c/:clubId/*" element={<ClubRoutes />} />
-            <Route path="*" element={<div className="center-page"><div className="card">Siden finnes ikke.</div></div>} />
+            <Route path="*" element={<NotFound home="/" homeLabel="Til forsiden" />} />
           </Routes>
         </BrowserRouter>
       </ToastProvider>

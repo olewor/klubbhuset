@@ -202,6 +202,16 @@ ugyldige banedeler og kollisjoner fjernes. Funksjonen er av når `ANTHROPIC_API_
 
 Nye personer legges inn som invitasjon på e-postadresse. Første gang de logger inn med samme e-postadresse (Google eller e-postlenke, begge verifiserte), gjør funksjonen `acceptInvites` invitasjonen om til medlemskap.
 
+## Endringslogg
+
+Admin → Logg viser endringer i klubben. Det som går via Cloud Functions (bookinger, godkjenning, kampsynk o.l.)
+logges med `writeLog` der det skjer. Det som lagres rett fra appen (baner, lag, dugnader, nøkler, tilganger,
+invitasjoner, spillere og åpning av stengte baner) logges av triggerne i `functions/src/audit.ts`, som ser hvem som
+gjorde endringen. Tekstene lages i `shared/audit.ts`. Spillernavn skrives aldri i loggen, og mange spillerendringer
+fra samme person på samme lag innen ti minutter slås sammen til én linje (f.eks. ved import).
+
+Baner og lag kan slettes med `deleteUnused` bare hvis de aldri er brukt. Ellers deaktiveres de, så historikken henger sammen.
+
 ## Tid og sommertid
 
 Alt lagres i UTC. `shared/time.ts` regner til og fra Europe/Oslo med `Intl`. Ukentlige serier regnes ut fra lokal dato og klokkeslett for hver uke, så en trening kl. 18:00 fortsatt er kl. 18:00 etter skiftet til sommertid.

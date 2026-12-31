@@ -355,7 +355,7 @@ function PlanEditor({ round, wishes }: { round: WithId<TrainingRound>; wishes: M
       if (unlock) await updateDoc(doc(db, 'clubs', clubId), { bookingLock: null });
     });
     setReport(problems);
-    toast(problems.length ? `Ferdig, men ${problems.length} tid(er) ble ikke booket. Se listen.` : 'Treningstidene er lagt inn i kalenderen');
+    toast(problems.length ? `Ferdig, men ${problems.length === 1 ? '1 tid' : `${problems.length} tider`} ble ikke booket. Se listen.` : 'Treningstidene er lagt inn i kalenderen');
     setDirty(false);
   }
 

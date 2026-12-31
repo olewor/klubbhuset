@@ -8,6 +8,8 @@ import { Spinner } from './ui';
 import { SUGGESTION_AREAS, type HelpMessage, type SuggestionArea } from '@shared/platform';
 
 const CHAT_KEY = 'lagtid.helpChat';
+/** Av når plattformen ikke har AI-nøkkel (settes ved bygging). Da går «Hjelp» rett til support. */
+const AI_HELP = import.meta.env.VITE_AI_HELP !== 'false';
 
 /** Hjelpeknapp i toppmenyen. Åpner AI-hjelpen, skjemaet for support og forslagskassen. */
 export function HelpButton({ clubId, clubBox }: { clubId?: string | null; clubBox?: boolean }) {
@@ -36,8 +38,9 @@ export function HelpPanel({ clubId, clubBox, onClose }: { clubId: string | null;
   const { user } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const [chat, setChat] = useState<SavedChat>(loadChat);
-  const [mode, setMode] = useState<'chat' | 'support' | 'idea'>(user ? 'chat' : 'support');
-  const back = user ? () => setMode('chat') : () => setMode('support');
+  const [mode, setMode] = useState<'chat' | 'support' | 'idea'>(user && AI_HELP ? 'chat' : 'support');
+  const canChat = !!user && AI_HELP;
+  const back = canChat ? () => setMode('chat') : () => setMode('support');
 
   useEffect(() => {
     const d = ref.current;
@@ -54,10 +57,10 @@ export function HelpPanel({ clubId, clubBox, onClose }: { clubId: string | null;
       </div>
       {mode === 'idea' ? (
         <SuggestionForm clubId={clubId} clubBox={!!clubBox} onBack={back} onClose={onClose} />
-      ) : mode === 'chat' && user ? (
+      ) : mode === 'chat' && canChat ? (
         <HelpChat clubId={clubId} chat={chat} setChat={setChat} onSupport={() => setMode('support')} onIdea={() => setMode('idea')} />
       ) : (
-        <SupportForm clubId={clubId} chat={chat.messages} onBack={user ? () => setMode('chat') : undefined} onIdea={() => setMode('idea')} />
+        <SupportForm clubId={clubId} chat={chat.messages} onBack={canChat ? () => setMode('chat') : undefined} onIdea={() => setMode('idea')} />
       )}
     </dialog>
   );
@@ -177,9 +180,9 @@ function SupportForm({ clubId, chat, onBack, onIdea }: { clubId: string | null; 
         <>
           <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={100} /></label>
           <label className="field">E-post (vi svarer hit)<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} /></label>
-          <p className="small muted" style={{ margin: 0 }}>
+          {AI_HELP && <p className="small muted" style={{ margin: 0 }}>
             Logget inn kan du også spørre AI-hjelpen. <Link to={`/logg-inn?neste=${encodeURIComponent(location.pathname)}`}>Logg inn</Link>
-          </p>
+          </p>}
         </>
       )}
       <label className="field">Melding<textarea required value={message} onChange={(e) => setMessage(e.target.value)} maxLength={4000} rows={5} /></label>

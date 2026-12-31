@@ -38,26 +38,30 @@ export function PartPicker({ count, value, busy = [], onChange }: Props) {
               key={p}
               type="button"
               aria-pressed={value.includes(p)}
-              className={busy.includes(p) ? 'busy' : ''}
+              className={busy.includes(p) ? (value.includes(p) ? 'busy conflict' : 'busy') : ''}
               onClick={() => toggle(p)}
               style={count === 2 ? { minHeight: 120 } : count === 1 ? { minHeight: 120 } : undefined}
             >
               {n}
-              {busy.includes(p) ? ' · opptatt' : value.includes(p) ? ' ✓' : ''}
+              {busy.includes(p) ? (value.includes(p) ? ' · opptatt, valgt' : ' · opptatt') : value.includes(p) ? ' ✓' : ''}
             </button>
           ))}
         </div>
         {count > 1 && <div className="midline" />}
       </div>
       <div className="spread">
-        <strong>{value.length ? partsLabel(count, value) : 'Velg banedel'}</strong>
+        <strong>{value.length ? partsLabel(count, value) : 'Velg banedel'}{value.some((p) => busy.includes(p)) && <span className="err-text"> – ikke ledig</span>}</strong>
         {quick.length > 0 && (
           <div className="row" style={{ gap: 6 }}>
-            {quick.map((q) => (
-              <button key={q.label} type="button" className="small" onClick={() => onChange(q.parts)}>
-                {q.label}
-              </button>
-            ))}
+            {quick.map((q) => {
+              const taken = q.parts.some((p) => busy.includes(p));
+              return (
+                <button key={q.label} type="button" className="small" disabled={taken} title={taken ? `${q.label} er ikke ledig på denne tiden` : undefined}
+                  aria-pressed={q.parts.length === value.length && q.parts.every((p) => value.includes(p))} onClick={() => onChange(q.parts)}>
+                  {q.label}{taken ? ' (opptatt)' : ''}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

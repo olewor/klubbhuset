@@ -12,7 +12,7 @@ import { syncPlatformAdmin } from './platform';
 import type { Booking, Closure, Dugnad, Field, Invite, Member, Team } from './shared/model';
 import { buildIcal } from './shared/ical';
 import { partsLabelLower } from './shared/slots';
-import { addDays, osloDay, formatRange, atLocal, dayStart } from './shared/time';
+import { addDays, osloDay, formatRange, formatDayLong, atLocal, dayStart } from './shared/time';
 import { DUGNAD_KIND_LABEL } from './shared/dugnad';
 import { track } from './appStats';
 
@@ -188,7 +188,7 @@ export const remindTomorrow = onSchedule({ schedule: '0 17 * * *', timeZone: 'Eu
           const lr = b.lockerRooms?.length ? `, garderobe ${b.lockerRooms.join('/')}` : '';
           return `${b.status === 'conflict' ? 'MÅ FLYTTES: ' : ''}${b.title} ${formatRange(b.start, b.end)}, ${where}${lr}`;
         });
-      await notify(leaders, { clubId: c.id, title: 'I morgen', body: lines.join('\n'), link: `/c/${c.id}/mine` });
+      await notify(leaders, { clubId: c.id, title: `I morgen, ${formatDayLong(tomorrow)}`, body: lines.join('\n'), link: `/c/${c.id}/mine` });
     }
   }
 });
