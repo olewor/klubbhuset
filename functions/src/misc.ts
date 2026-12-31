@@ -5,11 +5,12 @@ import { onDocumentWritten, onDocumentCreated } from 'firebase-functions/v2/fire
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { FieldValue } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
-import { db, paths, REGION, requireAuth } from './core';
+import { db, paths, REGION, requireAdmin, requireAuth, requireString } from './core';
+import { cleanTitles } from './shared/teamRoles';
 import { displaceForClosure } from './bookings';
 import { notify } from './notify';
 import { syncPlatformAdmin } from './platform';
-import type { Booking, Closure, Dugnad, Field, Invite, Member, Team } from './shared/model';
+import type { Booking, Closure, Dugnad, Field, Invite, Member, Staff, Team } from './shared/model';
 import { buildIcal } from './shared/ical';
 import { partsLabelLower } from './shared/slots';
 import { addDays, osloDay, formatRange, formatDayLong, atLocal, dayStart } from './shared/time';
@@ -45,6 +46,8 @@ export const acceptInvites = onCall({ region: REGION }, async (req) => {
         email,
         createdAt: old?.createdAt ?? Date.now(),
       };
+      const titles = cleanTitles([...(old?.titles ?? []), ...(i.titles ?? [])]);
+      if (titles.length) member.titles = titles;
       tx.set(memberRef, member);
       tx.delete(inv.ref);
     });
@@ -64,6 +67,28 @@ export const onMemberWrite = onDocumentWritten({ document: 'clubs/{clubId}/membe
     { clubs: { [clubId]: after ? after.role : FieldValue.delete() }, updatedAt: Date.now() },
     { merge: true },
   );
+  // Speiling uten e-post, så trenere og ledere vises på lagsidene for alle i klubben.
+  const staff = db.doc(`clubs/${clubId}/staff/${uid}`);
+  if (after) await staff.set(toStaff(after));
+  else await staff.delete();
+});
+
+function toStaff(m: Member): Staff {
+  return { name: m.name || 'Uten navn', teamIds: m.teamIds ?? [], titles: cleanTitles(m.titles), role: m.role };
+}
+
+/** Lager speilingen for alle medlemmer på nytt (for klubber som fantes før speilingen). Bare baneansvarlig. */
+export const syncStaff = onCall({ region: REGION }, async (req) => {
+  const me = requireAuth(req);
+  const clubId = requireString((req.data as { clubId?: unknown } | null)?.clubId, 'klubb');
+  await requireAdmin(clubId, me.uid);
+  const [members, staff] = await Promise.all([paths.members(clubId).get(), db.collection(`clubs/${clubId}/staff`).get()]);
+  const ids = new Set(members.docs.map((d) => d.id));
+  const batch = db.batch();
+  members.docs.forEach((d) => batch.set(db.doc(`clubs/${clubId}/staff/${d.id}`), toStaff(d.data() as Member)));
+  staff.docs.filter((d) => !ids.has(d.id)).forEach((d) => batch.delete(d.ref));
+  await batch.commit();
+  return { count: members.size };
 });
 
 /** Når baneansvarlig stenger en bane, må bookinger i perioden flyttes. */

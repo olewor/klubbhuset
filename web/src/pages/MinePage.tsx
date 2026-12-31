@@ -20,6 +20,9 @@ import { db, errorText } from '../firebase';
 import { enablePush, pushAvailable, pushPermission } from '../push';
 import { parseDay, WEEKDAY_SHORT, weekdayOf, formatRange, osloDay, addDays, isoWeek, weekStart, formatDayShort } from '@shared/time';
 import { partsLabelLower } from '@shared/slots';
+import { titleText } from '@shared/teamRoles';
+import { groupTeams } from '../components/TeamOptions';
+import { useRun } from '../useRun';
 
 function ago(ms: number) {
   const m = Math.round((Date.now() - ms) / 60000);
@@ -81,7 +84,7 @@ export function MinePage() {
       <div className="spread">
         <div>
           <h1 className="display" style={{ fontSize: 32 }}>Hei, {(member?.name || user?.displayName || '').split(' ')[0]}</h1>
-          <span className="muted">{myTeamList.length ? <>Lagleder for {myTeamList.map((t, i) => <span key={t.id}>{i > 0 && ', '}<Link to={`/c/${clubId}/lag/${t.id}`}>{t.data.name}</Link></span>)}</> : member?.role === 'admin' ? 'Baneansvarlig' : ''}</span>
+          <span className="muted">{myTeamList.length ? <>{member?.role === 'admin' ? 'Baneansvarlig. Følger' : `${titleText(member?.titles)} for`} {myTeamList.map((t, i) => <span key={t.id}>{i > 0 && ', '}<Link to={`/c/${clubId}/lag/${t.id}`}>{t.data.name}</Link></span>)}</> : member?.role === 'admin' ? 'Baneansvarlig' : ''}</span>
         </div>
       </div>
 
@@ -101,6 +104,7 @@ export function MinePage() {
         <p>Dette er din side. Her ser du kommende bookinger, kamper og dugnader for lagene dine, og varsler om endringer. Har du flere lag, ser du alt samlet, og kan velge ett lag øverst. Står en booking under «Må flyttes», kolliderer den med en kamp fra fotball.no. Trykk «Finn ny tid» for å flytte den.</p>
         <p>Bruker dere ikke banen likevel, trykker du «Vi bruker ikke banen», så kan andre lag booke tiden. Her velger du også hvilke varsler du vil ha, og du kan abonnere på lagets kalender på mobilen.</p>
       </PageIntro>
+      {member?.role === 'admin' && <FollowTeams />}
       {myTeamList.length > 1 && (
         <div className="team-filter" role="group" aria-label="Vis lag">
           <button type="button" aria-pressed={!only} onClick={() => setOnly('')}>Alle lagene mine</button>
@@ -152,7 +156,7 @@ export function MinePage() {
               )}
             </div>
             {bookings === null ? <Spinner /> : upcoming.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>{allMine.length ? 'Ingen kommende bookinger.' : 'Du er ikke lagleder for noe lag ennå.'}</p>
+              <p className="muted" style={{ margin: 0 }}>{allMine.length ? 'Ingen kommende bookinger.' : member?.role === 'admin' ? 'Du følger ingen lag ennå. Trykk «Velg lag» over.' : 'Du er ikke lagt til på noe lag ennå. Be baneansvarlig i klubben legge deg til.'}</p>
             ) : (
               <BookingList list={upcoming.slice(0, 60)} open={open} setOpen={setOpen} weeks />
             )}
@@ -350,6 +354,43 @@ function MyKeys() {
         ))}
       </ul>
       <p className="small muted" style={{ margin: 0 }}>Lever nøklene til baneansvarlig når du ikke trenger dem lenger.</p>
+    </div>
+  );
+}
+
+/** Baneansvarlig velger selv hvilke lag som vises på Min side. (For lagledere styrer lagene tilgangen, så det gjør baneansvarlig.) */
+function FollowTeams() {
+  const { clubId, member, teams } = useClub();
+  const { user } = useAuth();
+  const { busy, run } = useRun();
+  const [open, setOpen] = useState(false);
+  const mine = member?.teamIds ?? [];
+  if (!user || !member) return null;
+  const toggle = (id: string) => run(() => updateDoc(doc(db, 'clubs', clubId, 'members', user.uid), { teamIds: mine.includes(id) ? mine.filter((x) => x !== id) : [...mine, id] }));
+  return (
+    <div className="card stack" style={{ gap: 8 }}>
+      <div className="spread">
+        <h2>Lag du følger</h2>
+        <button className="small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Ferdig' : 'Velg lag'}</button>
+      </div>
+      {open ? (
+        <div className="stack" style={{ gap: 8 }}>
+          {groupTeams(teams.filter((t) => t.data.active)).map((g) => (
+            <div key={g.group || '-'} className="stack" style={{ gap: 4 }}>
+              {g.group && <span className="small muted">{g.group}</span>}
+              <div className="row" style={{ gap: 6 }}>
+                {g.teams.map((t) => (
+                  <button key={t.id} type="button" className="small" disabled={busy} aria-pressed={mine.includes(t.id)}
+                    style={mine.includes(t.id) ? { background: 'var(--brand)', color: '#fff', borderColor: 'var(--brand)' } : undefined}
+                    onClick={() => toggle(t.id)}>{t.data.name}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="small muted" style={{ margin: 0 }}>{mine.length ? 'Bookinger, kamper og dugnader for disse lagene vises under.' : 'Velg lagene du vil se bookinger, kamper og dugnader for her.'}</p>
+      )}
     </div>
   );
 }

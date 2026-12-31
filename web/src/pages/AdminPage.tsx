@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { useAuth } from '../auth';
 import { colorVars, useClub, WithId } from '../club';
@@ -36,6 +36,7 @@ import type { BookingMode, Closure, Field, Invite, Member, PartCount, SyncStatus
 import { atLocal, formatDayShort, osloDay, osloTime, addDays } from '@shared/time';
 import { partsLabel, partsLabelLower } from '@shared/slots';
 import { validateField, validateTeam } from '@shared/validate';
+import { MAX_TEAM_ROLES, MAX_TITLES, teamRoles, titleText } from '@shared/teamRoles';
 
 const INTROS: Record<string, string> = {
   oversikt: 'Det som trenger handling nå: forespørsler som venter på godkjenning, bookinger som må flyttes fordi en kamp er lagt på samme tid, og når kampene sist ble hentet fra fotball.no. Her finner du også adressen til infoskjermen i klubbhuset.',
@@ -51,7 +52,7 @@ const INTROS: Record<string, string> = {
   nokler: 'Hvem som har nøkkel eller brikke til hvilken garderobe, bod eller dør, når de fikk den, og fristen for å levere den tilbake. Marker som levert når nøkkelen kommer inn. Ved sesongslutt kan du minne alle som har nøkler, og laste ned listen.',
   sponsorer: 'Logoene til sponsorene, som vises etter tur på infoskjermen i klubbhuset og nederst på lagsidene. Velg om sponsoren støtter hele klubben eller bestemte lag. Dette er bare visning; avtaler og fakturaer følger dere opp utenfor Lagtid.',
   banebruk: 'Hvor mange treninger hvert lag har hatt på utvalgte baner i en periode, for eksempel for å fakturere eksterne lag for vintersesongen. Bare bekreftede bookinger telles. Tider laget har meldt at de ikke brukte, er trukket fra. Last ned som CSV for regneark.',
-  spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn og fødselsår lagres.',
+  spillere: 'Spillerlistene per lag. Lim inn spillerne fra FIKS (kopier fra Excel), så får hvert lag sin liste. Lagleder melder fra her når en spiller skal legges til eller fjernes, og du kvitterer når det er gjort i FIKS. Velg også hva lagleder kan krysse av for per spiller, for eksempel depositum for drakt og om drakten er levert. Bare navn, fødselsår, posisjon og om spilleren er ute en periode lagres.',
   dommere: 'Dommerhonorar. Legg inn dommerne med kontonummer og satsene klubben betaler. Lagleder velger hvem som dømte hjemmekampen, eller skriver inn en dommer utenfor listen. Du godkjenner, skriver ut utbetalingskvitteringer, laster ned en fil til nettbanken og markerer som utbetalt.',
   personer: 'Hvem som har tilgang. Inviter lagledere og andre baneansvarlige med e-postadressen deres, og velg hvilke lag hver lagleder kan booke for. Mange på en gang kan limes inn fra et regneark med navn, e-post og lag. De får tilgang første gang de logger inn med den e-postadressen.',
   innstillinger: 'Abonnementet til klubben, og klubbens navn, farge og logo, om bookinger må godkjennes av baneansvarlig, hvilke garderober dere har, hvilke timer kalenderen viser, om lagledere skal få påminnelse dagen før, og om lagsidene skal vise samkjøring til bortekamper.',
@@ -703,6 +704,7 @@ function People() {
   const [name, setName] = useState('');
   const [role, setRole] = useState<'leader' | 'admin'>('leader');
   const [teamIds, setTeamIds] = useState<string[]>([]);
+  const [titles, setTitles] = useState<string[]>([]);
   const [edit, setEdit] = useState<string | null>(null);
   const toast = useToast();
   /** Sender invitasjon på e-post. Feiler e-posten, må baneansvarlig sende adressen selv. */
@@ -715,6 +717,16 @@ function People() {
 
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'members'), (s) => setMembers(s.docs.map((d) => ({ id: d.id, data: d.data() as Member })).sort((a, b) => a.data.name.localeCompare(b.data.name, 'nb'))), () => {}), [clubId]);
   useEffect(() => onSnapshot(collection(db, 'clubs', clubId, 'invites'), (s) => setInvites(s.docs.map((d) => ({ id: d.id, data: d.data() as Invite }))), () => {}), [clubId]);
+
+  // Klubber fra før speilingen av trenere og ledere (staff) fantes: lag den én gang, så lagsidene viser dem.
+  useEffect(() => {
+    if (!members.length) return;
+    let stop = false;
+    getDocs(collection(db, 'clubs', clubId, 'staff')).then((s) => {
+      if (!stop && s.size !== members.length) void api.syncStaff({ clubId }).catch(() => {});
+    }).catch(() => {});
+    return () => { stop = true; };
+  }, [clubId, members.length]);
 
   const teamNames = (ids: string[]) => ids.map((id) => teamById.get(id)?.name ?? id).join(', ') || '–';
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
@@ -743,14 +755,14 @@ function People() {
           <h2>Personer med tilgang</h2>
           <div className="scroll-x">
             <table className="table">
-              <thead><tr><th>Navn</th><th>Rolle</th><th>Lag</th><th><span className="sr-only">Handling</span></th></tr></thead>
+              <thead><tr><th>Navn</th><th>Rolle og tilgang</th><th>Lag</th><th><span className="sr-only">Handling</span></th></tr></thead>
               <tbody>
                 {members.map((m) => edit === m.id ? (
                   <MemberEdit key={m.id} clubId={clubId} m={m} self={m.id === user?.uid} TeamChips={TeamChips} onDone={() => setEdit(null)} />
                 ) : (
                   <tr key={m.id}>
                     <td><strong>{m.data.name}</strong><br /><span className="small muted">{m.data.email}</span></td>
-                    <td>{m.data.role === 'admin' ? 'Baneansvarlig' : 'Lagleder'}</td>
+                    <td>{m.data.titles?.length ? titleText(m.data.titles) : m.data.role === 'admin' ? '' : 'Lagleder'}{m.data.role === 'admin' && <>{m.data.titles?.length ? <br /> : null}<span className="pill">Baneansvarlig</span></>}</td>
                     <td>{teamNames(m.data.teamIds)}</td>
                     <td style={{ textAlign: 'right' }}><button className="small" onClick={() => setEdit(m.id)}>Endre</button></td>
                   </tr>
@@ -765,7 +777,7 @@ function People() {
             <ul className="list">
               {invites.map((i) => (
                 <li key={i.id} className="spread">
-                  <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {i.data.role === 'admin' ? 'baneansvarlig' : 'lagleder'} · {teamNames(i.data.teamIds)}{i.data.sentAt ? ` · sendt ${new Date(i.data.sentAt).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}` : ' · ikke sendt på e-post'}</span></div>
+                  <div className="grow"><strong>{i.data.name || i.data.email}</strong> <span className="small muted">{i.data.email} · {[i.data.titles?.length ? titleText(i.data.titles).toLowerCase() : '', i.data.role === 'admin' ? 'baneansvarlig' : ''].filter(Boolean).join(', ') || 'lagleder'} · {teamNames(i.data.teamIds)}{i.data.sentAt ? ` · sendt ${new Date(i.data.sentAt).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })}` : ' · ikke sendt på e-post'}</span></div>
                   <button className="small" disabled={busy} onClick={() => invite(i.data.email, true)}>{i.data.sentAt ? 'Send på nytt' : 'Send invitasjon'}</button>
                   <button className="small" disabled={busy} onClick={() => run(() => deleteDoc(doc(db, 'clubs', clubId, 'invites', i.id)), 'Invitasjonen er slettet')}>Slett</button>
                 </li>
@@ -780,24 +792,85 @@ function People() {
           <p className="small muted" style={{ margin: 0 }}>Personen får en invitasjon på e-post, og får tilgang første gang de logger inn med denne e-postadressen (Google eller lenke på e-post).</p>
           <label className="field">E-post<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="navn@eksempel.no" /></label>
           <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label className="field">Rolle
-            <select value={role} onChange={(e) => setRole(e.target.value as 'leader' | 'admin')}>
-              <option value="leader">Lagleder / trener</option>
-              <option value="admin">Baneansvarlig (admin)</option>
-            </select>
-          </label>
+          <TitleChips value={titles} onChange={setTitles} />
           <div className="stack" style={{ gap: 6 }}><span className="small" style={{ fontWeight: 600 }}>Lag</span><TeamChips value={teamIds} onChange={setTeamIds} /></div>
+          <AccessSelect value={role} onChange={setRole} />
           <button className="primary" disabled={busy || !emailOk} onClick={() => {
             const e = email.trim().toLowerCase();
             void run(async () => {
-              await setDoc(doc(db, 'clubs', clubId, 'invites', e), { email: e, name: name.trim(), role, teamIds, createdAt: Date.now(), createdBy: user!.uid });
-              setEmail(''); setName(''); setTeamIds([]);
+              await setDoc(doc(db, 'clubs', clubId, 'invites', e), { email: e, name: name.trim(), role, teamIds, ...(titles.length ? { titles } : {}), createdAt: Date.now(), createdBy: user!.uid });
+              setEmail(''); setName(''); setTeamIds([]); setTitles([]);
             }).then((ok) => { if (ok) invite(e, false); });
           }}>Legg til</button>
         </div>
+        <TeamRolesCard />
         <PeopleImport members={members} invites={invites} />
       </aside>
     </div>
+  );
+}
+
+/** Klubbens liste over roller rundt lagene. */
+function TeamRolesCard() {
+  const { clubId, club } = useClub();
+  const { busy, run } = useRun();
+  const list = teamRoles(club);
+  const [label, setLabel] = useState('');
+  const save = (next: string[]) => run(() => updateDoc(doc(db, 'clubs', clubId), { teamRoles: next }), 'Rollene er lagret');
+  const clean = label.trim().slice(0, 40);
+  const dup = list.some((r) => r.toLowerCase() === clean.toLowerCase());
+  return (
+    <div className="card stack" style={{ gap: 8 }}>
+      <h2>Roller på lagene</h2>
+      <p className="small muted" style={{ margin: 0 }}>Rollene vises på lagsiden for alle i klubben, så de ser hvem som er trener, lagleder og så videre. De styrer ikke hva personen har tilgang til.</p>
+      <ul className="list">
+        {list.map((r, i) => (
+          <li key={r} className="spread">
+            <span>{r}</span>
+            <span className="row" style={{ gap: 4 }}>
+              <button className="small ghost" disabled={busy || i === 0} aria-label={`Flytt ${r} opp`} onClick={() => save(list.map((x, j) => (j === i - 1 ? r : j === i ? list[i - 1] : x)))}>↑</button>
+              <button className="small ghost" disabled={busy || list.length <= 1} onClick={() => confirm(`Fjerne rollen «${r}» fra listen? Personer som har den, beholder den til du endrer dem.`) && save(list.filter((x) => x !== r))}>Fjern</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {list.length < MAX_TEAM_ROLES && (
+        <div className="row">
+          <input aria-label="Ny rolle" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} placeholder="Keepertrener" style={{ flex: 1, minWidth: 0 }} />
+          <button className="small" disabled={busy || clean.length < 2 || dup} onClick={() => { void save([...list, clean]); setLabel(''); }}>Legg til</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Rollene rundt lagene (trener, lagleder …). Flere kan velges. Klubben bestemmer listen under Innstillinger. */
+function TitleChips({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { club } = useClub();
+  const roles = [...new Set([...teamRoles(club), ...value])];
+  return (
+    <fieldset className="fieldset" style={{ padding: '8px 12px' }}>
+      <legend className="small" style={{ fontWeight: 600 }}>Rolle på laget</legend>
+      <div className="row" style={{ gap: 6 }}>
+        {roles.map((r) => (
+          <label key={r} className="check small" style={{ marginRight: 8 }}>
+            <input type="checkbox" checked={value.includes(r)} onChange={() => onChange(value.includes(r) ? value.filter((x) => x !== r) : [...value, r].slice(0, MAX_TITLES))} />{r}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Tilgang i appen. Rollen på laget over styrer ikke tilgangen. */
+function AccessSelect({ value, disabled, onChange }: { value: Member['role']; disabled?: boolean; onChange: (v: Member['role']) => void }) {
+  return (
+    <label className="field">Tilgang
+      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value as Member['role'])}>
+        <option value="leader">Lagene sine (booke, spillere, dugnad)</option>
+        <option value="admin">Baneansvarlig (alt i klubben)</option>
+      </select>
+    </label>
   );
 }
 
@@ -805,6 +878,7 @@ function MemberEdit({ clubId, m, self, TeamChips, onDone }: { clubId: string; m:
   const { busy, run } = useRun();
   const [role, setRole] = useState(m.data.role);
   const [teamIds, setTeamIds] = useState(m.data.teamIds);
+  const [titles, setTitles] = useState(m.data.titles ?? []);
   const [name, setName] = useState(m.data.name);
   return (
     <tr>
@@ -812,16 +886,12 @@ function MemberEdit({ clubId, m, self, TeamChips, onDone }: { clubId: string; m:
         <div className="stack">
           <div className="grid-2">
             <label className="field">Navn<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-            <label className="field">Rolle
-              <select value={role} disabled={self} onChange={(e) => setRole(e.target.value as Member['role'])}>
-                <option value="leader">Lagleder / trener</option>
-                <option value="admin">Baneansvarlig (admin)</option>
-              </select>
-            </label>
+            <AccessSelect value={role} disabled={self} onChange={setRole} />
           </div>
+          <TitleChips value={titles} onChange={setTitles} />
           <TeamChips value={teamIds} onChange={setTeamIds} />
           <div className="row">
-            <button className="primary small" disabled={busy} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId, 'members', m.id), { role, teamIds, name: name.trim() }).then(onDone), 'Lagret')}>Lagre</button>
+            <button className="primary small" disabled={busy} onClick={() => run(() => updateDoc(doc(db, 'clubs', clubId, 'members', m.id), { role, teamIds, titles, name: name.trim() }).then(onDone), 'Lagret')}>Lagre</button>
             <button className="small" onClick={onDone}>Avbryt</button>
             {!self && <button className="small danger" disabled={busy} onClick={() => confirm(`Fjerne tilgangen til ${m.data.name}?`) && run(() => deleteDoc(doc(db, 'clubs', clubId, 'members', m.id)).then(onDone), 'Tilgangen er fjernet')}>Fjern tilgang</button>}
           </div>

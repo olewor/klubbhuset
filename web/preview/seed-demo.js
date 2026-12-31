@@ -102,9 +102,16 @@ export function seed() {
   const teamName = (id) => teams.find((t) => t.id === id)?.data.name ?? id;
 
   // Personer (oppdiktet). Samme brukere som i demostripen (fake-auth.js).
-  s[`${c}/members/demo-admin`] = { role: 'admin', teamIds: ['g2014'], name: 'Kari Nordmann', email: 'baneansvarlig@example.no', createdAt: 0 };
-  s[`${c}/members/u2`] = { role: 'leader', teamIds: ['g16', 'j15'], name: 'Ola Hansen', email: 'ola@example.no', createdAt: 0 };
+  s[`${c}/members/demo-admin`] = { role: 'admin', teamIds: ['g2014'], name: 'Kari Nordmann', email: 'baneansvarlig@example.no', createdAt: 0, titles: ['Lagleder'] };
+  s[`${c}/members/u2`] = { role: 'leader', teamIds: ['g16', 'j15'], name: 'Ola Hansen', email: 'ola@example.no', createdAt: 0, titles: ['Trener'] };
   s[`${c}/members/u3`] = { role: 'leader', teamIds: ['nabo-j12', 'nabo-g16'], name: 'Eva Berg', email: 'eva@example.no', createdAt: 0 };
+  s[`${c}/members/u4`] = { role: 'leader', teamIds: ['g2014'], name: 'Lars Moen', email: 'lars@example.no', createdAt: 0, titles: ['Trener'] };
+  s[`${c}/members/u5`] = { role: 'leader', teamIds: ['g2014', 'g16'], name: 'Hilde Strand', email: 'hilde@example.no', createdAt: 0, titles: ['Dugnadsansvarlig'] };
+  // Speilingen som Cloud Functions lager (onMemberWrite): navn og roller, uten e-post.
+  for (const [k, m] of Object.entries(s)) {
+    if (!k.startsWith(`${c}/members/`)) continue;
+    s[`${c}/staff/${k.split('/').pop()}`] = { name: m.name, teamIds: m.teamIds, titles: m.titles ?? [], role: m.role };
+  }
   s[`${c}/invites/per@example.no`] = { email: 'per@example.no', role: 'leader', teamIds: ['j13'], name: 'Per Olsen', createdAt: 0 };
   s['users/demo-admin'] = { email: 'baneansvarlig@example.no', name: 'Kari Nordmann', clubs: { [DEMO_CLUB_ID]: 'admin' } };
   s['users/u2'] = { email: 'ola@example.no', name: 'Ola Hansen', clubs: { [DEMO_CLUB_ID]: 'leader' } };
@@ -248,7 +255,7 @@ export function seed() {
         checks: { dep: k % 5 !== 0, drakt: k % 4 !== 0, avg: k % 3 !== 0 }, updatedAt: 0, ...(special[i] ?? {}) };
     }
   };
-  roster('g2014', 14, 2014, { 3: { request: 'remove', requestNote: 'Har sluttet' } });
+  roster('g2014', 14, 2014, { 0: { position: 'Keeper' }, 1: { position: 'Forsvar' }, 2: { position: 'Midtbane', out: true }, 3: { request: 'remove', requestNote: 'Har sluttet' } });
   roster('g16', 18, 2010);
   roster('j15', 16, 2011, { 0: { request: 'add', requestNote: 'Ny fra januar', checks: {} } });
   const refs = [['r1', 'Thomas Lie', '12345678008'], ['r2', 'Sara Moen', '98765432006'], ['r3', 'Jonas Dahl', '15032220018'], ['r4', 'Hanna Bakke', '22801150008']];

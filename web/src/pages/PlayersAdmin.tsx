@@ -106,7 +106,7 @@ function Import({ players }: { players: WithId<Player>[] }) {
     for (let i = 0; i < fresh.length; i += 400) {
       const b = writeBatch(db);
       for (const r of fresh.slice(i, i + 400)) {
-        b.set(doc(collection(db, 'clubs', clubId, 'players')), { teamId: r.teamId, name: r.name, ...(r.birthYear ? { birthYear: r.birthYear } : {}), updatedAt: Date.now(), updatedBy: user?.uid ?? '' });
+        b.set(doc(collection(db, 'clubs', clubId, 'players')), { teamId: r.teamId, name: r.name, ...(r.birthYear ? { birthYear: r.birthYear } : {}), ...(r.position ? { position: r.position } : {}), updatedAt: Date.now(), updatedBy: user?.uid ?? '' });
       }
       await b.commit();
     }
@@ -123,7 +123,7 @@ function Import({ players }: { players: WithId<Player>[] }) {
       <h2>Importer spillere</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Ta ut spillerlisten fra FIKS eller medlemsregisteret til Excel, merk kolonnene og lim inn her. Appen kjenner igjen
-        Navn (eller Fornavn og Etternavn), Fødselsdato eller Fødselsår, og Lag. Bare navn og fødselsår lagres. Spillere som
+        Navn (eller Fornavn og Etternavn), Fødselsdato eller Fødselsår, Lag og Posisjon. Bare navn, fødselsår og posisjon lagres. Spillere som
         finnes fra før, hoppes over, så du kan importere på nytt.
       </p>
       <label className="field">Lag (når listen ikke har kolonnen Lag)

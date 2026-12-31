@@ -999,3 +999,32 @@ describe('validering fra test 2', () => {
     expect(plural(3, 'spiller', 'spillere')).toBe('3 spillere');
   });
 });
+
+// ---------- Roller på lagene ----------
+import { cleanTitles, titleText, staffForTeam, teamRoles, DEFAULT_TEAM_ROLES } from './teamRoles';
+
+describe('roller på lagene', () => {
+  it('standardliste og rydding', () => {
+    expect(teamRoles(null)).toEqual(DEFAULT_TEAM_ROLES);
+    expect(teamRoles({ teamRoles: ['Coach'] })).toEqual(['Coach']);
+    expect(cleanTitles([' Trener ', 'trener', '', 3, 'Lagleder'])).toEqual(['Trener', 'Lagleder']);
+  });
+  it('tekst', () => {
+    expect(titleText(['Trener', 'Lagleder'])).toBe('Trener og lagleder');
+    expect(titleText(['Trener', 'Lagleder', 'Dugnadsansvarlig'])).toBe('Trener, lagleder og dugnadsansvarlig');
+    expect(titleText([], 'Lagleder')).toBe('Lagleder');
+  });
+  it('sorterer etter klubbens rekkefølge og navn', () => {
+    const people = [
+      { name: 'Åse', titles: ['Dugnadsansvarlig'], teamIds: ['a'] },
+      { name: 'Per', titles: ['Lagleder'], teamIds: ['a'] },
+      { name: 'Kari', titles: ['Trener'], teamIds: ['a'] },
+      { name: 'Ola', titles: ['Trener'], teamIds: ['b'] },
+      { name: 'Bo', teamIds: ['a'] },
+    ];
+    expect(staffForTeam(people, 'a', DEFAULT_TEAM_ROLES).map((p) => p.name)).toEqual(['Kari', 'Per', 'Åse', 'Bo']);
+  });
+  it('spillerimport leser posisjon', () => {
+    expect(parsePlayerList('Navn\tPosisjon\nKari\tKeeper').rows).toEqual([{ name: 'Kari', position: 'Keeper' }]);
+  });
+});
