@@ -36,7 +36,7 @@ jobs:
       # AI-hjelpen vises bare når nøkkelen er lagt inn som hemmelighet. Ellers går «Hjelp» rett til support.
       VITE_AI_HELP: ${{ secrets.ANTHROPIC_API_KEY != '' && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
