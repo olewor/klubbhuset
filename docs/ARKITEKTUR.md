@@ -166,7 +166,7 @@ Hvert lag kan ha en kalenderlenke (iCal) fra fotball.no. Hver natt kl. 03 (og n�
 - **Dommere:** `referees` (navn, kontonummer, valgfri e-post) kan bare leses av admin. Når listen lagres, skrives `internal/referees` med bare id og navn, som alle innloggede i klubben kan lese.
 - **Utbetaling** (`refereePayouts`): lagleder registrerer dommer på en hjemmekamp (eller «annen kamp»), med sats fra `Club.refereeFees`. Dommer utenfor listen får navn og kontonummer på selve registreringen, og lagleder for laget kan se det. Status `new` → `approved` → `paid` (eller `rejected`). Lagleder kan endre og slette bare mens den er ny. Admin skriver ut kvitteringer per dommer, laster ned CSV (navn, kontonummer, beløp, melding) og markerer som utbetalt.
 - Uten satser vises ikke dommerkortet, så klubber som ikke vil bruke det, slipper.
-- **Personvern:** spillerlisten har bare navn og fødselsår (ikke fødselsdato, kontaktinfo eller foresatte). Kontonumre ser bare baneansvarlig, bortsett fra dommere utenfor listen. Baneansvarlig kan slette en hel spillerliste når laget legges ned. Utbetalinger beholdes som regnskapsbilag (bokføringsloven, 5 år) og slettes ikke automatisk.
+- **Personvern:** spillerlisten har bare navn, fødselsår, valgfri posisjon og om spilleren er «ute» en periode (ikke fødselsdato, kontaktinfo, foresatte eller årsaken til at spilleren er ute, siden skade og sykdom er helseopplysninger). Kontonumre ser bare baneansvarlig, bortsett fra dommere utenfor listen. Baneansvarlig kan slette en hel spillerliste når laget legges ned. Utbetalinger beholdes som regnskapsbilag (bokføringsloven, 5 år) og slettes ikke automatisk.
 
 ## Treningsønsker og fordeling
 

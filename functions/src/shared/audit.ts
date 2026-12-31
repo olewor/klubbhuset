@@ -80,6 +80,7 @@ export function describeChange(kind: AuditKind, before: Doc, after: Doc, ctx: Au
       if (deleted) return { action: 'member', text: `${who} fjernet tilgangen til ${name}.` };
       if (changed.includes('role')) return { action: 'member', text: `${who} endret rollen til ${name} til ${role}.` };
       if (changed.includes('teamIds')) return { action: 'member', text: `${who} endret lagene til ${name}.` };
+      if (changed.includes('titles')) return { action: 'member', text: `${who} endret rollene til ${name} på lagene.` };
       return null; // Navn o.l. endres av brukeren selv.
     }
     case 'closures': {
@@ -99,7 +100,7 @@ export function describeChange(kind: AuditKind, before: Doc, after: Doc, ctx: Au
         if (!r) return { action: 'player-request', text: `${who} trakk tilbake en forespørsel${team}.` };
       }
       if (changed.some((k) => k === 'name' || k === 'birthYear')) return { action: 'player-edit', text: `${who} endret spiller${team}.` };
-      return null; // Avkrysninger logges ikke.
+      return null; // Avkrysninger, posisjon og «ute» logges ikke.
     }
   }
   return null;

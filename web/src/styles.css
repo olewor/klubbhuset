@@ -419,6 +419,8 @@ table.roster th[scope='col'] { font-size: 13px; vertical-align: bottom; }
 table.roster tr.req-add td { background: #eef6ea; }
 table.roster tr.req-remove td { background: #fbefe9; }
 table.roster input[type='checkbox'] { width: 20px; height: 20px; }
+table.roster input.roster-pos { min-width: 110px; padding: 4px 8px; min-height: 34px; }
+table.roster select { width: auto; padding: 4px 8px; min-height: 34px; }
 .sub-form { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fafbf8; }
 .print-area { display: none; }
 /* Rapporter som skal vises på skjermen og kunne skrives ut. */

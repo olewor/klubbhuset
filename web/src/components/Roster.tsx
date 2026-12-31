@@ -1,6 +1,6 @@
 // Spillerlisten for ett lag: lagleder krysser av (f.eks. depositum betalt, drakt levert) og
 // ber om at spillere legges til eller fjernes. Baneansvarlig bekrefter under Admin → Spillere.
-// Bare navn og fødselsår lagres, og bare lagledere for laget og baneansvarlig ser listen.
+// Bare navn, fødselsår, posisjon og «ute» (uten årsak) lagres, og bare lagledere for laget og baneansvarlig ser listen.
 import { useState } from 'react';
 import { addDoc, collection, deleteDoc, deleteField, doc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../auth';
@@ -11,6 +11,9 @@ import { db } from '../firebase';
 import { Spinner } from './ui';
 import type { Player } from '@shared/model';
 import { birthYearError } from '@shared/referee';
+
+/** Forslag i posisjonsfeltet. Fritekst, så andre idretter kan skrive sine egne. */
+const POSITIONS = ['Keeper', 'Forsvar', 'Midtbane', 'Angrep'];
 
 export function Roster({ teamId }: { teamId: string }) {
   const { clubId, club, isAdmin, teamById } = useClub();
@@ -24,6 +27,12 @@ export function Roster({ teamId }: { teamId: string }) {
   const ref = (id: string) => doc(db, 'clubs', clubId, 'players', id);
   const stamp = () => ({ updatedAt: Date.now(), updatedBy: user?.uid ?? '' });
 
+  const setField = (id: string, data: Partial<Record<'position' | 'out' | 'outUntil', unknown>>) => run(() => updateDoc(ref(id), { ...data, ...stamp() }));
+  const savePosition = (id: string, p: Player, v: string) => {
+    const t = v.trim().slice(0, 30);
+    if (t === (p.position ?? '')) return;
+    return setField(id, { position: t || deleteField() });
+  };
   const toggle = (id: string, p: Player, key: string, v: boolean) =>
     run(() => updateDoc(ref(id), { [`checks.${key}`]: v, ...stamp() }));
   const markRemove = (id: string, p: Player) => {
@@ -60,7 +69,9 @@ export function Roster({ teamId }: { teamId: string }) {
       <p className="small muted" style={{ margin: 0 }}>
         Bare for lagledere i {teamById.get(teamId)?.name ?? 'laget'} og baneansvarlig. Meld fra her når spillere skal legges til eller fjernes,
         så oppdaterer klubben FIKS.{checks.length > 0 && ' Kryss av for det som er levert og betalt.'}
+        {' '}«Ute» betyr at spilleren ikke kan være med en periode. Ikke skriv hvorfor (f.eks. skade eller sykdom) her, det er helseopplysninger.
       </p>
+      <datalist id="roster-positions">{[...new Set([...POSITIONS, ...list.map((x) => x.data.position ?? '').filter(Boolean)])].map((x) => <option key={x} value={x} />)}</datalist>
       {open && (
         <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className="field" style={{ flex: 2, minWidth: 180 }}>Navn<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" /></label>
@@ -78,6 +89,8 @@ export function Roster({ teamId }: { teamId: string }) {
               <tr>
                 <th scope="col">Navn</th>
                 <th scope="col">Født</th>
+                <th scope="col">Posisjon</th>
+                <th scope="col">Status</th>
                 {checks.map((c) => <th key={c.id} scope="col" className="center">{c.label}</th>)}
                 <th scope="col"><span className="sr-only">Endring</span></th>
               </tr>
@@ -92,6 +105,23 @@ export function Roster({ teamId }: { teamId: string }) {
                     {p.requestNote && <div className="small muted" style={{ fontWeight: 400 }}>{p.requestNote}</div>}
                   </th>
                   <td>{p.birthYear ?? ''}</td>
+                  <td>
+                    <input className="roster-pos" aria-label={`Posisjon: ${p.name}`} defaultValue={p.position ?? ''} key={p.position ?? ''} maxLength={30} list="roster-positions"
+                      onBlur={(e) => savePosition(id, p, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
+                  </td>
+                  <td>
+                    <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                      <select aria-label={`Status: ${p.name}`} value={p.out ? 'ute' : ''} disabled={busy}
+                        onChange={(e) => setField(id, e.target.value ? { out: true } : { out: deleteField(), outUntil: deleteField() })}>
+                        <option value="">Med</option>
+                        <option value="ute">Ute</option>
+                      </select>
+                      {p.out && (
+                        <input type="date" aria-label={`Tilbake (omtrent): ${p.name}`} title="Tilbake (omtrent)" value={p.outUntil ?? ''} disabled={busy}
+                          onChange={(e) => setField(id, { outUntil: e.target.value || deleteField() })} style={{ width: 'auto' }} />
+                      )}
+                    </div>
+                  </td>
                   {checks.map((c) => (
                     <td key={c.id} className="center">
                       <input type="checkbox" aria-label={`${c.label}: ${p.name}`} checked={!!p.checks?.[c.id]} disabled={busy} onChange={(e) => toggle(id, p, c.id, e.target.checked)} />
@@ -108,7 +138,7 @@ export function Roster({ teamId }: { teamId: string }) {
             {checks.length > 0 && counted.length > 0 && (
               <tfoot>
                 <tr>
-                  <th scope="row">Avkrysset</th><td />
+                  <th scope="row">Avkrysset</th><td /><td /><td className="small">{counted.filter((x) => x.data.out).length ? `${counted.filter((x) => x.data.out).length} ute` : ''}</td>
                   {checks.map((c) => <td key={c.id} className="center">{counted.filter((x) => x.data.checks?.[c.id]).length} av {counted.length}</td>)}
                   <td />
                 </tr>

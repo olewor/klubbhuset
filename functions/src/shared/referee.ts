@@ -49,7 +49,9 @@ export function groupPayouts(list: { id: string; p: RefereePayout }[], accountOf
  * Kjenner igjen kolonnene Navn (eller Fornavn + Etternavn), Fødselsår/Fødselsdato og Lag.
  * Uten overskrift: første kolonne er navn. Gir bare fødselsåret, aldri hele datoen.
  */
-export function parsePlayerList(text: string, thisYear = new Date().getFullYear()): { rows: { name: string; birthYear?: number; team?: string }[]; errors: string[] } {
+type PlayerRow = { name: string; birthYear?: number; team?: string; position?: string };
+
+export function parsePlayerList(text: string, thisYear = new Date().getFullYear()): { rows: PlayerRow[]; errors: string[] } {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   if (!lines.length) return { rows: [], errors: [] };
   const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ',';
@@ -62,8 +64,9 @@ export function parsePlayerList(text: string, thisYear = new Date().getFullYear(
   const iLast = find('etternavn', 'lastname');
   const iYear = find('fødselsår', 'fodselsar', 'år', 'fødselsdato', 'fodselsdato', 'født', 'fodt');
   const iTeam = find('lag', 'team');
+  const iPos = find('posisjon', 'plass', 'position');
   const hasHead = iName >= 0 || iFirst >= 0;
-  const rows: { name: string; birthYear?: number; team?: string }[] = [];
+  const rows: PlayerRow[] = [];
   const errors: string[] = [];
   const seen = new Set<string>();
   (hasHead ? lines.slice(1) : lines).forEach((l, i) => {
@@ -73,7 +76,7 @@ export function parsePlayerList(text: string, thisYear = new Date().getFullYear(
     if (!name) return;
     if (name.length > 80) { errors.push(`${line}: navnet er for langt.`); return; }
     const raw = iYear >= 0 ? c[iYear] ?? '' : '';
-    const row: { name: string; birthYear?: number; team?: string } = { name };
+    const row: PlayerRow = { name };
     if (raw) {
       const y = parseBirth(raw);
       if (y === null) { errors.push(`${line} (${name}): «${raw}» er ikke en gyldig dato eller et gyldig år.`); return; }
@@ -82,6 +85,7 @@ export function parsePlayerList(text: string, thisYear = new Date().getFullYear(
       row.birthYear = y;
     }
     if (iTeam >= 0 && c[iTeam]) row.team = c[iTeam];
+    if (iPos >= 0 && c[iPos]) row.position = c[iPos].slice(0, 30);
     const k = `${(row.team ?? '').toLowerCase()}|${name.toLowerCase()}`;
     if (seen.has(k)) { errors.push(`${line}: ${name} står flere ganger i listen. Bare den første tas med.`); return; }
     seen.add(k);

@@ -14,6 +14,7 @@ import { Roster } from '../components/Roster';
 import { RefereeCard } from '../components/RefereeCard';
 import { TeamSponsors } from '../components/Sponsors';
 import { Carpool } from '../components/Carpool';
+import { TeamStaff } from '../components/TeamStaff';
 import { groupTeams } from '../components/TeamOptions';
 import { Icon, Spinner, useToast } from '../components/ui';
 import { db, errorText } from '../firebase';
@@ -246,6 +247,7 @@ export function TeamPage() {
           </div>
 
           <aside>
+            {member && <TeamStaff teamId={teamId} />}
             {canEdit && <RefereeCard teamIds={[teamId]} />}
             <div className="card">
               <h2>Hjemmekamper</h2>

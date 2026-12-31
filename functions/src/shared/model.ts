@@ -14,6 +14,8 @@ export interface Club {
   trial?: { enabled: boolean; info?: string };
   /** Klubbens forslagskasse: offentlig skjema på /c/{klubb}/forslag. Av som standard. */
   suggestionBox?: { enabled: boolean; info?: string };
+  /** Roller rundt lagene, f.eks. Trener, Lagleder, Dugnadsansvarlig. Tom = standardlisten i shared/teamRoles.ts. */
+  teamRoles?: string[];
   /** Samkjøring til bortekamper på lagsidene. Mangler = på. */
   carpool?: { enabled: boolean };
   shortName?: string;
@@ -220,6 +222,16 @@ export interface Member {
   name: string;
   email: string;
   createdAt: EpochMs;
+  /** Roller på lagene, f.eks. ["Trener"]. Bare til visning; tilgangen styres av role og teamIds. */
+  titles?: string[];
+}
+
+/** Speiling av Member uten e-post, så alle i klubben kan se hvem som er trener og leder på lagene. Skrives av Cloud Functions. */
+export interface Staff {
+  name: string;
+  teamIds: string[];
+  titles: string[];
+  role: Role;
 }
 
 export interface Invite {
@@ -227,6 +239,7 @@ export interface Invite {
   role: Role;
   teamIds: string[];
   name?: string;
+  titles?: string[];
   createdAt: EpochMs;
   createdBy: string;
   /** Når invitasjonen sist ble sendt på e-post */
@@ -469,6 +482,15 @@ export interface Player {
    */
   request?: 'add' | 'remove';
   requestNote?: string;
+  /** Posisjon, f.eks. «Keeper» eller «Midtbane». Fritekst. */
+  position?: string;
+  /**
+   * Ute av spill for en periode (skade, sykdom eller annet). Årsaken lagres ikke:
+   * helseopplysninger om barn er særlige kategorier i GDPR.
+   */
+  out?: boolean;
+  /** YYYY-MM-DD: forventet tilbake. Valgfritt. */
+  outUntil?: string;
   updatedAt: EpochMs;
   updatedBy?: string;
 }
